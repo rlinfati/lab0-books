@@ -1,0 +1,24 @@
+# Perfil a: lado A, el libro (PDF; el formato está en _quarto.yml).
+project:
+  type: book
+  output-dir: _output/side-a
+
+book:
+  title: "Del problema al modelo"
+  author: "Rodrigo Linfati"
+  date: today
+  output-file: "from-problem-to-model-side-a"
+  chapters:
+    - index.qmd
+    - author.qmd
+    - chapters/01-operations-research-a.qmd
+    - chapters/02-modeling-a.qmd
+    - chapters/03-anatomy-a.qmd
+    - chapters/04-graphical-method-a.qmd
+    - chapters/05-capacity-demand-blending-a.qmd
+    - chapters/06-indices-a.qmd
+    - chapters/07-periods-shifts-a.qmd
+    - chapters/08-next-steps-a.qmd
+
+titulo-inicio: Prefacio   # título de index.qmd
+lado: A

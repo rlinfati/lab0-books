@@ -1,0 +1,494 @@
+# Dualidad: el precio de los recursos {#sec-b-dualidad}
+
+Ejercicios del capítulo 6 del lado A. Practican la construcción del problema dual (también con
+restricciones $\ge$ o $=$ y variables libres o no positivas), las cotas de la dualidad débil y
+fuerte, las holguras complementarias en los dos sentidos, la lectura económica de las variables
+duales y del costo reducido como costo de oportunidad, la solución dual en la tabla óptima, los
+resultados posibles de un par primal–dual y los certificados de infactibilidad y de no acotamiento.
+
+## Ejercicios desarrollados {#sec-b-dualidad-desarrollados}
+
+::: {#exr-b-06-01}
+## Colaciones del casino: el dual de punta a punta
+
+El casino de Collao Servicios en Concepción prepara **colaciones normales** y **colaciones
+especiales** para las empresas del holding, en cientos de colaciones por día. La cocina está
+disponible **20 h/día**: cien colaciones normales usan **1 h** y cien especiales, **2 h**. El armado
+de bandejas está disponible **36 h/día**: cien normales usan **3 h** y cien especiales, **2 h**. Se
+venden a lo más **8 cientos de colaciones especiales por día**. La utilidad es de **40 M\$** por
+cien colaciones normales y **60 M\$** por cien especiales.
+
+a) Plantee el modelo (primal) y escriba su dual. Explique el dual como el problema de una empresa
+   que quiere arrendar por un día la cocina, el armado y la demanda de colaciones especiales.
+b) Sin resolver ningún modelo, use el plan $(4, 8)$ y los precios $y = (40, 0, 0)$ para acotar la
+   utilidad máxima.
+c) Resuelva el primal con el método gráfico.
+d) Obtenga la solución dual con las holguras complementarias y verifique la dualidad fuerte.
+e) Lea las dos soluciones en la tabla óptima del primal.
+:::
+
+**Solución.** a) Con $x_1$, $x_2$: cientos de colaciones normales y especiales por día [cientos/día]:
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 40\,x_1 & {}+{} & 60\,x_2 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & x_1 & {}+{} & 2\,x_2 & {}\le{} & 20 & \quad [\text{h de cocina/día}]\\
+ &  & 3\,x_1 & {}+{} & 2\,x_2 & {}\le{} & 36 & \quad [\text{h de armado/día}]\\
+ &  &  &  & x_2 & {}\le{} & 8 & \quad [\text{cientos de especiales/día}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{cientos/día}]
+\end{alignedat}
+$$ {#eq-b-06-01}
+
+Una variable dual por restricción, $y_1$ [M\$/h de cocina], $y_2$ [M\$/h de armado] e $y_3$ [M\$
+por cien especiales], y una restricción dual por variable: la columna de $x_1$, $(1, 3, 0)$, con
+lado derecho 40, y la de $x_2$, $(2, 2, 1)$, con lado derecho 60. Las tres restricciones del primal
+son $\le$ y las dos variables son no negativas, así que las tres variables duales son no negativas
+y las dos restricciones duales son $\ge$:
+
+$$
+\begin{alignedat}{6}
+\min \quad & w ={} & 20\,y_1 & {}+{} & 36\,y_2 & {}+{} & 8\,y_3 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & y_1 & {}+{} & 3\,y_2 &  &  & {}\ge{} & 40 & \quad [\text{M\$/cien normales}]\\
+ &  & 2\,y_1 & {}+{} & 2\,y_2 & {}+{} & y_3 & {}\ge{} & 60 & \quad [\text{M\$/cien especiales}]\\
+ &  & y_1 & ,\  & y_2 & ,\  & y_3 & {}\ge{} & 0
+\end{alignedat}
+$$ {#eq-b-06-01-dual}
+
+Lectura económica: una empresa de banquetería quiere arrendar por un día las 20 h de cocina, las
+36 h de armado y el derecho a vender los 8 cientos de especiales, y paga $y_1$, $y_2$ e $y_3$ por
+unidad; quiere pagar lo menos posible ($\min w$). Collao Servicios acepta solo si cada producto
+«vale» en arriendo al menos lo que deja: los recursos de cien colaciones normales (1 h de cocina y
+3 h de armado) deben pagarse al menos 40 M\$, y los de cien especiales (2 h de cocina, 2 h de
+armado y un cupo de venta), al menos 60 M\$.
+
+b) **Dualidad débil.** El plan $(4, 8)$ es factible: usa $4 + 16 = 20$ h de cocina,
+$12 + 16 = 28$ h de armado y 8 cientos de especiales; deja $40 \cdot 4 + 60 \cdot 8 = 640$ M\$/día.
+Los precios $(40, 0, 0)$ son factibles para el dual: $40 + 0 = 40 \ge 40$ y
+$80 + 0 + 0 = 80 \ge 60$; valen $w = 20 \cdot 40 = 800$ M\$/día. Por la dualidad débil, sin resolver
+nada:
+
+$$
+640 \le z^* \le 800 \quad [\text{M\$/día}] .
+$$
+
+c) La región tiene vértices $(0, 0)$, $(12, 0)$, $(8, 6)$, $(4, 8)$ y $(0, 8)$, con $z$ igual a 0,
+480, **680**, 640 y 480 M\$/día (@fig-b-06-01). El óptimo es $(8, 6)$, en el cruce de la cocina y el
+armado: $x_1 + 2\,x_2 = 20$ y $3\,x_1 + 2\,x_2 = 36$ dan $2\,x_1 = 16$.
+
+![Colaciones del casino: el óptimo $(8, 6)$ y el plan $(4, 8)$ que da la cota inferior.](../figures-b/fig-b-06-01.svg){#fig-b-06-01 width=70%}
+
+d) **Holguras complementarias.** En $(8, 6)$ se venden 6 cientos de especiales, 2 menos que el
+máximo: la tercera restricción tiene holgura y $y_3 = 0$. Como $x_1 = 8 > 0$ y $x_2 = 6 > 0$, las
+dos restricciones duales se cumplen con igualdad:
+
+$$
+y_1 + 3\,y_2 = 40, \qquad 2\,y_1 + 2\,y_2 = 60 .
+$$
+
+La segunda da $y_1 + y_2 = 30$; restándola de la primera, $2\,y_2 = 10$: $y_2 = 5$ e $y_1 = 25$.
+
+Los precios $y = (25, 5, 0)$ no son negativos, así que son factibles para el dual, y valen
+$w = 20 \cdot 25 + 36 \cdot 5 + 8 \cdot 0 = 680$ M\$/día, igual que $z$: los dos son óptimos
+(**dualidad fuerte**). Una hora más de cocina vale 25 M\$, una de armado vale 5 M\$ y ampliar la
+demanda de especiales no vale nada, porque sobran 2 cientos.
+
+e) El simplex primal llega a la tabla óptima en tres iteraciones (lado J). Con las filas en el orden
+$x_1$, $x_2$, $h_3$:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $25$ | $5$ | $0$ | $680$ |
+| $x_1$ | $1$ | $0$ | $-\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $8$ |
+| $x_2$ | $0$ | $1$ | $\tfrac{3}{4}$ | $-\tfrac{1}{4}$ | $0$ | $6$ |
+| $h_3$ | $0$ | $0$ | $-\tfrac{3}{4}$ | $\tfrac{1}{4}$ | $1$ | $2$ |
+
+: Colaciones del casino: tabla óptima del primal. {#tbl-b-06-01-opt .simplex}
+
+El plan está en el lado derecho: $x_1 = 8$, $x_2 = 6$, $h_3 = 2$. Los precios están en la fila $z$
+bajo las holguras: $y = (25, 5, 0)$. Bajo $x_1$ y $x_2$, la fila $z$ trae los excedentes de las
+restricciones duales: $25 + 3 \cdot 5 - 40 = 0$ y $2 \cdot 25 + 2 \cdot 5 + 0 - 60 = 0$. El 680 de
+la esquina es a la vez $z$ y $w$. En cada columna, el valor primal o el de la fila $z$ es cero
+(@tbl-b-06-01-parejas).
+
+| Columna | Valor primal | Fila $z$ | Pareja en el dual | Producto |
+|:---:|:---:|:---:|:---:|:---:|
+| $x_1$ | $8$ | $0$ | excedente $e_1$ | $0$ |
+| $x_2$ | $6$ | $0$ | excedente $e_2$ | $0$ |
+| $h_1$ | $0$ | $25$ | $y_1$ | $0$ |
+| $h_2$ | $0$ | $5$ | $y_2$ | $0$ |
+| $h_3$ | $2$ | $0$ | $y_3$ | $0$ |
+
+: Colaciones del casino: las parejas primal–dual en la tabla óptima. {#tbl-b-06-01-parejas}
+
+*Código en el lado J: `eb-06-01` (JuMP, Pyomo).*
+
+::: {#exr-b-06-02}
+## Mezcla de concentrados: resolver el dual y recuperar el primal
+
+La planta de Collao Minería en Antofagasta debe despachar un embarque de **exactamente 1.000 t**
+de concentrado de cobre, mezclando tres concentrados. Cada cien toneladas del concentrado A
+contienen **20 t de cobre fino** (20 %), las de B, **30 t** y las de C, **40 t**. El embarque debe
+contener **al menos 280 t de cobre fino** (28 %). El costo es de **100 MM\$**, **160 MM\$** y
+**240 MM\$** por cien toneladas de A, B y C.
+
+a) Plantee el modelo de mínimo costo y escriba su dual con las reglas de conversión.
+b) El dual tiene dos variables: resuélvalo con el método gráfico.
+c) A partir de la solución dual, obtenga la mezcla óptima con las holguras complementarias.
+d) Interprete el signo y el valor de cada variable dual.
+:::
+
+**Solución.** a) Con $x_1$, $x_2$, $x_3$: cientos de toneladas de los concentrados A, B y C en el
+embarque [cientos de t]:
+
+$$
+\begin{alignedat}{6}
+\min \quad & z ={} & 100\,x_1 & {}+{} & 160\,x_2 & {}+{} & 240\,x_3 &  &  & \quad [\text{MM\$}]\\
+\text{s.a.} \quad &  & x_1 & {}+{} & x_2 & {}+{} & x_3 & {}={} & 10 & \quad [\text{cientos de t de embarque}]\\
+ &  & 20\,x_1 & {}+{} & 30\,x_2 & {}+{} & 40\,x_3 & {}\ge{} & 280 & \quad [\text{t de cobre fino}]\\
+ &  & x_1 & ,\  & x_2 & ,\  & x_3 & {}\ge{} & 0 & \quad [\text{cientos de t}]
+\end{alignedat}
+$$ {#eq-b-06-02}
+
+El primal es un **mínimo**, así que ocupa el lugar de la columna «Dual (mínimo)» de la tabla de
+reglas de conversión del lado A, y su dual es un máximo. Leyendo la tabla de derecha a izquierda:
+la restricción $=$ da una variable dual **libre**, $y_1$; la restricción $\ge$ de un mínimo da una
+variable $y_2 \ge 0$; y cada variable $x_j \ge 0$ da una restricción dual $\le$:
+
+$$
+\begin{aligned}
+\max \quad & w = 10\,y_1 + 280\,y_2 & & [\text{MM\$}] \\
+\text{s.a.} \quad & y_1 + 20\,y_2 \le 100 & & [\text{MM\$/cien t de A}] \\
+& y_1 + 30\,y_2 \le 160 & & [\text{MM\$/cien t de B}] \\
+& y_1 + 40\,y_2 \le 240 & & [\text{MM\$/cien t de C}] \\
+& y_1 \text{ libre},\quad y_2 \ge 0
+\end{aligned}
+$$ {#eq-b-06-02-dual}
+
+Con unidades: $y_1$ en MM\$ por cien toneladas de embarque, $y_2$ en MM\$ por tonelada de cobre
+fino.
+
+b) Como $y_1$ es libre, la región puede extenderse a la izquierda del eje $y_2$
+(@fig-b-06-02). Queda bajo las tres rectas y sobre el eje $y_1$, y sus vértices son:
+
+- $(100, 0)$: la primera recta con $y_2 = 0$; $w = 1.000$;
+- $(-20, 6)$: la primera y la segunda, $y_1 + 20\,y_2 = 100$ e $y_1 + 30\,y_2 = 160$, de donde
+  $10\,y_2 = 60$; $w = -200 + 1.680 = 1.480$;
+- $(-80, 8)$: la segunda y la tercera, $10\,y_2 = 80$; $w = -800 + 2.240 = 1.440$.
+
+Hacia arriba a la izquierda la región no tiene límite, pero sobre la tercera recta
+($y_1 = 240 - 40\,y_2$) el objetivo es $w = 2.400 - 120\,y_2$, que baja: no conviene. El óptimo
+del dual es $y^* = (-20, 6)$, con $w^* = 1.480$ MM\$.
+
+![El dual de la mezcla: la variable $y_1$ es libre y el óptimo está a la izquierda del eje $y_2$.](../figures-b/fig-b-06-02.svg){#fig-b-06-02 width=80%}
+
+c) **Del dual al primal.** En $y^*$, la tercera restricción dual tiene holgura:
+$-20 + 40 \cdot 6 = 220 < 240$; por lo tanto **$x_3 = 0$** (el concentrado C no conviene). Además
+$y_2 = 6 > 0$, así que la restricción del cobre se cumple con igualdad. Quedan dos ecuaciones:
+
+$$
+x_1 + x_2 = 10, \qquad 20\,x_1 + 30\,x_2 = 280 \qquad\Rightarrow\qquad 10\,x_2 = 80,\quad x_2 = 8,\quad x_1 = 2 .
+$$
+
+La mezcla óptima es **200 t de A y 800 t de B**, sin C, con $z = 200 + 1.280 = 1.480$ MM\$, igual a
+$w^*$. Las dos restricciones duales de A y B están activas ($-20 + 120 = 100$ y $-20 + 180 = 160$),
+como exigen $x_1 > 0$ y $x_2 > 0$.
+
+d) **Interpretación.** $y_2 = 6$ MM\$ por tonelada de cobre fino: exigir una tonelada más de cobre
+en el embarque cuesta 6 MM\$ (se cambia A por B). $y_1 = -20$ MM\$ por cien toneladas: el signo es
+negativo, y puede serlo porque la restricción es una igualdad. Si el embarque fuera de 1.100 t, con
+las mismas 280 t de cobre fino, el costo **bajaría** 20 MM\$: con la ley exigida algo menor, se
+puede usar más del concentrado A, el más barato (la nueva mezcla es 500 t de A y 600 t de B, con
+1.460 MM\$).
+
+**Lección:** cuando el primal tiene muchas variables y pocas restricciones, el dual es pequeño: aquí
+tiene dos variables y se resuelve en el gráfico. Las holguras complementarias devuelven el plan.
+
+*Código en el lado J: `eb-06-02` (JuMP, Pyomo).*
+
+## Ejercicios resueltos {#sec-b-dualidad-resueltos}
+
+::: {#exr-b-06-03}
+## Un dual con todas las reglas
+
+Escriba el dual del siguiente modelo y resuelva los dos con un solver. ¿Qué signo tiene cada
+variable dual en el óptimo?
+
+$$
+\begin{aligned}
+\max \quad & z = 2\,x_1 + x_2 + 3\,x_3 \\
+\text{s.a.} \quad & x_1 - x_2 + x_3 \le 12 \\
+& x_1 + x_2 \ge 2 \\
+& x_1 + x_3 = 8 \\
+& x_1 \ge 0,\quad x_2 \le 0,\quad x_3 \text{ libre}
+\end{aligned}
+$$
+:::
+
+**Respuesta.** El dual es
+
+$$
+\begin{aligned}
+\min \quad & w = 12\,y_1 + 2\,y_2 + 8\,y_3 \\
+\text{s.a.} \quad & y_1 + y_2 + y_3 \ge 2 & & (x_1 \ge 0) \\
+& -y_1 + y_2 \le 1 & & (x_2 \le 0) \\
+& y_1 + y_3 = 3 & & (x_3 \text{ libre}) \\
+& y_1 \ge 0,\quad y_2 \le 0,\quad y_3 \text{ libre}
+\end{aligned}
+$$
+
+Óptimos: $x^* = (2, 0, 6)$ con $z^* = 22$, e $y^* = (0, -1, 3)$ con $w^* = 22$. La primera
+restricción tiene holgura ($8 < 12$), y su precio es cero; la segunda, $\ge$, tiene precio $-1$:
+exigir una unidad más de $x_1 + x_2$ baja $z$ en 1; la tercera, de igualdad, tiene una variable dual
+libre (sin signo fijo), que aquí vale 3.
+
+*Código en el lado J: `eb-06-03` (JuMP, Pyomo).*
+
+::: {#exr-b-06-04}
+## Empanadas: ¿es óptimo el plan?
+
+Collao Alimentos hornea empanadas de **pino** ($x_1$), de **queso** ($x_2$) y **napolitanas**
+($x_3$), en cientos por día:
+
+$$
+\begin{alignedat}{6}
+\max \quad & z ={} & 30\,x_1 & {}+{} & 18\,x_2 & {}+{} & 40\,x_3 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & 2\,x_1 & {}+{} & x_2 & {}+{} & 3\,x_3 & {}\le{} & 60 & \quad [\text{h de armado/día}]\\
+ &  & x_1 & {}+{} & x_2 & {}+{} & x_3 & {}\le{} & 25 & \quad [\text{cientos en el horno/día}]\\
+ &  & x_1 & ,\  & x_2 & ,\  & x_3 & {}\ge{} & 0 & \quad [\text{cientos/día}]
+\end{alignedat}
+$$
+
+Con las holguras complementarias, sin el simplex, decida si son óptimos los planes
+$P = (15, 0, 10)$ y $Q = (0;\ 7{,}5;\ 17{,}5)$.
+:::
+
+**Respuesta.** Los dos planes son factibles y usan todo el armado y todo el horno. **$P$ es
+óptimo**: $x_1 > 0$ y $x_3 > 0$ dan $2\,y_1 + y_2 = 30$ y $3\,y_1 + y_2 = 40$, de donde
+$y = (10, 10) \ge 0$; la restricción dual de $x_2$ se cumple ($10 + 10 = 20 \ge 18$) y
+$w = 600 + 250 = 850 = z(P)$. **$Q$ no es óptimo**: $x_2 > 0$ y $x_3 > 0$ dan $y_1 + y_2 = 18$ y
+$3\,y_1 + y_2 = 40$, de donde $y = (11, 7)$, pero la restricción dual de $x_1$ falla:
+$2 \cdot 11 + 7 = 29 < 30$ (cien empanadas de pino dejan más de lo que valen sus recursos);
+$z(Q) = 835$ M\$/día.
+
+*Código en el lado J: `eb-06-04` (JuMP, Pyomo).*
+
+::: {#exr-b-06-05}
+## ¿Qué pasa con el par?
+
+Para cada modelo, escriba su dual y diga cómo termina cada uno de los dos (óptimo, no acotado o
+infactible). En todos, $x_1,\ x_2 \ge 0$.
+
+a) $\max\ 3\,x_1 + 2\,x_2$ s.a. $x_1 - x_2 \le 4$, $x_2 \le 6$.
+b) $\max\ 2\,x_1 + x_2$ s.a. $-x_1 + x_2 \le 3$, $x_1 - 2\,x_2 \le 2$.
+c) $\max\ x_1 + x_2$ s.a. $x_1 + x_2 \le 4$, $-x_1 - x_2 \le -6$.
+d) $\max\ 2\,x_1 - x_2$ s.a. $x_1 - x_2 \le -2$, $-x_1 + x_2 \le 1$.
+:::
+
+**Respuesta.** a) Primal con óptimo $(10, 6)$, $z^* = 42$; dual ($\min\ 4\,y_1 + 6\,y_2$,
+$y_1 \ge 3$, $-y_1 + y_2 \ge 2$) con óptimo $(3, 5)$, $w^* = 42$. b) Primal **no acotado** (la
+dirección $(2, 1)$ no usa recursos y mejora $z$); dual ($-y_1 + y_2 \ge 2$, $y_1 - 2\,y_2 \ge 1$)
+**infactible**. c) Primal **infactible** (pide $x_1 + x_2 \le 4$ y $\ge 6$); dual
+($\min\ 4\,y_1 - 6\,y_2$, $y_1 - y_2 \ge 1$ dos veces) **no acotado**: $y = (1 + t, t)$ vale
+$4 - 2t$. d) **Los dos infactibles**: sumando las restricciones del primal, $0 \le -1$; sumando las
+del dual ($y_1 - y_2 \ge 2$, $-y_1 + y_2 \ge -1$), $0 \ge 1$.
+
+*Código en el lado J: `eb-06-05` (JuMP, Pyomo).*
+
+::: {#exr-b-06-06}
+## El taller de buses: leer el dual en la tabla
+
+El taller de Collao Buses en Santiago hace **mantenciones mayores** ($x_1$) y **menores** ($x_2$)
+a buses de otras empresas, por semana. Las restricciones son los turnos de mecánico
+($x_1 + x_2 \le 14$), las horas de foso ($2\,x_1 + x_2 \le 20$) y los kits de repuestos mayores
+($x_1 \le 8$); cada mantención mayor deja **50 M\$** y cada menor, **30 M\$**. La tabla óptima es:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $10$ | $20$ | $0$ | $540$ |
+| $x_1$ | $1$ | $0$ | $-1$ | $1$ | $0$ | $6$ |
+| $x_2$ | $0$ | $1$ | $2$ | $-1$ | $0$ | $8$ |
+| $h_3$ | $0$ | $0$ | $1$ | $-1$ | $1$ | $2$ |
+
+: El taller de buses: tabla óptima. {#tbl-b-06-06 .simplex}
+
+Escriba el dual. Lea en la tabla la solución del primal, la del dual, el valor de los dos y los
+excedentes de las restricciones duales. ¿Cuánto pagaría el taller por un turno de mecánico más?
+:::
+
+**Respuesta.** Dual: $\min\ 14\,y_1 + 20\,y_2 + 8\,y_3$ s.a. $y_1 + 2\,y_2 + y_3 \ge 50$,
+$y_1 + y_2 \ge 30$, $y \ge 0$. Primal: $x = (6, 8)$, con 2 kits sin usar ($h_3 = 2$). Dual:
+$y = (10, 20, 0)$, bajo las holguras. $z^* = w^* = 540$ M\$/semana. Excedentes de las restricciones
+duales: 0 y 0 (fila $z$ bajo $x_1$ y $x_2$). Un turno de mecánico más vale hasta **10 M\$**; una
+hora de foso, 20 M\$; un kit, nada.
+
+*Código en el lado J: `eb-06-06` (JuMP, Pyomo).*
+
+::: {#exr-b-06-07}
+## El taller de buses: el costo de oportunidad de un servicio nuevo
+
+El taller del @exr-b-06-06 evalúa ofrecer **revisiones eléctricas** ($x_3$): cada una usa
+**2 turnos** de mecánico y **1 hora** de foso, ningún kit, y deja **45 M\$**.
+
+a) Con los precios $y = (10, 20, 0)$ de la tabla óptima, calcule el costo de oportunidad de una
+   mantención mayor, de una menor y de una revisión eléctrica, y compárelos con lo que dejan.
+b) Calcule el costo reducido de la revisión eléctrica. ¿Conviene ofrecerla? ¿Desde qué utilidad
+   conviene?
+c) Compruebe su respuesta resolviendo el modelo con las tres actividades.
+:::
+
+**Respuesta.** a) Mantención mayor: $10 + 2 \cdot 20 + 0 = 50$ M\$, lo mismo que deja. Menor:
+$10 + 20 = 30$ M\$, lo mismo que deja: las dos actividades que se hacen cubren justo su costo de
+oportunidad. Revisión eléctrica: $2 \cdot 10 + 20 = 40$ M\$, y deja 45. b) Costo reducido:
+$40 - 45 = -5$: deja 5 M\$ más de lo que valen sus recursos, así que conviene ofrecerla (la base
+actual deja de ser óptima). Conviene desde una utilidad mayor que 40 M\$; con 40, daría lo mismo.
+c) Con las tres actividades, el óptimo es $x = (8, 2, 2)$, con $z = 550$ M\$/semana, 10 M\$ más que
+antes; los precios pasan a ser $(15, 15, 5)$.
+
+*Código en el lado J: `eb-06-07` (JuMP, Pyomo).*
+
+::: {#exr-b-06-08}
+## Trigo y avena: un contrato imposible y su certificado
+
+Collao Agro tiene un potrero de **5 ha** en Ñuble para sembrar **trigo** ($x_1$) y **avena**
+($x_2$), con un costo de siembra de **900 M\$/ha** y **600 M\$/ha**. El trigo rinde **7 t/ha** y la
+avena **5 t/ha**, y un contrato exige entregar **al menos 34 t** de grano. La semilla de trigo
+alcanza para **4 ha**.
+
+a) Plantee el modelo de mínimo costo y, sin resolverlo, encuentre multiplicadores que combinen las
+   restricciones en una contradicción. Explique el certificado con palabras.
+b) Resuélvalo con el simplex dual (el contrato multiplicado por $-1$, como $\le$) y lea el
+   certificado en la tabla en que se detiene.
+c) Un solver con JuMP entrega `JuMP.dual` $= (0{,}2;\ -1;\ -0{,}4)$ para el contrato, el potrero y
+   la semilla. ¿Es el mismo certificado?
+:::
+
+**Respuesta.** a) $\min\ z = 900\,x_1 + 600\,x_2$ [M\$], s.a. $7\,x_1 + 5\,x_2 \ge 34$ [t],
+$x_1 + x_2 \le 5$ [ha], $x_1 \le 4$ [ha], $x_1,\ x_2 \ge 0$. En forma $\le$, con multiplicadores
+$y = (1, 5, 2)$: $1 \cdot (-7x_1 - 5x_2 \le -34) + 5 \cdot (x_1 + x_2 \le 5) + 2 \cdot (x_1 \le 4)$
+da $0\,x_1 + 0\,x_2 \le -34 + 25 + 8 = -1$, imposible. Con palabras: la cosecha es
+$7x_1 + 5x_2 = 5\,(x_1 + x_2) + 2\,x_1 \le 5 \cdot 5 + 2 \cdot 4 = 33$ t, y el contrato pide 34.
+b) Sale $h_1$ ($-34$); cocientes $\tfrac{900}{7} \approx 128{,}6$ y $120$: entra $x_2$. Sale $h_2$
+($-\tfrac{9}{5}$); solo $x_1$ tiene coeficiente negativo en su fila ($-\tfrac{2}{5}$): entra $x_1$.
+En la tabla siguiente, $h_3 = -\tfrac{1}{2}$, y su fila,
+$0\,x_1 + 0\,x_2 + \tfrac{1}{2}\,h_1 + \tfrac{5}{2}\,h_2 + h_3 = -\tfrac{1}{2}$, no tiene
+coeficientes negativos: el problema es infactible. Bajo las holguras está el certificado
+$(\tfrac{1}{2}, \tfrac{5}{2}, 1)$, la mitad de $(1, 5, 2)$. c) Sí: $(0{,}2;\ -1;\ -0{,}4) =
+0{,}2 \cdot (1, -5, -2)$. Es $(1, 5, 2)$ escalado por $0{,}2$, con los signos de JuMP: positivo para
+la restricción $\ge$ y negativo para las $\le$.
+
+*Código en el lado J: `eb-06-08` (JuMP, Pyomo).*
+
+## Ejercicios propuestos {#sec-b-dualidad-propuestos}
+
+::: {#exr-b-06-09}
+## El dual de la caja de Collao Finanzas
+
+La tesorería de Collao Finanzas decide un saldo de caja $s$ (que puede ser negativo, si se usa una
+línea de crédito) y dos inversiones $x_1,\ x_2 \ge 0$, en MM\$. Plantee un modelo de mínimo costo
+con una restricción de igualdad (el balance de caja), una $\ge$ (la liquidez mínima) y una $\le$
+(el límite de la línea de crédito), escriba su dual con las reglas de conversión e interprete cada
+variable dual.
+:::
+
+::: {#exr-b-06-10}
+## El precio del horno
+
+Para el modelo de pan amasado y empanadas del capítulo 5 (@exr-b-05-01):
+
+a) Escriba el dual y explíquelo como el arriendo del horno, el amasado y el pino.
+b) Verifique que $y = (10, 10, 0)$ es factible y óptimo para el dual.
+c) Con la dualidad débil, ¿qué cota da el vector de precios $y = (0, 15, 20)$? ¿Y el plan
+   $(5, 2)$?
+:::
+
+::: {#exr-b-06-11}
+## Un certificado para el cliente
+
+Un cliente de Collao Acuícola duda de que el plan $(6, 3)$ del @exr-b-05-02 sea el mejor posible.
+Escriba, sin mencionar el simplex, un argumento de cinco líneas que lo convenza: un vector de
+precios, la combinación de restricciones que da y por qué ningún plan supera 390 M\$/día.
+:::
+
+::: {#exr-b-06-12}
+## Las nueve casillas en Empresas Collao
+
+Para cada casilla **posible** de la tabla de resultados de un par primal–dual del lado A, invente un
+modelo pequeño en alguna división de Empresas Collao (o use uno de este capítulo) y explique, con
+palabras de la empresa, por qué el primal y el dual terminan así. Para cada casilla imposible, diga
+qué teorema la descarta.
+:::
+
+::: {#exr-b-06-13}
+## Certificados para revisar
+
+a) El casino de Collao Servicios debe atender **al menos 10** turnos de cocina por semana con dos
+   cocineros, uno que puede hacer **a lo más 3** turnos ($x_1$) y otro **a lo más 4** ($x_2$).
+   Encuentre un certificado de infactibilidad y explíquelo al administrador del casino.
+b) Para $\max\ z = 3\,x_1 + 2\,x_2$ s.a. $x_1 - x_2 \le 2$, $-x_1 + x_2 \le 3$, $x_1,\ x_2 \ge 0$,
+   encuentre un punto factible y una dirección que prueben que el problema es no acotado.
+c) Resuelva los dos modelos con JuMP y HiGHS. Lea `JuMP.termination_status`,
+   `JuMP.dual_status`, `JuMP.primal_status` y el certificado que entrega el solver, y compárelo con
+   el suyo.
+:::
+
+<!--
+Lado J, notebooks de este capítulo (lado B). Resolver primal y dual con HiGHS, revisar el estado de
+término, y mostrar los duales con JuMP.dual / JuMP.shadow_price y en Pyomo con
+pyo.Suffix(direction=pyo.Suffix.IMPORT) (sufijos dual y rc). Cuidado con los signos de cada
+herramienta en mínimos y en restricciones >= o =.
+
+eb-06-01 · exr-b-06-01 (colaciones del casino, Collao Servicios)
+  Primal: max 40 x1 + 60 x2 ; [1 2; 3 2; 0 1] x <= [20; 36; 8] ; x >= 0
+  Óptimo (8, 6), z = 680; duales (25, 5, 0).
+  Dual: min 20 y1 + 36 y2 + 8 y3 ; y1 + 3 y2 >= 40 ; 2 y1 + 2 y2 + y3 >= 60 ; y >= 0
+  Óptimo (25, 5, 0), w = 680.
+  Mostrar: los dos modelos, la dualidad débil con el plan (4, 8) (z = 640) y los precios
+  (40, 0, 0) (w = 800); simplex primal (3 iteraciones: (0,0) -> (0,8) -> (4,8) -> (8,6)) y la
+  tabla óptima (fila z: 0 0 25 5 0 | 680).
+
+eb-06-02 · exr-b-06-02 (mezcla de concentrados, Collao Minería)
+  Primal: min 100 x1 + 160 x2 + 240 x3 ; x1 + x2 + x3 == 10 ; 20 x1 + 30 x2 + 40 x3 >= 280 ;
+  x >= 0. Óptimo (2, 8, 0), z = 1480; duales (-20, 6).
+  Dual: max 10 y1 + 280 y2 ; y1 + 20 y2 <= 100 ; y1 + 30 y2 <= 160 ; y1 + 40 y2 <= 240 ;
+  y1 libre, y2 >= 0. Óptimo (-20, 6), w = 1480.
+  Mostrar: los dos modelos y los duales de cada uno; comprobar las holguras complementarias.
+  Extra: con embarque de 11 (cientos de t) el costo baja a 1460 (mezcla (5, 6, 0)).
+
+eb-06-03 · exr-b-06-03 (dual con todas las reglas, sin contexto)
+  Primal: max 2 x1 + x2 + 3 x3 ; x1 - x2 + x3 <= 12 ; x1 + x2 >= 2 ; x1 + x3 == 8 ;
+  x1 >= 0, x2 <= 0, x3 libre. Óptimo (2, 0, 6), z = 22.
+  Dual: min 12 y1 + 2 y2 + 8 y3 ; y1 + y2 + y3 >= 2 ; -y1 + y2 <= 1 ; y1 + y3 == 3 ;
+  y1 >= 0, y2 <= 0, y3 libre. Óptimo (0, -1, 3), w = 22.
+  Mostrar: los dos modelos y comparar los duales del solver con la solución del dual.
+
+eb-06-04 · exr-b-06-04 (empanadas, Collao Alimentos)
+  max 30 x1 + 18 x2 + 40 x3 ; [2 1 3; 1 1 1] x <= [60; 25] ; x >= 0
+  Óptimo P = (15, 0, 10), z = 850; duales (10, 10); costo reducido de x2 = 2.
+  Mostrar: solver; el plan Q = (0, 7.5, 17.5) (z = 835) y los precios que le corresponden por
+  holguras complementarias, (11, 7), que no cumplen la restricción dual de x1 (29 < 30).
+
+eb-06-05 · exr-b-06-05 (los resultados de un par primal–dual)
+  a) max 3 x1 + 2 x2 ; [1 -1; 0 1] x <= [4; 6] -> óptimo (10, 6), z = 42; dual
+     min 4 y1 + 6 y2 ; y1 >= 3 ; -y1 + y2 >= 2 ; y >= 0 -> (3, 5), w = 42.
+  b) max 2 x1 + x2 ; [-1 1; 1 -2] x <= [3; 2] -> no acotado; dual
+     min 3 y1 + 2 y2 ; -y1 + y2 >= 2 ; y1 - 2 y2 >= 1 ; y >= 0 -> infactible.
+  c) max x1 + x2 ; [1 1; -1 -1] x <= [4; -6] -> infactible; dual
+     min 4 y1 - 6 y2 ; y1 - y2 >= 1 ; y1 - y2 >= 1 ; y >= 0 -> no acotado.
+  d) max 2 x1 - x2 ; [1 -1; -1 1] x <= [-2; 1] -> infactible; dual
+     min -2 y1 + y2 ; y1 - y2 >= 2 ; -y1 + y2 >= -1 ; y >= 0 -> infactible.
+  Mostrar: el estado de término de cada uno de los ocho modelos (x >= 0 en todos).
+
+eb-06-06 · exr-b-06-06 (taller de buses, Collao Buses)
+  max 50 x1 + 30 x2 ; [1 1; 2 1; 1 0] x <= [14; 20; 8] ; x >= 0
+  Óptimo (6, 8), z = 540; duales (10, 20, 0); h3 = 2.
+  Mostrar: solver, duales y la tabla óptima con simplex.simplex_primal (fila z: 0 0 10 20 0 | 540).
+eb-06-07 · exr-b-06-07 (taller de buses con revisiones eléctricas, Collao Buses)
+  max 50 x1 + 30 x2 + 45 x3 ; [1 1 2; 2 1 1; 1 0 0] x <= [14; 20; 8] ; x >= 0
+  Con y = (10, 20, 0): costos de oportunidad 50, 30, 40; costo reducido de x3 = -5.
+  Óptimo (8, 2, 2), z = 550; duales (15, 15, 5). Con c3 = 40, z = 540.
+
+eb-06-08 · exr-b-06-08 (trigo y avena, Collao Agro)
+  min 900 x1 + 600 x2 ; 7 x1 + 5 x2 >= 34 ; x1 + x2 <= 5 ; x1 <= 4 ; x >= 0 -> infactible.
+  JuMP.dual = (0.2, -1, -0.4). Sistema del certificado: u = 1, v = (5, 2).
+  Simplex dual: se detiene en la fila de h3 (0, 0, 1/2, 5/2, 1 | -1/2).
+-->

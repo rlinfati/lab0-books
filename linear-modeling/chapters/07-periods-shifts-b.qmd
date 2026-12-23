@@ -1,0 +1,2091 @@
+# Varios períodos y turnos {#sec-b-periodos}
+
+Ejercicios del capítulo 7 del lado A. Dentro de cada tipo de ejercicio se agrupan por tema:
+varios períodos; turnos y cobertura; el flujo de caja (el dinero como un inventario que pasa de
+un mes al siguiente), que solo se desarrolla en el lado B; y los casos integradores, que reúnen
+todo lo visto: Fiestas Patrias en Collao Alimentos y la carga nocturna de los buses eléctricos de
+Collao Buses.
+
+## Ejercicios desarrollados {#sec-b-periodos-desarrollados}
+
+### Varios períodos {#sec-b-per-desarrollados}
+
+::: {#exr-b-per-ventas}
+## Escritorios con ventas perdidas
+
+Collao Maderas vende un escritorio juvenil a una cadena de tiendas. Para los próximos cuatro meses
+(noviembre a febrero) la cadena pide 200, 300, 400 y 600 escritorios. Por una mantención, la
+planta puede fabricar a lo más 100 escritorios en noviembre, 500 en diciembre, 500 en enero y 450
+en febrero. Cada escritorio cuesta 50 M\$ de fabricar y se vende en 80 M\$; guardar un escritorio
+de un mes al siguiente cuesta 3 M\$, cobrado sobre el inventario al final de cada mes. Al 1 de
+noviembre hay 40 escritorios en bodega, y se debe terminar febrero con al menos 50.
+
+La cadena **no acepta atrasos**: lo que no se entrega en el mes pedido se pierde (la cadena lo
+compra a otro proveedor).
+
+a) Explique por qué el modelo con el balance $I_{t-1} + x_t = d_t + I_t$ (toda la demanda se
+   atiende) es infactible.
+b) Plantee un modelo con una variable de ventas $v_t \le d_t$ y resuélvalo.
+c) Si la cadena aceptara atrasos con un descuento de 8 M\$ por escritorio y por mes de atraso
+   (todo entregado a fin de febrero), la utilidad sería 42.970 M\$. ¿Cuánto vale para Collao
+   Maderas que la cadena acepte atrasos?
+:::
+
+**Solución.**
+
+**a)** En noviembre hay 40 escritorios en bodega y se pueden fabricar 100: en total 140, menos
+que los 200 pedidos. Con $d_1$ como un dato que hay que entregar completo, ninguna solución cumple
+el balance de noviembre con $I_1 \ge 0$: el modelo es **infactible**.
+
+**b) Variables** (para cada mes $t \in \mathcal{T} = \{1, 2, 3, 4\}$):
+
+- $x_t$: escritorios fabricados durante el mes $t$ [escritorios];
+- $v_t$: escritorios vendidos (entregados) durante el mes $t$ [escritorios];
+- $I_t$: escritorios en bodega al final del mes $t$ [escritorios].
+
+Lo que sale hacia el cliente ya no es la demanda, sino las **ventas**, una variable acotada por
+la demanda. El balance conserva su forma: inventario anterior + producción = ventas + inventario
+final.
+
+**Modelo.**
+
+$$
+\begin{aligned}
+\max \quad & z = \sum_{t \in \mathcal{T}} \left( 80\,v_t - 50\,x_t - 3\,I_t \right) & & [\text{M\$}] \\
+\text{s.a.} \quad & I_{t-1} + x_t = v_t + I_t & \forall\, t \in \mathcal{T} \quad & [\text{escritorios}] \\
+& v_t \le d_t & \forall\, t \in \mathcal{T} \quad & [\text{escritorios}] \\
+& x_t \le K_t & \forall\, t \in \mathcal{T} \quad & [\text{escritorios}] \\
+& I_4 \ge 50 & & [\text{escritorios}] \\
+& x_t,\ v_t,\ I_t \ge 0 & \forall\, t \in \mathcal{T} \quad &
+\end{aligned}
+$$ {#eq-b-per-ventas}
+
+con $d = (200, 300, 400, 600)$, $K = (100, 500, 500, 450)$ e $I_0 = 40$ (un dato). Ahora el
+ingreso **no** es constante: depende de cuánto se venda.
+
+*Código en el lado J: `eb-07-01` (JuMP, Pyomo).*
+
+| Mes | $I_{t-1}$ | Fabricados $x_t$ | Demanda $d_t$ | Ventas $v_t$ | $I_t$ |
+|:---:|---:|---:|---:|---:|---:|
+| Noviembre | 40 | 100 | 200 | 140 | 0 |
+| Diciembre | 0 | 400 | 300 | 300 | 100 |
+| Enero | 100 | 500 | 400 | 400 | 200 |
+| Febrero | 200 | 450 | 600 | 600 | 50 |
+
+: Plan óptimo con ventas. {#tbl-b-per-ventas-sol}
+
+La utilidad es $z = 41.650$ M\$: ingresos por $80 \cdot 1.440 = 115.200$ M\$, menos fabricación
+por $50 \cdot 1.450 = 72.500$ M\$, menos almacenamiento por $3 \cdot 350 = 1.050$ M\$. Se pierden
+60 ventas en noviembre; los demás meses se atiende toda la demanda, acumulando inventario en
+diciembre y enero para el pico de febrero.
+
+**c)** Con atrasos la utilidad sería 42.970 M\$, es decir, $42.970 - 41.650 = 1.320$ M\$ más.
+Es justamente lo que dejan los 60 escritorios que se recuperan: $60 \cdot (80 - 50 - 8) = 1.320$
+M\$. Ese es el valor máximo de un acuerdo de atrasos con la cadena.
+
+::: {#exr-b-per-solar}
+## Vender o almacenar: la planta solar de Collao Energía
+
+Collao Energía opera en el desierto de Atacama una planta fotovoltaica de 100 MW de potencia
+máxima, conectada al sistema eléctrico por una línea que puede inyectar **a lo más 80 MW**. Junto
+a la planta hay una **batería** con:
+
+- capacidad de almacenamiento de **180 MWh**;
+- potencia máxima de carga y de descarga de **50 MW**;
+- eficiencia de carga de **90 %**: de cada 1 MWh que entra, quedan 0,9 MWh almacenados (la
+  descarga no tiene pérdidas).
+
+El área comercial pronostica, para mañana, la generación de la planta y el precio de la energía
+en cada hora (@tbl-b-per-solar y @tbl-b-per-solar-b). Al mediodía el sol del norte produce tanta
+energía que el precio cae casi a cero; en la noche, sin sol, sube. La batería empieza el día
+vacía, no puede cargarse con energía comprada a la red (solo con la de la planta), y la energía
+que no se inyecta ni se almacena se pierde (**vertimiento**).
+
+a) Plantee un modelo lineal para decidir cuánta energía vender directamente, cuánta guardar y
+   cuándo descargarla, para maximizar el ingreso del día. Muestre que el estado de carga de la
+   batería sigue una ecuación de balance de inventario.
+b) Resuélvalo e interprete la operación de la batería.
+c) ¿Cuánto vale la batería? ¿Conviene más ampliar la batería o la línea?
+:::
+
+| Hora $t$ | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|:---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Generación $g_t$ [MWh] | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 40 | 70 | 90 | 100 |
+| Precio $p_t$ [M\$/MWh] | 55 | 50 | 45 | 45 | 50 | 60 | 70 | 45 | 20 | 8 | 5 | 3 |
+
+: Pronóstico solar, horas 1 a 12. {#tbl-b-per-solar}
+
+| Hora $t$ | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 |
+|:---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Generación $g_t$ [MWh] | 100 | 100 | 100 | 90 | 70 | 40 | 10 | 0 | 0 | 0 | 0 | 0 |
+| Precio $p_t$ [M\$/MWh] | 3 | 3 | 6 | 8 | 15 | 40 | 80 | 100 | 110 | 100 | 90 | 70 |
+
+: Pronóstico solar, horas 13 a 24. {#tbl-b-per-solar-b}
+
+**Solución.**
+
+Usamos períodos de una hora; la hora $t$ es el intervalo que termina a las $t$:00. Como cada
+período dura 1 hora, una potencia constante de 50 MW equivale a 50 MWh: los límites de potencia
+(MW) se escriben directamente como límites de energía por período. Los precios están en miles de
+pesos por MWh (100 M\$/MWh equivalen a \$100 por kWh); el patrón es el que se observa en el norte
+de Chile, aunque los valores son inventados.
+
+![Pronóstico de generación y precio.](../figures-b/fig-b-07-01.svg){#fig-b-07-01 width=85%}
+
+**a) Conjunto.** $\mathcal{T} = \{1, \dots, 24\}$ (horas del día, índice $t$).
+
+**Parámetros.** $g_t$: generación pronosticada en la hora $t$ [MWh]; $p_t$: precio de la energía
+en la hora $t$ [M\$/MWh]; $L = 80$ MWh (límite de inyección por hora); $S = 180$ MWh (capacidad de
+la batería); $P = 50$ MWh (carga o descarga máxima por hora); $\eta = 0{,}9$ MWh almacenado/MWh
+cargado (eficiencia de carga); $s_0 = 0$ MWh (la batería parte vacía).
+
+**Variables** (para cada hora $t \in \mathcal{T}$):
+
+- $v_t$: energía de la planta vendida directamente a la red en la hora $t$ [MWh];
+- $c_t$: energía de la planta enviada a la batería en la hora $t$ [MWh];
+- $e_t$: energía descargada de la batería y vendida en la hora $t$ [MWh];
+- $s_t$: energía almacenada en la batería al final de la hora $t$ (**estado de carga**) [MWh].
+
+**Modelo.**
+
+$$
+\begin{aligned}
+\max \quad & z = \sum_{t \in \mathcal{T}} p_t\,(v_t + e_t) & & [\text{M\$/día}] \\
+\text{s.a.} \quad & v_t + c_t \le g_t & \forall\, t \in \mathcal{T} \quad & [\text{MWh}] \quad \text{(uso de la generación)} \\
+& v_t + e_t \le L & \forall\, t \in \mathcal{T} \quad & [\text{MWh}] \quad \text{(límite de inyección)} \\
+& s_{t-1} + \eta\,c_t = e_t + s_t & \forall\, t \in \mathcal{T} \quad & [\text{MWh}] \quad \text{(balance de la batería)} \\
+& s_t \le S & \forall\, t \in \mathcal{T} \quad & [\text{MWh}] \\
+& c_t \le P, \quad e_t \le P & \forall\, t \in \mathcal{T} \quad & [\text{MWh}] \\
+& v_t,\ c_t,\ e_t,\ s_t \ge 0 & \forall\, t \in \mathcal{T} \quad &
+\end{aligned}
+$$ {#eq-b-per-solar}
+
+El balance de la batería es un balance de inventario, término a término: $s_{t-1}$ es el
+**inventario anterior**, $\eta\,c_t$ es la **producción** (lo que entra a la batería), $e_t$ es la
+**demanda** que la batería atiende y $s_t$ es el **inventario final**. La eficiencia $\eta$ es un
+**rendimiento**, con unidad MWh almacenado/MWh cargado. La restricción "uso de la generación" es
+una desigualdad a propósito: la diferencia $g_t - v_t - c_t$ es la energía vertida.
+
+El modelo no prohíbe cargar y descargar en la misma hora. Hacerlo pierde el 10 % de lo cargado
+sin vender más, así que **siempre existe un óptimo sin simultaneidad** (y con estos datos el
+solver no la usa). Eso no significa que *ningún* óptimo la use: como verter es gratis, un plan
+que carga y descarga a la vez puede empatar. Por ejemplo, en una hora con $g_t = 100$, $L = 80$ y
+la batería vacía al inicio y al final, los planes $(v_t, c_t, e_t) = (80, 0, 0)$ y $(62, 20, 18)$
+venden ambos 80 MWh. Con vertimiento libre, ni siquiera precios **negativos** obligan a usar una
+variable binaria; sí haría falta si la planta comprara energía de la red o no pudiera verter.
+
+*Código en el lado J: `eb-07-02` (JuMP, Pyomo).*
+
+![Operación óptima de la planta solar.](../figures-b/fig-b-07-02.svg){#fig-b-07-02 width=90%}
+
+**b)** El ingreso máximo es $z = 25.380$ M\$ por día (unos 25,4 MM\$). Las horas 1 a 7 y la hora
+24 no tienen actividad: no hay sol y la batería está vacía. El resto del día:
+
+| Hora | $g_t$ | $p_t$ | Venta directa $v_t$ | Carga $c_t$ | Descarga $e_t$ | Estado $s_t$ |
+|:---:|---:|---:|---:|---:|---:|---:|
+| 8 | 10 | 45 | 10 | 0 | 0 | 0 |
+| 9 | 40 | 20 | 40 | 0 | 0 | 0 |
+| 10 | 70 | 8 | 70 | 0 | 0 | 0 |
+| 11 | 90 | 5 | 70 | 20 | 0 | 18 |
+| 12 | 100 | 3 | 50 | 50 | 0 | 63 |
+| 13 | 100 | 3 | 50 | 50 | 0 | 108 |
+| 14 | 100 | 3 | 50 | 50 | 0 | 153 |
+| 15 | 100 | 6 | 80 | 20 | 0 | 171 |
+| 16 | 90 | 8 | 80 | 10 | 0 | 180 |
+| 17 | 70 | 15 | 70 | 0 | 0 | 180 |
+| 18 | 40 | 40 | 40 | 0 | 0 | 180 |
+| 19 | 10 | 80 | 10 | 0 | 0 | 180 |
+| 20 | 0 | 100 | 0 | 0 | 50 | 130 |
+| 21 | 0 | 110 | 0 | 0 | 50 | 80 |
+| 22 | 0 | 100 | 0 | 0 | 50 | 30 |
+| 23 | 0 | 90 | 0 | 0 | 30 | 0 |
+| **Total** | **820** | | **620** | **200** | **180** | |
+
+: Operación óptima de la planta solar. {#tbl-b-per-solar-sol}
+
+Balance de la hora 12: $s_{11} + 0{,}9\,c_{12} = 18 + 45 = 63 = 0 + 63 = e_{12} + s_{12}$.
+
+- **La batería se llena con la energía más barata.** Entre las 11 y las 16 la planta genera más de
+  lo que la línea puede inyectar; esos 100 MWh sobrantes se cargan "gratis", porque de otro modo
+  se verterían. La batería recibe 200 MWh en total (180 / 0,9); los otros 100 MWh se toman de la
+  venta directa en las horas más baratas (12, 13, 14 y parte de la 11).
+- **La batería se vacía en las horas más caras.** Descarga a plena potencia en las horas 20, 21 y
+  22 y termina con 30 MWh en la hora 23. No le alcanza para la hora 24 ni conviene guardar para
+  la hora 19, más barata que la 23.
+- **El estado de carga se comporta como un inventario**: sube mientras se carga, se mantiene de
+  16 a 19 y baja durante la descarga. Llega exactamente a 180 MWh: el tamaño de la batería es una
+  restricción activa.
+
+**c)** Re-resolviendo el modelo con un dato cambiado:
+
+| Cambio | Ingreso $z$ [M\$/día] | Diferencia con el caso base |
+|:---:|---:|---:|
+| Caso base | 25.380 | — |
+| Sin batería | 7.500 | $-17.880$ |
+| Batería de 270 MWh (en vez de 180) | 31.930 | $+6.550$ |
+| Batería de 90 MWh | 17.000 | $-8.380$ |
+| Eficiencia de carga 80 % (en vez de 90 %) | 25.255 | $-125$ |
+| Límite de inyección 100 MW (en vez de 80) | 25.430 | $+50$ |
+
+: Variantes de la planta solar. {#tbl-b-per-solar-variantes}
+
+Sin batería, la planta vende lo que puede en cada hora y vierte 100 MWh: la batería agrega
+17.880 M\$ por día. Ampliar la batería vale mucho más que ampliar la línea: la energía de
+mediodía vale poco, mientras que cada MWh extra de almacenamiento se vende a precio de noche. La
+tabla se obtiene sin tocar el modelo: basta cambiar $S$, $\eta$ o $L$ y volver a resolver.
+
+**Discusión.** El modelo deja la batería vacía a medianoche, lo que es razonable solo si mañana
+se puede volver a cargar; para repetir el plan cada día convendría exigir $s_{24} = s_0$. El plan
+depende de pronósticos: si a las 14:00 se nubla, deja de ser óptimo, y en la práctica se vuelve a
+resolver cada hora (horizonte rodante). Supusimos además que la batería no se desgasta y que la
+planta es tan pequeña que su venta no cambia el precio; agregar un costo de desgaste por MWh
+descargado es fácil, pero que el precio dependa de lo vendido haría el modelo no lineal. Con un
+período mensual, la batería ni siquiera existiría en el modelo: se carga y descarga dentro del
+mismo día.
+
+
+El siguiente ejercicio agrega un costo por cambiar el nivel de producción, un valor absoluto que
+se linealiza como en la sección de linealizaciones del capítulo 5 del lado A.
+
+::: {#exr-b-lin-suavizar}
+## Suavizar la producción de veladores
+
+Collao Maderas planifica la fabricación de veladores de enero a abril. La demanda, que debe
+cumplirse completa, es de 300, 500, 400 y 600 veladores; en diciembre se fabricaron 400. La planta
+hace hasta 600 veladores por mes. Guardar un velador cuesta 4 M\$ por mes, y no hay inventario
+inicial ni debe quedar inventario en abril.
+
+Cambiar el nivel de producción de un mes a otro también cuesta: subirlo obliga a contratar y
+capacitar personal temporal, y bajarlo deja personas sin trabajo asignado. La gerencia estima
+ese costo en **10 M\$ por velador de diferencia** entre un mes y el anterior, hacia arriba o hacia
+abajo.
+
+a) Plantee un modelo lineal de costo mínimo. El costo de cambio es $10\,|x_t - x_{t-1}|$:
+   linealícelo con la descomposición en parte positiva y parte negativa.
+b) Resuélvalo y compare con dos planes simples: **seguir la demanda** (fabricar cada mes lo que
+   se vende) y **producir parejo** (450 veladores todos los meses).
+c) ¿Cómo cambia el plan si el costo de cambio baja a 2 M\$ por velador?
+:::
+
+**Solución.**
+
+**Variables.** $x_t$: veladores fabricados en el mes $t$ [veladores/mes]; $I_t$: inventario al
+final del mes $t$ [veladores]; $u_t$ y $v_t$: cuánto **sube** y cuánto **baja** la producción
+respecto del mes anterior [veladores/mes]. Los datos son $d = (300, 500, 400, 600)$ y $x_0 = 400$.
+
+**a) Modelo.**
+
+$$
+\begin{aligned}
+\min \quad & z = \sum_{t=1}^{4} \big(4\, I_t + 10\,(u_t + v_t)\big) & & [\text{M\$}] \\
+\text{s.a.} \quad & I_{t-1} + x_t = d_t + I_t & t = 1, \dots, 4 & \quad [\text{veladores}] \\
+& x_t - x_{t-1} = u_t - v_t & t = 1, \dots, 4 & \quad [\text{veladores/mes}] \\
+& x_t \le 600 & t = 1, \dots, 4 & \quad [\text{veladores/mes}] \\
+& I_0 = 0, \quad I_4 = 0, \quad x_0 = 400 & & \\
+& x_t,\ I_t,\ u_t,\ v_t \ge 0 & \forall t &
+\end{aligned}
+$$ {#eq-b-lin-suavizar}
+
+La linealización es correcta porque se **minimiza** un costo con peso positivo en $u_t + v_t$: al
+solver nunca le conviene tener $u_t$ y $v_t$ positivas a la vez (vea "Cuándo funciona y cuándo no"
+en el capítulo 5 del lado A). Si el
+costo de subir fuera distinto del de bajar, bastaría cambiar los dos coeficientes; esa es una
+ventaja de la forma 2 sobre la forma 1.
+
+*Código en el lado J: `eb-07-03` (JuMP, Pyomo).*
+
+**b) Solución.** El costo mínimo es de **1.800 M\$**:
+
+| Mes | Enero | Febrero | Marzo | Abril |
+|:---:|---:|---:|---:|---:|
+| Demanda $d_t$ [veladores] | 300 | 500 | 400 | 600 |
+| Producción $x_t$ [veladores] | 400 | 400 | 500 | 500 |
+| Subida $u_t$ / bajada $v_t$ | 0 / 0 | 0 / 0 | 100 / 0 | 0 / 0 |
+| Inventario $I_t$ [veladores] | 100 | 0 | 100 | 0 |
+
+: Plan suavizado de veladores. {#tbl-b-lin-suavizar}
+
+El plan solo cambia una vez de nivel (de 400 a 500 en marzo, 1.000 M\$) y guarda 100 veladores en
+enero y en marzo (800 M\$). Los planes simples cuestan más:
+
+| Plan | Costo de cambio [M\$] | Costo de inventario [M\$] | Total [M\$] |
+|:---:|---:|---:|---:|
+| Seguir la demanda | $10 \cdot (100 + 200 + 100 + 200) = 6.000$ | 0 | 6.000 |
+| Producir parejo (450) | $10 \cdot 50 = 500$ | $4 \cdot (150 + 100 + 150) = 1.600$ | 2.100 |
+| Óptimo | 1.000 | 800 | **1.800** |
+
+: Comparación de planes de veladores. {#tbl-b-lin-suavizar-planes}
+
+**c)** Con un costo de cambio de 2 M\$ por velador, el plan pasa a $x = (400, 400, 400, 600)$, con
+un costo de 800 M\$: ahora conviene esperar hasta abril y subir de una vez 200 veladores, en lugar
+de guardar inventario en marzo. Cuando cambiar es barato, el plan se parece más a "seguir la
+demanda"; cuando es caro, se parece más a "producir parejo".
+
+### Turnos y cobertura {#sec-b-turnos}
+
+::: {#exr-b-turnos-llamados}
+## Ejecutivos del centro de llamados de Collao Servicios
+
+El centro de llamados de Collao Servicios atiende clientes de 08:00 a 24:00. Según el registro
+histórico de llamadas, la supervisora estima cuántos ejecutivos se necesitan en cada bloque de
+dos horas (@tbl-b-turnos-llamados). Hay dos tipos de turno:
+
+- **jornada completa**: 8 horas seguidas (cuatro bloques), que pueden empezar a las 08:00,
+  10:00, 12:00, 14:00 o 16:00; cuesta **40 M\$** por turno;
+- **jornada parcial**: 4 horas seguidas (dos bloques), que pueden empezar a cualquier hora par
+  entre 08:00 y 20:00; cuesta **24 M\$** por turno.
+
+La jornada parcial es más cara por hora (6 M\$/h contra 5 M\$/h), porque cada persona tiene costos
+fijos de selección, capacitación y puesto de trabajo que se reparten en menos horas.
+
+| Bloque ($b$) | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| Horario | 08–10 | 10–12 | 12–14 | 14–16 | 16–18 | 18–20 | 20–22 | 22–24 |
+| Requeridos $r_b$ [ejecutivos] | 4 | 8 | 12 | 8 | 8 | 12 | 8 | 4 |
+
+: Ejecutivos requeridos por bloque. {#tbl-b-turnos-llamados}
+
+a) Plantee un modelo para decidir cuántos ejecutivos de cada tipo empiezan en cada horario, al
+   menor costo.
+b) Resuélvalo primero solo con jornada completa y luego con ambos tipos. ¿Cuánto se ahorra?
+:::
+
+**Solución.**
+
+**Variables.**
+
+- $f_s$: ejecutivos de jornada completa que empiezan en el bloque $s$, $s \in \{1, \dots, 5\}$
+  [ejecutivos/día];
+- $q_s$: ejecutivos de jornada parcial que empiezan en el bloque $s$, $s \in \{1, \dots, 7\}$
+  [ejecutivos/día].
+
+Un turno completo que empieza en el bloque $s$ cubre los bloques $s, s+1, s+2, s+3$; uno parcial
+cubre $s$ y $s+1$. A diferencia del régimen 5×2, aquí el día **no da la vuelta**: nadie empieza a
+las 22:00 para terminar a las 06:00.
+
+**a) Modelo.**
+
+$$
+\begin{aligned}
+\min \quad & z = 40 \sum_{s=1}^{5} f_s + 24 \sum_{s=1}^{7} q_s & & [\text{M\$/día}] \\
+\text{s.a.} \quad & \sum_{s=\max(1,\,b-3)}^{\min(5,\,b)} f_s \ +\  \sum_{s=\max(1,\,b-1)}^{\min(7,\,b)} q_s \ \ge\  r_b & b = 1, \dots, 8 & \quad [\text{ejecutivos}] \\
+& f_s \ge 0 \quad s = 1, \dots, 5; \qquad q_s \ge 0 \quad s = 1, \dots, 7 & &
+\end{aligned}
+$$ {#eq-b-turnos-llamados}
+
+Por ejemplo, la restricción del bloque 4 (14–16) es
+$f_1 + f_2 + f_3 + f_4 + q_3 + q_4 \ge 8$. Verificación dimensional de la función objetivo:
+40 [M\$/turno] por $f_s$ [turnos/día, uno por ejecutivo] da M\$/día.
+
+*Código en el lado J: `eb-07-04` (JuMP, Pyomo).*
+
+![Turnos del centro de llamados.](../figures-b/fig-b-07-03.svg){#fig-b-07-03 width=85%}
+
+**b) Solo jornada completa.** El costo mínimo es 800 M\$/día con 20 ejecutivos; hay varias
+soluciones óptimas, por ejemplo 4 en cada horario de inicio. Con turnos de 8 horas y dos picos
+separados, siempre sobra gente: en esa solución, a las 14–16 y 16–18 trabajan 16 personas cuando se
+necesitan 8.
+
+**Ambos tipos.** El costo baja a **672 M\$/día**, un ahorro de 128 M\$ por día (16 %):
+
+| Turno | Horario | Ejecutivos | Costo [M\$/día] |
+|:---:|:---:|---:|---:|
+| Completo | 08:00–16:00 | 4 | 160 |
+| Completo | 12:00–20:00 | 4 | 160 |
+| Completo | 16:00–24:00 | 4 | 160 |
+| Parcial | 10:00–14:00 | 4 | 96 |
+| Parcial | 18:00–22:00 | 4 | 96 |
+| **Total** | | **20** | **672** |
+
+: Solución del centro de llamados. {#tbl-b-turnos-llamados-sol}
+
+Los turnos completos forman la "base" que cubre el día, y los parciales se usan **exactamente en
+los picos**: aunque la hora parcial es más cara, evita pagar horas completas que sobran. La
+cobertura es exactamente la requerida en los ocho bloques.
+
+Esta vez la solución lineal salió entera sin pedirlo. No es pura suerte: cada turno cubre bloques
+consecutivos y el día no da la vuelta, y esa estructura favorece soluciones enteras. Pero no es
+una garantía, como muestra el ejercicio siguiente.
+
+::: {#exr-b-turnos-proporcion}
+## Un límite a la jornada parcial en el centro de llamados
+
+Retome el centro de llamados del @exr-b-turnos-llamados, con los mismos requerimientos, turnos y
+costos. Sin más condiciones, el costo mínimo es 672 M\$/día, con 4 ejecutivos de jornada completa
+a las 08:00, 12:00 y 16:00, y 4 de jornada parcial a las 10:00 y a las 18:00.
+
+La política de recursos humanos de la empresa exige ahora que las horas de jornada parcial **no
+superen el 20 %** de las horas totales contratadas. Plantee el modelo con esta política,
+resuélvalo primero con variables continuas y luego con variables enteras, y compare ambas
+soluciones.
+:::
+
+**Solución.**
+
+**Variables.** Las mismas $f_s$ y $q_s$ del @exr-b-turnos-llamados.
+
+**La política como restricción.** Las horas de jornada parcial son $4 \sum_s q_s$ y las horas
+totales, $8 \sum_s f_s + 4 \sum_s q_s$. "No más del 20 %" es un cociente, que se linealiza
+multiplicando por el total (que es positivo), como en las restricciones de proporción del
+capítulo 5 del lado A:
+
+$$
+4 \sum_{s} q_s \ \le\  0{,}2 \left( 8 \sum_{s} f_s + 4 \sum_{s} q_s \right)
+\quad\Longleftrightarrow\quad
+3{,}2 \sum_{s} q_s - 1{,}6 \sum_{s} f_s \le 0 \qquad [\text{h/día}]
+$$ {#eq-b-turnos-proporcion}
+
+**Modelo:**
+
+$$
+\begin{aligned}
+\min \quad & z = 40 \sum_{s=1}^{5} f_s + 24 \sum_{s=1}^{7} q_s & & [\text{M\$/día}] \\
+\text{s.a.} \quad & \sum_{s=\max(1,\,b-3)}^{\min(5,\,b)} f_s \ +\  \sum_{s=\max(1,\,b-1)}^{\min(7,\,b)} q_s \ \ge\  r_b & b = 1, \dots, 8 & \quad [\text{ejecutivos}] \\
+& 4 \sum_{s} q_s \le 0{,}2 \left( 8 \sum_{s} f_s + 4 \sum_{s} q_s \right) & & [\text{h/día}] \\
+& f_s \ge 0 \quad s = 1, \dots, 5; \qquad q_s \ge 0 \quad s = 1, \dots, 7 & &
+\end{aligned}
+$$ {#eq-b-turnos-proporcion-modelo}
+
+En la versión entera, la última fila se reemplaza por $f_s, q_s \in \mathbb{Z}_{\ge 0}$.
+
+**Verificación dimensional.** En la restricción de política, 4 [h/turno parcial] por $q_s$
+[turnos/día] da h/día; igual para 8 [h/turno completo] por $f_s$. El 0,2 no tiene unidad.
+
+*Código en el lado J: `eb-07-05` (JuMP, Pyomo).*
+
+**Solución.** Sin la política, la jornada parcial aporta 32 de 128 horas (25 %): la solución de
+672 M\$/día ya no es factible.
+
+| Versión | $z$ [M\$/día] | Jornada completa $f$ | Jornada parcial $q$ | Horas parciales |
+|:---:|---:|:---:|:---:|:---:|
+| Sin política | 672 | $(4, 0, 4, 0, 4)$ | $(0, 4, 0, 0, 0, 4, 0)$ | 32 de 128 (25 %) |
+| Con política, continua | 693,33 | $(4, 0, 4, 0, 16/3)$ | $(0, 4, 0, 0, 0, 8/3, 0)$ | 26,67 de 133,33 (20 %) |
+| Con política, entera | **704** | $(4, 0, 4, 0, 6)$ | $(0, 4, 0, 0, 0, 2, 0)$ | 24 de 136 (17,6 %) |
+
+: Soluciones con límite de jornada parcial. {#tbl-b-turnos-proporcion-sol}
+
+**Holguras.** En la versión continua, la política queda **activa** (exactamente 20 %) y la
+cobertura tiene excedente en los bloques 16–18 ($9{,}33$ contra 8) y 22–24 ($5{,}33$ contra
+4): los ejecutivos de jornada completa adicionales que entran a las 16:00 reemplazan a parte de
+los parciales de las 18:00 y sobran en los bloques donde no hay pico. En la versión entera, los
+ejecutivos por bloque son $(4, 8, 12, 8, 10, 12, 8, 6)$: sobran 2 a las 16–18 y 2 a las 22–24, y
+la política queda con holgura (17,6 % < 20 %).
+
+**Discusión.**
+
+- **La política cuesta.** Pasar de 672 a 704 M\$/día cuesta 32 M\$ por día. Con este número, la
+  jefatura puede discutir si la política vale lo que cuesta.
+- **La suerte de la solución entera se perdió.** Sin la política, la solución continua salió
+  entera; al agregar una restricción de proporción, que mezcla todas las variables, deja de
+  serlo. **Redondear no es la solución**: con $f_5 = 16/3$ y $q_6 = 8/3$, redondear hacia abajo
+  ($f_5 = 5$, $q_6 = 2$) deja el bloque 18–20 con 11 ejecutivos de los 12 requeridos
+  (infactible), y redondear hacia arriba ($f_5 = 6$, $q_6 = 3$) cuesta 728 M\$/día, 24 más que el
+  óptimo entero. Hay que resolver el modelo entero.
+- **La relajación lineal como cota.** Ninguna solución entera puede costar menos de
+  693,33 M\$/día. Como los costos son múltiplos de 8 M\$ (40 y 24), el entero cuesta al menos
+  696; el óptimo entero, 704, está a menos de 11 M\$ de la cota.
+
+::: {#exr-b-turnos-casino}
+## El casino del hospital: cuando la solución debe ser entera
+
+Retome el casino del hospital de Collao Servicios del capítulo 7 del lado A: auxiliares de
+alimentación en régimen 5×2 (cinco días seguidos de trabajo y dos de descanso), con los
+requerimientos diarios de la @tbl-b-turnos-casino-req, y se minimiza el número total de auxiliares.
+La variable $x_t$ es el número de auxiliares que **empiezan** su bloque de cinco días el día $t$.
+La solución lineal es $x = (22/3,\ 2,\ 10/3,\ 0,\ 1/3,\ 4/3,\ 0)$, con $z = 43/3 \approx 14{,}33$
+auxiliares.
+
+a) Redondee la solución lineal hacia abajo y hacia arriba. ¿Son factibles? ¿Cuántos auxiliares usan?
+b) Resuelva el modelo con variables enteras y compare las cuatro soluciones.
+c) ¿Qué garantiza la relajación lineal?
+:::
+
+| Día ($t$) | Lun (1) | Mar (2) | Mié (3) | Jue (4) | Vie (5) | Sáb (6) | Dom (7) |
+|:---:|---:|---:|---:|---:|---:|---:|---:|
+| Requeridos $r_t$ [auxiliares] | 9 | 11 | 14 | 11 | 13 | 7 | 5 |
+
+: Auxiliares requeridos por día en el casino. {#tbl-b-turnos-casino-req}
+
+**Solución.**
+
+Lo primero que se le ocurre a cualquiera es **redondear**.
+
+- **Hacia abajo** (o al más cercano, que aquí da lo mismo): $x = (7, 2, 3, 0, 0, 1, 0)$, 13
+  auxiliares. Trabajando por día: $(8, 10, 13, 12, 12, 6, 4)$: **faltan auxiliares seis de los
+  siete días**. Como casi todas las restricciones estaban justas, quitar fracciones deja días
+  descubiertos.
+- **Hacia arriba**: $x = (8, 2, 4, 0, 1, 2, 0)$, 17 auxiliares. Todos los días se cumplen, pero
+  sobran al menos dos auxiliares *todos* los días.
+
+Para conocer el verdadero óptimo entero hay que pedirle al solver que las variables sean enteras.
+El modelo es el mismo del capítulo 7 del lado A; solo cambia el dominio:
+
+$$
+x_t \in \mathbb{Z}_{\ge 0} \qquad t = 1, \dots, 7 \qquad [\text{auxiliares}]
+$$ {#eq-b-turnos-casino-entero}
+
+El modelo pasa a ser de **programación lineal entera** (capítulo 3 del lado A), y HiGHS resuelve
+ambos tipos.
+
+*Código en el lado J: `eb-07-06` (JuMP, Pyomo).*
+
+El óptimo entero necesita **15 auxiliares**; una solución óptima es $x = (8, 2, 3, 0, 1, 1, 0)$,
+con trabajando por día $(10, 12, 14, 13, 14, 7, 5)$.
+
+| Solución | Auxiliares | ¿Factible? | Comentario |
+|:---:|---:|:---:|:---:|
+| Lineal (relajación) | 14,33 | sí, pero no implementable | fracciones de persona |
+| Redondeo hacia abajo | 13 | **no** | faltan auxiliares 6 de 7 días |
+| Redondeo hacia arriba | 17 | sí | 2 auxiliares más que el óptimo |
+| Óptimo entero | **15** | sí | requiere variables enteras |
+
+: Soluciones del casino. {#tbl-b-turnos-redondeo}
+
+**La relajación lineal como cota.** El modelo lineal es el mismo problema **con menos
+exigencias** (permite fracciones); por eso se llama **relajación lineal**. El problema entero no
+puede ser mejor que él:
+
+$$
+z_{\text{entero}} \ \ge\  z_{\text{lineal}} = 14{,}33 \quad\Longrightarrow\quad z_{\text{entero}} \ge 15,
+$$
+
+porque el número de auxiliares es entero. Si alguien le muestra una solución entera factible con
+15 auxiliares, usted puede **demostrar** que es óptima sin resolver nada más. Esta idea es la base
+de los métodos que usan los solvers para resolver problemas enteros.
+
+::: {.callout-important}
+## Redondear no es la solución
+
+La solución de la relajación lineal, redondeada, **no es la solución del modelo entero**. En
+este ejemplo, redondear hacia abajo dio una solución **infactible** (13 auxiliares, con días
+descubiertos) y redondear hacia arriba, una **subóptima** (17 auxiliares, dos más que el
+óptimo). El óptimo entero (15) no se obtuvo redondeando: se obtuvo **resolviendo el modelo con
+variables enteras**.
+
+Lo único que la relajación lineal entrega con garantía es una **cota**: ningún plan entero puede
+usar menos de 14,33 auxiliares (es decir, menos de 15). Sirve para juzgar una solución entera,
+no para reemplazarla.
+:::
+
+El óptimo entero no es único: hay **47** combinaciones de inicios con 15 auxiliares que cubren
+todos los días. Esa libertad permite a la jefatura elegir según las preferencias del personal (por
+ejemplo, quiénes descansan el fin de semana). Cuando los números son grandes (cientos de personas
+por día), redondear hacia arriba puede ser una aproximación aceptable, aunque sigue sin ser el
+óptimo; cuando son chicos, como aquí, hay que resolver el modelo entero. Cómo lo hace el solver es
+materia del libro de **programación entera** de esta serie.
+
+
+### Dinero en el tiempo: flujo de caja e inversiones {#sec-b-flujo-caja}
+
+Primero se repasa cómo entran las tasas de interés y el balance de caja en un modelo; luego se
+resuelve un plan de tesorería de varios meses y, después, una cartera de un solo período.
+
+
+Toda empresa tiene meses en que le sobra dinero y meses en que le falta. La tesorería debe decidir
+qué hacer con los excedentes (¿invertirlos a 30 días, a 90 días?) y cómo cubrir los déficits
+(¿pedir un crédito?), sin quedarse nunca sin caja para pagar sueldos y proveedores. Es el mismo
+problema de los primeros ejercicios de este capítulo (varios períodos): el dinero es un "inventario" que pasa de un mes al siguiente. Lo nuevo
+es que **crece** (o se encarece) con la tasa de interés, y que hay instrumentos que inmovilizan el
+dinero varios períodos.
+
+#### Tasas de interés en el modelo {#sec-b-caja-tasas}
+
+Si se depositan $a$ millones de pesos a un mes con una tasa de 0,4 % mensual, al mes siguiente se
+reciben $a + 0{,}004\,a = 1{,}004\,a$ [MM\$]. El coeficiente 1,004 [MM\$ recibidos/MM\$
+depositados] es un **rendimiento**, como los de los procesos (@sec-b-procesos): el monto recibido es
+**proporcional** al depositado, así que la relación es lineal. Lo mismo pasa con un crédito: si la
+deuda es $B$ y la tasa es 1 % mensual, el interés del mes es $0{,}01\,B$.
+
+::: {.callout-warning}
+#### Tasas anuales y mensuales
+
+Una tasa anual de 4,8 % **no** es lo mismo que 0,4 % mensual compuesto doce veces
+($1{,}004^{12} - 1 \approx 4{,}91\,\%$). Todas las tasas deben referirse al **mismo período** que
+el subíndice $t$. La verificación dimensional no detecta este error (ambas son "MM\$ por MM\$"),
+así que anote en la tabla de datos a qué plazo se refiere cada tasa.
+:::
+
+Las tasas de esta sección son **ilustrativas**, del orden de las que ofrecen los bancos a las
+empresas en Chile. Por lo mismo, la solución no tiene
+números redondos: el interés compuesto produce decimales.
+
+#### El balance de caja {#sec-b-caja-balance}
+
+Sea $C_t$ la caja (dinero en la cuenta corriente) al final del período $t$. Igual que el balance de
+inventario, **lo anterior más lo que entra es igual a lo que sale más lo que queda**:
+
+$$
+\underbrace{C_{t-1}}_{\text{caja anterior}}
++ \underbrace{f_t}_{\text{flujo operacional}}
++ \underbrace{\text{rescates}_t}_{\text{inversiones que vencen}}
++ \underbrace{\text{préstamos}_t}_{\text{giros de crédito}}
+= \underbrace{\text{pagos de deuda}_t}_{\text{capital e intereses}}
++ \underbrace{\text{inversiones}_t}_{\text{nuevos depósitos}}
++ \underbrace{C_t}_{\text{caja final}}
+\qquad [\text{MM\$}]
+$$ {#eq-b-caja-balance}
+
+donde $f_t$ es el **flujo operacional neto** (ventas menos pagos a proveedores, sueldos,
+impuestos), un dato del presupuesto que puede ser positivo o negativo. Como con el inventario, es
+una **igualdad**, necesita un dato inicial $C_0$, la caja debe ser no negativa (en la práctica,
+mayor que un **mínimo operacional**) y hay que cuidar el fin del horizonte. Lo distinto es que un
+rescate vuelve **con intereses**, y un préstamo, mientras está vigente, **cobra intereses**.
+
+::: {#exr-b-caja-tesoreria}
+## Plan de tesorería de enero a mayo en Collao Finanzas
+
+El presupuesto de Empresas Collao para los próximos cinco meses muestra un buen verano y un abril
+complicado, cuando se pagan impuestos anuales y dividendos (@tbl-b-caja-tesoreria). Al 1 de enero
+la caja es de **100 MM\$**, y la política del holding exige mantener **al menos 50 MM\$** en
+caja al final de cada mes.
+
+Collao Finanzas dispone de tres instrumentos:
+
+- **depósito a plazo a 30 días**: rinde **0,4 %** al vencimiento; se puede tomar cualquier mes y
+  vence al mes siguiente;
+- **depósito a plazo a 90 días**: rinde **1,5 %** al vencimiento (en los tres meses); se puede
+  tomar cualquier mes y vence tres meses después; no se puede rescatar antes;
+- **línea de crédito** bancaria: permite girar dinero cuando se necesite, con un **saldo máximo de
+  400 MM\$** y un interés de **1 % mensual** sobre el saldo adeudado, que se paga cada mes. El
+  capital se puede devolver cuando se quiera.
+
+Todos los movimientos ocurren al inicio de cada mes. Al 1 de junio (fin del horizonte) todas las
+inversiones deben haber vencido y la línea de crédito debe estar pagada. ¿Qué plan de inversiones
+y créditos maximiza la caja disponible al 1 de junio?
+:::
+
+| Mes ($t$) | Enero (1) | Febrero (2) | Marzo (3) | Abril (4) | Mayo (5) |
+|:---:|---:|---:|---:|---:|---:|
+| Flujo operacional neto $f_t$ [MM\$] | $+450$ | $+50$ | $-150$ | $-650$ | $+400$ |
+
+: Flujos de la tesorería. {#tbl-b-caja-tesoreria}
+
+En los cinco meses entran $100 + 450 + 50 - 150 - 650 + 400 = 200$ MM\$, pero a fines de abril la
+suma acumulada es $-200$ MM\$: sin crédito, abril es imposible.
+
+**Variables** (el período 6 representa el 1 de junio, donde solo se cierran cuentas):
+
+- $a_t$: monto depositado a 30 días al inicio del mes $t$, $t = 1, \dots, 5$ [MM\$];
+- $b_t$: monto depositado a 90 días al inicio del mes $t$, $t = 1, 2, 3$ (debe vencer a más
+  tardar en el período 6) [MM\$];
+- $w_t$: monto girado de la línea de crédito en el mes $t$, $t = 1, \dots, 5$ [MM\$];
+- $u_t$: capital de la línea de crédito devuelto en el período $t$, $t = 1, \dots, 6$ [MM\$];
+- $B_t$: saldo adeudado en la línea de crédito al final del período $t$ [MM\$], con $B_0 = 0$;
+- $C_t$: caja al final del período $t$ [MM\$], con $C_0 = 100$.
+
+Los términos de variables que no existen se toman como cero (por ejemplo, $a_0$, $a_6$, $b_{-2}$,
+$w_6$).
+
+**Modelo.**
+
+$$
+\begin{aligned}
+\max \quad & z = C_6 & & [\text{MM\$}] \\
+\text{s.a.} \quad & C_{t-1} + f_t + 1{,}004\,a_{t-1} + 1{,}015\,b_{t-3} + w_t = u_t + 0{,}01\,B_{t-1} + a_t + b_t + C_t & t = 1, \dots, 6 & \quad [\text{MM\$}] \\
+& B_{t-1} + w_t = u_t + B_t & t = 1, \dots, 6 & \quad [\text{MM\$}] \\
+& B_t \le 400 & t = 1, \dots, 5 & \quad [\text{MM\$}] \\
+& C_t \ge 50 & t = 1, \dots, 5 & \quad [\text{MM\$}] \\
+& C_0 = 100, \quad B_0 = 0, \quad B_6 = 0, \quad f_6 = 0 & & [\text{MM\$}] \\
+& a_t,\ b_t,\ w_t,\ u_t,\ B_t,\ C_t \ge 0 & \forall\, t &
+\end{aligned}
+$$ {#eq-b-caja-tesoreria}
+
+Lea la primera restricción con la @eq-b-caja-balance: $1{,}004\,a_{t-1}$ y $1{,}015\,b_{t-3}$ son los
+**rescates** con intereses; $w_t$ es el **préstamo** girado; $u_t + 0{,}01\,B_{t-1}$ es el **pago**
+de capital más el interés sobre lo adeudado el mes anterior; $a_t + b_t$ son las **inversiones**
+nuevas. La segunda restricción es otra ecuación de balance, esta vez para la **deuda**: lo que se
+debía más lo girado es igual a lo devuelto más lo que se debe al final del mes. Un modelo de
+tesorería tiene así dos "inventarios" que avanzan en el tiempo: la caja y la deuda. Cada término
+es un monto en MM\$ dentro del mismo mes.
+
+*Código en el lado J: `eb-07-07` (JuMP, Pyomo).*
+
+![Plan óptimo de la tesorería.](../figures-b/fig-b-07-04.svg){#fig-b-07-04 width=95%}
+
+**Solución.** La caja máxima al 1 de junio es $z \approx 205{,}20$ MM\$. El plan es:
+
+| Mes | Flujo $f_t$ | Rescates | Crédito girado (+) / devuelto (−) | Interés | Depósito 30 días | Depósito 90 días | Caja $C_t$ |
+|:---:|---:|---:|---:|---:|---:|---:|---:|
+| Enero | 450,00 | — | — | — | 99,01 | 400,99 | 50,00 |
+| Febrero | 50,00 | 99,40 | — | — | 149,40 | — | 50,00 |
+| Marzo | $-150{,}00$ | 150,00 | — | — | — | — | 50,00 |
+| Abril | $-650{,}00$ | 407,01 | $+242{,}99$ | — | — | — | 50,00 |
+| Mayo | 400,00 | — | $-242{,}99$ | 2,43 | 154,58 | — | 50,00 |
+| 1 de junio | — | 155,20 | — | — | — | — | **205,20** |
+
+: Plan óptimo de la tesorería [MM\$]. {#tbl-b-caja-tesoreria-sol}
+
+- **Nunca sobra caja.** Todos los meses la caja queda en el mínimo de 50 MM\$: cualquier peso por
+  encima podría estar rindiendo intereses.
+- **Los depósitos se calzan con los pagos.** Los 99,01 MM\$ de enero, con sus intereses y los
+  50 MM\$ de febrero, forman un depósito de 149,40 MM\$ que vence en marzo con exactamente
+  $149{,}40 \cdot 1{,}004 = 150{,}00$ MM\$, lo justo para el déficit de marzo.
+- **El resto se invierte a 90 días**, que rinde más (1,5 % contra $1{,}004^3 - 1 \approx 1{,}2\,\%$
+  renovando a 30 días) y vence justo en abril.
+- **El crédito se usa lo mínimo y se paga apenas se puede.** En abril faltan 242,99 MM\$, que se
+  giran de la línea; en mayo se devuelven con un mes de interés (2,43 MM\$).
+
+Si la tesorería dejara todo en la cuenta corriente y solo usara el crédito cuando faltara caja,
+terminaría con 197,5 MM\$: el plan óptimo deja **7,7 MM\$ más**, sin asumir riesgo adicional.
+Re-resolviendo el modelo se miden también las políticas: con caja mínima 0 la caja final sube a
+206,66 MM\$ (la "tranquilidad" de 50 MM\$ cuesta 1,46 MM\$), y con un tope de crédito de 240 MM\$
+el modelo es **infactible**: antes de abril hay que negociar una línea más grande, postergar pagos
+o reducir la caja mínima.
+
+::: {#exr-b-caja-cartera}
+## La reserva de liquidez de Collao Finanzas
+
+Collao Finanzas, la tesorería de Empresas Collao, administra un fondo de reserva de
+**1.000 MM\$** que debe invertir por un año. El comité de inversiones considera cinco
+instrumentos (@tbl-b-caja-cartera), con su rentabilidad anual esperada y un **puntaje de riesgo**
+interno de 1 (muy seguro) a 5 (muy riesgoso).
+
+La política de inversiones del holding exige:
+
+1. invertir todo el fondo;
+2. **diversificar**: no más del 40 % del fondo en un mismo instrumento;
+3. no más del 15 % en acciones;
+4. al menos el 10 % en el fondo mutuo de liquidez diaria, para emergencias;
+5. que el **riesgo promedio** de la cartera, ponderado por los montos invertidos, no supere 2.
+
+| Instrumento ($i$) | Rentabilidad anual esperada $\rho_i$ | Riesgo $\sigma_i$ [puntos] |
+|:---:|---:|---:|
+| 1. Depósito a plazo bancario a un año | 4,8 % | 1 |
+| 2. Bonos de la Tesorería | 5,0 % | 1 |
+| 3. Fondo mutuo de liquidez diaria | 4,5 % | 1 |
+| 4. Bonos corporativos de alta clasificación | 6,0 % | 3 |
+| 5. Acciones (fondo indexado al mercado local) | 10,0 % | 5 |
+
+: Instrumentos de la cartera. {#tbl-b-caja-cartera}
+
+a) Plantee un modelo lineal para maximizar la rentabilidad esperada del año, con la restricción de
+   riesgo promedio en forma lineal.
+b) Resuélvalo e indique qué restricción limita cada instrumento.
+c) ¿Cuánto vale aceptar un poco más de riesgo promedio?
+:::
+
+**Solución.**
+
+**Variables.** $x_i$: monto invertido en el instrumento $i$ al inicio del año [MM\$],
+$i = 1, \dots, 5$.
+
+**La restricción de riesgo promedio.** El riesgo promedio ponderado,
+$\sum_i \sigma_i\, x_i / \sum_i x_i \le 2$, es un cociente de variables. Como en las
+especificaciones de una mezcla, se multiplica por el denominador, que es positivo:
+
+$$
+\sum_i \sigma_i\, x_i \le 2 \sum_i x_i
+\quad\Longleftrightarrow\quad
+\sum_i (\sigma_i - 2)\, x_i \le 0
+\quad\Longleftrightarrow\quad
+-x_1 - x_2 - x_3 + x_4 + 3\,x_5 \le 0 .
+$$
+
+Cada millón en un instrumento de riesgo 1 "compensa" un punto de riesgo; cada millón en bonos
+corporativos "gasta" uno, y cada millón en acciones, tres. Su unidad es puntos · MM\$.
+
+**a) Modelo.**
+
+$$
+\begin{aligned}
+\max \quad & z = 0{,}048\,x_1 + 0{,}050\,x_2 + 0{,}045\,x_3 + 0{,}060\,x_4 + 0{,}100\,x_5 & & [\text{MM\$/año}] \\
+\text{s.a.} \quad & x_1 + x_2 + x_3 + x_4 + x_5 = 1.000 & & [\text{MM\$}] \\
+& x_i \le 400 & i = 1, \dots, 5 & \quad [\text{MM\$}] \\
+& x_5 \le 150 & & [\text{MM\$}] \\
+& x_3 \ge 100 & & [\text{MM\$}] \\
+& -x_1 - x_2 - x_3 + x_4 + 3\,x_5 \le 0 & & [\text{puntos} \cdot \text{MM\$}] \\
+& x_i \ge 0 & i = 1, \dots, 5 &
+\end{aligned}
+$$ {#eq-b-caja-cartera}
+
+Los límites porcentuales se convirtieron en montos porque el total está fijo en 1.000 MM\$: "no
+más del 40 % del fondo" es $x_i \le 0{,}4 \cdot 1.000 = 400$. Si el total fuera una variable,
+habría que escribirlos como proporciones del total. Verificación dimensional de la función
+objetivo: $0{,}048$ [MM\$/año por MM\$ invertido] por $x_1$ [MM\$] da MM\$/año.
+
+*Código en el lado J: `eb-07-08` (JuMP, Pyomo).*
+
+**b) Solución.** La rentabilidad esperada máxima es $z = 58{,}7$ MM\$ en el año, un 5,87 % del fondo:
+
+| Instrumento | Monto [MM\$] | % del fondo | Rentabilidad [MM\$/año] | Restricción que lo limita |
+|:---:|---:|---:|---:|:---:|
+| Depósito a plazo | 150 | 15 % | 7,2 | — (completa el total) |
+| Bonos de la Tesorería | 400 | 40 % | 20,0 | diversificación (40 %) |
+| Fondo mutuo de liquidez | 100 | 10 % | 4,5 | liquidez mínima (10 %) |
+| Bonos corporativos | 200 | 20 % | 12,0 | riesgo promedio |
+| Acciones | 150 | 15 % | 15,0 | máximo en acciones (15 %) |
+| **Total** | **1.000** | **100 %** | **58,7** | |
+
+: Cartera óptima. {#tbl-b-caja-cartera-sol}
+
+El riesgo promedio es $(150 + 400 + 100 + 3 \cdot 200 + 5 \cdot 150) / 1.000 = 2{,}0$: la
+restricción de riesgo está **activa**. La lógica del óptimo: las **acciones**, lo más rentable,
+llegan a su tope; el **fondo mutuo**, lo menos rentable, queda en su mínimo; lo que queda del
+"presupuesto de riesgo" se gasta en **bonos corporativos**; y el resto va a lo más rentable entre
+los instrumentos seguros, **bonos de la Tesorería** hasta su tope y después el **depósito a plazo**.
+
+**c) ¿Qué pasa si...?** Re-resolviendo el modelo:
+
+| Cambio | $z$ [MM\$/año] | Cartera |
+|:---:|---:|:---:|
+| Caso base (riesgo $\le 2$) | 58,7 | (150, 400, 100, 200, 150) |
+| Riesgo promedio $\le 1{,}5$ | 55,0 | (375, 400, 100, 0, 125) |
+| Riesgo promedio $\le 2{,}2$ | 59,9 | (50, 400, 100, 300, 150) |
+| Riesgo promedio $\le 2{,}5$ | 61,0 | (0, 350, 100, 400, 150) |
+| Acciones hasta 20 % | 60,1 | (200, 400, 100, 100, 200) |
+| Diversificación hasta 50 % | 58,9 | (50, 500, 100, 200, 150) |
+
+: Variantes de la cartera. {#tbl-b-caja-cartera-variantes}
+
+Entre los límites de riesgo 2,0 y 2,2, cada décima adicional de riesgo promedio aporta 0,6 MM\$
+al año. El modelo no decide cuánto riesgo es "bueno", pero muestra cuánto cuesta cada nivel de
+prudencia.
+
+**Discusión.** La rentabilidad de las acciones es un *valor esperado*: el año puede terminar con
+pérdidas. Y el puntaje de riesgo de 1 a 5 es una simplificación: en finanzas el riesgo de una
+cartera se mide habitualmente con la varianza de su rentabilidad, que depende de cómo se *mueven
+juntos* los instrumentos. Esa medida es cuadrática, y el modelo deja de ser lineal. Los límites de
+diversificación son una forma lineal, más gruesa, de protegerse contra el riesgo.
+
+
+### Redondear no basta: compra de buses {#sec-b-compra-buses}
+
+::: {#exr-b-compra-buses}
+## Compra de buses en Collao Buses: redondear no basta
+
+Collao Buses evalúa ampliar su flota eléctrica con buses de 12 m ($x_1$) y buses articulados de
+18 m ($x_2$). Cada bus de 12 m cuesta 300 MM\$ y deja un margen de 2 MM\$/mes; cada articulado
+cuesta 900 MM\$ y deja 5 MM\$/mes. El presupuesto es de 4.500 MM\$ y el terminal tiene espacio
+para cargar 8 buses nuevos. Los buses se compran enteros.
+
+a) Formule el modelo y resuelva su relajación lineal (sin la condición de enteras).
+b) Redondee la solución de la relajación de todas las formas posibles (hacia arriba o hacia abajo
+   en cada variable). ¿Cuáles son factibles y cuánto valen?
+c) Encuentre el óptimo entero y explique por qué la relajación permite asegurar que es óptimo.
+:::
+
+**Solución.**
+
+**a) Modelo.**
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 2\,x_1 & {}+{} & 5\,x_2 &  &  & \quad [\text{MM\$/mes}]\\
+\text{s.a.} \quad &  & 300\,x_1 & {}+{} & 900\,x_2 & {}\le{} & 4.500 & \quad [\text{MM\$}]\\
+ &  & x_1 & {}+{} & x_2 & {}\le{} & 8 & \quad [\text{buses}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad \text{ y enteras} \quad [\text{buses}]
+\end{alignedat}
+$$ {#eq-b-compra-buses}
+
+Si se ignora la condición de enteras (la **relajación lineal**), el óptimo está en el vértice
+donde se cortan las dos restricciones: $x = (4{,}5;\ 3{,}5)$, con $z = 26{,}5$ MM\$/mes.
+
+*Código en el lado J: `eb-07-09` (JuMP, Pyomo).*
+
+**b) Redondeos.**
+
+| Solución $(x_1, x_2)$ | Presupuesto (≤ 4.500 MM\$) | Cargadores (≤ 8) | ¿Factible? | $z$ [MM\$/mes] |
+|:---:|---:|---:|:---:|---:|
+| $(4, 3)$ | 3.900 | 7 | sí | 23 |
+| $(4, 4)$ | 4.800 | 8 | **no** | — |
+| $(5, 3)$ | 4.200 | 8 | sí | 25 |
+| $(5, 4)$ | 5.100 | 9 | **no** | — |
+| $(3, 4)$ | 4.500 | 7 | sí | **26** |
+
+: Redondeos y óptimo entero de los buses. {#tbl-b-compra-buses}
+
+Dos de los cuatro redondeos son infactibles y el mejor de los factibles da 25 MM\$/mes.
+
+**c) Óptimo entero.** El solver, con las variables declaradas enteras, entrega $(3, 4)$, con
+**26 MM\$/mes**, que no es ninguno de los cuatro redondeos: se obtiene *bajando* $x_1$ en vez de
+subirlo. La relajación permite certificarlo: su valor, 26,5 MM\$/mes, es una **cota superior**
+del óptimo entero, porque al agregar la condición de enteras solo se quitan soluciones. Como los
+márgenes son enteros, cualquier compra entera da un valor entero, que no puede pasar de 26; al
+encontrar $(3, 4)$ con 26 MM\$/mes queda **demostrado** que es óptimo.
+
+**Discusión.**
+
+- **Redondear hacia arriba puede ser infactible**: $(5, 4)$ excede el presupuesto y los
+  cargadores.
+- **Redondear hacia abajo puede ser malo**: $(4, 3)$ deja 3 MM\$/mes sobre la mesa y 600 MM\$ sin
+  usar.
+- **Con muchas variables, probar redondeos no escala**: con cien variables enteras hay $2^{100}$
+  formas de redondear, un número de 31 cifras, y además el óptimo puede no estar entre ellas. La
+  idea de usar la relajación como cota es la base de los algoritmos de programación entera.
+
+### Casos integradores {#sec-b-casos}
+
+::: {#exr-b-casos-fiestas}
+## Caso integrador: Fiestas Patrias en Collao Alimentos
+
+Este caso reúne lo visto en los capítulos 5, 6 y 7 del lado A: capacidad, demanda, balance de
+inventario, vida útil, recursos compartidos y notación con índices.
+
+La planta de Collao Alimentos en Chillán vende a supermercados tres productos que se disparan en
+Fiestas Patrias:
+
+- **empanadas de pino**, que se arman, se **hornean** y se venden **congeladas**;
+- **empanadas de queso**, que se arman y se venden **crudas y congeladas**, para freír en casa;
+- **pan amasado**, que se hornea y se vende **fresco**: no se puede guardar de una semana a otra.
+
+La gerencia prepara el plan de las **seis semanas previas al 18 de septiembre**, desde la semana
+del lunes 10 de agosto hasta la del lunes 14 de septiembre. La demanda conversada con los
+supermercados crece semana a semana y casi se duplica en la última (@tbl-b-fp-demanda).
+
+| Semana | Fechas | Pino [docenas] | Queso [docenas] | Pan amasado [docenas] |
+|:---:|:---:|---:|---:|---:|
+| 1 | 10–16 ago | 1.000 | 500 | 1.500 |
+| 2 | 17–23 ago | 1.000 | 500 | 1.500 |
+| 3 | 24–30 ago | 1.200 | 600 | 1.500 |
+| 4 | 31 ago–6 sep | 1.400 | 700 | 1.500 |
+| 5 | 7–13 sep | 2.000 | 1.000 | 2.000 |
+| 6 | 14–20 sep | 3.000 | 1.500 | 3.000 |
+| **Total** | | **9.600** | **4.800** | **11.000** |
+
+: Demanda máxima por semana. {#tbl-b-fp-demanda}
+
+La planta tiene tres recursos que limitan la producción: la **línea de armado** de empanadas, con
+100 horas normales por semana y hasta 20 **horas extra** a 40 M\$ por hora; el **horno**,
+compartido por las empanadas de pino y el pan amasado, con 80 horas por semana; y la **cámara de
+congelado**, donde se guardan las empanadas fabricadas por adelantado, con capacidad para 2.500
+docenas (@tbl-b-fp-param y @tbl-b-fp-cap).
+
+| Parámetro | Pino | Queso | Pan amasado | Unidad |
+|:---:|---:|---:|---:|:---:|
+| Margen $m_p$ | 6 | 5 | 2 | M\$/docena vendida |
+| Armado $a_p$ | 0,05 | 0,04 | — | h/docena |
+| Horno $b_p$ | 0,02 | — | 0,025 | h/docena |
+| Costo de congelado $h_p$ | 0,3 | 0,3 | — | M\$/(docena · semana) |
+| Inventario inicial $I_{p0}$ | 200 | 100 | — | docenas |
+
+: Parámetros por producto. {#tbl-b-fp-param}
+
+| Recurso | Valor | Unidad |
+|:---:|---:|:---:|
+| Horas normales de armado $K^A$ | 100 | h/semana |
+| Horas extra máximas $\bar{O}$ | 20 | h/semana |
+| Costo de la hora extra $c^O$ | 40 | M\$/h |
+| Horas de horno $K^H$ | 80 | h/semana |
+| Capacidad de la cámara $K^C$ | 2.500 | docenas |
+| Vida útil en cámara $L$ | 2 | semanas |
+
+: Capacidades de Fiestas Patrias. {#tbl-b-fp-cap}
+
+Dos condiciones más. **Vida útil**: una empanada no puede pasar más de **dos semanas** en la
+cámara; la cámara despacha siempre lo más antiguo primero. **Inventario final**: después del 20 de
+septiembre la demanda vuelve a lo normal y la gerencia no quiere empanadas guardadas, así que el
+inventario al final de la semana 6 debe ser cero. Lo que no se alcanza a fabricar es **venta
+perdida**: no hay multa, pero se deja de ganar el margen.
+
+a) Antes de modelar, compruebe con una cuenta rápida si la capacidad alcanza para la semana 6.
+b) Formule el modelo con índices, con la unidad de cada restricción.
+c) Resuélvalo, revise el plan con algunas cuentas a mano e interprételo en lenguaje de planta.
+d) ¿Qué pasa si no se puede guardar nada de una semana a otra, si la cámara es de 3.000 o de
+   2.000 docenas, si el horno tiene 90 h/semana o si no hay horas extra?
+:::
+
+**Solución.**
+
+**a) ¿Alcanza la capacidad?** Para cubrir toda la demanda de la semana 6 se necesitarían
+$0{,}05 \cdot 3.000 + 0{,}04 \cdot 1.500 = 210$ h de armado (hay a lo más 120) y
+$0{,}02 \cdot 3.000 + 0{,}025 \cdot 3.000 = 135$ h de horno (hay 80). **La semana 6 no se puede
+cubrir con la producción de la semana 6.** En cambio, en la semana 1 las empanadas usan apenas
+$0{,}05 \cdot 1.000 + 0{,}04 \cdot 500 = 70$ de las 100 h de armado. La idea natural es
+**adelantar producción**: fabricar empanadas en agosto, congelarlas y venderlas en septiembre.
+Pero guardar cuesta, la cámara es limitada, hay vida útil y el pan no se puede adelantar. El
+modelo decidirá cuánto adelantar, de qué producto y en qué semana.
+
+**b) Modelo.**
+
+**Conjuntos.** $P = \{\text{pino}, \text{queso}, \text{pan}\}$: productos;
+$E = \{\text{pino}, \text{queso}\} \subset P$: productos que se pueden congelar;
+$T = \{1, \dots, 6\}$: semanas.
+
+**Parámetros.** Los de la @tbl-b-fp-demanda, la @tbl-b-fp-param y la @tbl-b-fp-cap; $d_{pt}$ es la
+demanda del producto $p$ en la semana $t$ [docenas].
+
+**Variables.**
+
+- $x_{pt}$: docenas del producto $p$ fabricadas en la semana $t$ [docenas];
+- $v_{pt}$: docenas del producto $p$ vendidas en la semana $t$ [docenas];
+- $I_{pt}$: docenas del producto $p \in E$ en cámara al final de la semana $t$ [docenas];
+- $o_t$: horas extra de armado en la semana $t$ [h/semana].
+
+$$
+\begin{aligned}
+\max\ z = {} & \sum_{p \in P} \sum_{t \in T} m_p\, v_{pt}
+- \sum_{p \in E} \sum_{t \in T} h_p\, I_{pt}
+- \sum_{t \in T} c^O\, o_t & & [\text{M\$}] \\
+\text{s.a.} \quad & v_{pt} \le d_{pt} & \forall p \in P,\ t \in T & \quad [\text{docenas}] \\
+& I_{p,t-1} + x_{pt} = v_{pt} + I_{pt} & \forall p \in E,\ t \in T & \quad [\text{docenas}] \\
+& x_{\text{pan},t} = v_{\text{pan},t} & \forall t \in T & \quad [\text{docenas}] \\
+& \sum_{p \in E} a_p\, x_{pt} \le K^A + o_t & \forall t \in T & \quad [\text{h/semana}] \\
+& o_t \le \bar{O} & \forall t \in T & \quad [\text{h/semana}] \\
+& b_{\text{pino}}\, x_{\text{pino},t} + b_{\text{pan}}\, x_{\text{pan},t} \le K^H & \forall t \in T & \quad [\text{h/semana}] \\
+& \sum_{p \in E} I_{pt} \le K^C & \forall t \in T & \quad [\text{docenas}] \\
+& I_{pt} \le \sum_{s = t+1}^{\min(t+L,\,6)} v_{ps} & \forall p \in E,\ t \le 5 & \quad [\text{docenas}] \\
+& I_{p6} = 0 & \forall p \in E & \quad [\text{docenas}] \\
+& x_{pt},\ v_{pt},\ o_t \ge 0;\quad I_{pt} \ge 0 & &
+\end{aligned}
+$$ {#eq-b-fp}
+
+En orden: se vende a lo más la demanda; **balance de inventario** de las empanadas, con $I_{p0}$
+como dato; el pan no se guarda; armado con horas extra acotadas; **horno compartido** entre pino y
+pan (el acoplamiento más interesante del caso); capacidad de la cámara; **vida útil**, con la
+restricción de la sección «Productos con vida útil» del capítulo 7 del lado A; e inventario final
+cero. Con índices, el modelo de 54 variables y 66 restricciones se escribe en nueve líneas. En el
+conteo, las seis cotas $o_t \le \bar{O}$ se declaran como cotas de la variable (con ellas serían
+72), y no se cuenta la no negatividad.
+
+*Código en el lado J: `eb-07-19` (JuMP, Pyomo).*
+
+**c) Solución.** El solver entrega una utilidad de **97.404 M\$** (unos 97,4 MM\$): 102.400 M\$
+de margen, menos 2.676 M\$ de congelado y 2.320 M\$ de horas extra (@tbl-b-fp-sol,
+@tbl-b-fp-recursos y @fig-b-07-05).
+
+| Semana | Pino: fabrica | Pino: en cámara | Queso: fabrica | Queso: en cámara | Pan: fabrica | Pan: venta perdida |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1.680 | 880 | 400 | 0 | 1.500 | 0 |
+| 2 | 1.600 | 1.480 | 500 | 0 | 1.500 | 0 |
+| 3 | 1.780 | 2.060 | 600 | 0 | 1.500 | 0 |
+| 4 | 1.840 | 2.500 | 700 | 0 | 1.500 | 0 |
+| 5 | 1.500 | 2.000 | 1.000 | 0 | 2.000 | 0 |
+| 6 | 1.000 | 0 | 1.500 | 0 | 2.400 | **600** |
+
+: Plan óptimo de Fiestas Patrias. {#tbl-b-fp-sol}
+
+| Semana | Armado [h] | Horas extra [h] | Horno [h] | Cámara [docenas] |
+|:---:|:---:|:---:|---:|---:|
+| 1 | 100 | 0 | 71,1 | 880 |
+| 2 | 100 | 0 | 69,5 | 1.480 |
+| 3 | 113 | 13 | 73,1 | 2.060 |
+| 4 | 120 | 20 | 74,3 | **2.500** |
+| 5 | 115 | 15 | **80** | 2.000 |
+| 6 | 110 | 10 | **80** | 0 |
+| **Disponible** | 100 + extra | ≤ 20 | 80 | 2.500 |
+
+: Uso de los recursos. {#tbl-b-fp-recursos}
+
+![Plan óptimo de Fiestas Patrias.](../figures-b/fig-b-07-05.svg){#fig-b-07-05 width=85%}
+
+**Revisión.** Antes de mostrar el plan, conviene rehacer a mano algunas cuentas. **Balance** del
+pino en la semana 1: $200 + 1.680 = 1.000 + 880$. **Horno** en la semana 1:
+$0{,}02 \cdot 1.680 + 0{,}025 \cdot 1.500 = 71{,}1$ h. **Vida útil**: al final de la semana 3 hay
+2.060 docenas de pino en cámara y en las semanas 4 y 5 se venden 3.400; se cumple con margen. En
+este plan la vida útil no es activa en ninguna semana.
+
+**Interpretación**, en lenguaje de planta:
+
+1. **Se adelanta pino desde la primera semana.** En agosto la línea de armado trabaja a plena
+   capacidad aunque la demanda no lo requiera, y la cámara se llena en la semana 4.
+2. **Se adelanta pino y no queso.** Ambos cuestan lo mismo de congelar y el queso usa menos
+   armado. La diferencia es el **horno**: una docena de pino fabricada en agosto deja tiempo de
+   horno libre en septiembre para el pan, que no se puede adelantar. El queso no pasa por el
+   horno, así que adelantarlo no libera nada. Un modelo con recursos compartidos hace este
+   razonamiento automáticamente; a mano es fácil pasarlo por alto.
+3. **Las horas extra se usan desde la semana 3.** Cada hora cuesta 40 M\$ y permite armar 20
+   docenas de pino, que dejan 120 M\$ de margen.
+4. **El cuello de botella final es el horno.** La cadena de causas es: **cámara llena → no se
+   puede adelantar más pino → horno lleno en septiembre → se pierden 600 docenas de pan**.
+
+**d) ¿Qué pasa si...?** Cada fila de la @tbl-b-fp-quepasa es una nueva resolución del modelo con
+un dato cambiado: la capacidad de la cámara $K^C$, las horas de horno $K^H$ o las horas extra
+máximas $\bar{O}$. En la fila 1, en vez de cambiar un dato, se agrega la restricción $I_{pt} = 0$
+para todo $p \in E$ y $t \in T$: nada se guarda de una semana a otra (el inventario inicial sí se
+vende).
+
+| # | Escenario | Utilidad [M\$] | Cambio [M\$] | Qué cambia en el plan |
+|---:|:---:|---:|---:|:---:|
+| 0 | Caso base | 97.404 | — | — |
+| 1 | Sin inventario (no se adelanta nada) | 87.120 | −10.284 | Se pierden 2.200 docenas de pino y 840 de pan |
+| 2 | Cámara de 3.000 docenas | 97.526 | +122 | Se adelanta más pino; se pierden 440 docenas de pan |
+| 3 | Cámara de 2.000 docenas | 96.472 | −932 | Se pierden 200 docenas de pino y 840 de pan |
+| 4 | Horno con 90 h/semana | 98.334 | +930 | Se pierden solo 120 docenas de pan |
+| 5 | Sin horas extra | 93.648 | −3.756 | Se pierden 1.160 docenas de pino y 440 de pan |
+
+: ¿Qué pasa si...? en Fiestas Patrias. {#tbl-b-fp-quepasa}
+
+*Código en el lado J: `eb-07-20` (JuMP, Pyomo).*
+
+- **Adelantar producción vale más de 10 MM\$** (fila 1). Un plan "semana a semana" deja de vender
+  2.200 docenas de pino en septiembre.
+- **Las horas extra valen unos 3,8 MM\$** (fila 5): es lo que cuesta una política que las prohíba.
+- **Agrandar la cámara vale poco, achicarla cuesta bastante** (filas 2 y 3). Un contenedor
+  refrigerado de 500 docenas conviene solo si su arriendo cuesta menos de 122 M\$. El valor de un
+  recurso adicional disminuye a medida que se tiene más.
+- **Una hora de horno vale más que una docena de cámara** (fila 4): arrendar horno en una
+  panadería vecina probablemente convenga.
+
+**Discusión.**
+
+- **Venta perdida con multa.** Si el contrato con un supermercado tiene multa, la venta perdida es
+  una restricción blanda con penalización, y el plan podría cambiar.
+- **Demanda conocida.** Las demandas son compromisos conversados, no certezas. Re-resolver con
+  escenarios de demanda alta, media y baja es una forma sencilla de ver el riesgo.
+- **Vida útil.** La restricción es exacta solo si la cámara despacha primero lo más antiguo (y con
+  los supuestos de borde: stock inicial fresco e inventario final cero); si no, habría que seguir
+  cada lote con su semana de fabricación, con un modelo más grande.
+- **Horizonte rodante.** En la práctica el plan se recalcula cada semana con la información nueva
+  y solo se ejecuta la primera semana.
+
+::: {#exr-b-casos-buses}
+## Carga nocturna de buses eléctricos en Collao Buses
+
+Este caso integrador recorre el ciclo entero del modelamiento: entender el problema, ordenar los
+datos, escribir un modelo indexado, resolverlo y revisar la solución.
+
+Collao Buses opera un terminal de buses eléctricos del transporte público de Santiago. Cada noche,
+los buses llegan al terminal y deben salir a la mañana siguiente con la batería cargada para el
+primer turno. Hay un cargador por bus, pero la **potencia contratada** con la distribuidora es
+compartida: la suma de las potencias de los cargadores no puede superar ese límite. La tarifa
+**cambia por hora**: es más cara al comienzo de la noche y más barata de madrugada.
+
+| Período $t$ | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| Hora | 22–23 | 23–0 | 0–1 | 1–2 | 2–3 | 3–4 | 4–5 | 5–6 |
+| Tarifa $c_t$ [\$/kWh] | 150 | 130 | 100 | 80 | 80 | 80 | 100 | 120 |
+
+: Tarifa horaria de energía. {#tbl-b-casos-bus-tarifa}
+
+| Bus | Llega | Sale | Energía a la batería $E_b$ [kWh] |
+|---:|:---:|:---:|---:|
+| 1 | 22:00 | 6:00 | 360 |
+| 2 | 22:00 | 6:00 | 315 |
+| 3 | 22:00 | 5:00 | 360 |
+| 4 | 23:00 | 6:00 | 270 |
+| 5 | 23:00 | 6:00 | 315 |
+| 6 | 0:00 | 6:00 | 288 |
+| 7 | 1:00 | 6:00 | 360 |
+
+: Buses de la noche. {#tbl-b-casos-bus-buses}
+
+Cada cargador entrega a lo más $\bar{p} = 150$ kW; la potencia contratada es $K = 420$ kW; la
+**eficiencia de carga** es $\eta = 0{,}9$: de cada kWh que se toma de la red, 0,9 kWh llegan a la
+batería. ¿A qué potencia conviene cargar cada bus en cada hora?
+:::
+
+**Solución.**
+
+**¿Qué objetivo?** Es tentador escribir "maximizar la energía cargada", pero la energía que cada
+bus necesita ya está fijada por su turno: cargar más no sirve. Lo que se decide es **cuándo**
+cargar. Como la energía total que se compra es fija, lo único que cambia entre un plan y otro es
+**cuánto cuesta**: el objetivo es **minimizar el costo de la energía**. Es uno de los casos en que
+un problema de mínimo es el natural (capítulo 3 del lado A).
+
+**Modelo.** *Conjuntos.* $B = \{1, \dots, 7\}$: buses; $T = \{1, \dots, 8\}$: períodos de una
+hora.
+
+*Parámetros.* $c_t$: tarifa [\$/kWh]; $E_b$: energía que debe recibir la batería del bus $b$
+[kWh]; $\alpha_{bt}$: vale 1 si el bus $b$ está en el terminal durante todo el período $t$ y 0 si
+no [adimensional]; $\bar{p} = 150$ kW, $K = 420$ kW, $\eta = 0{,}9$ y $\Delta = 1$ h (duración de
+cada período).
+
+*Variables.* $p_{bt}$: potencia con que se carga el bus $b$ en el período $t$, medida en la red
+[kW].
+
+**La disponibilidad parece binaria, pero es un dato.** Un bus "está o no está" en el terminal, y
+uno podría pensar que se necesita una variable binaria. Pero **no lo decide el modelo**: las horas
+de llegada y salida son datos. Entonces $\alpha_{bt}$ es un parámetro y la condición "solo se
+carga si el bus está" es una **cota superior**: $0 \le p_{bt} \le \bar{p}\,\alpha_{bt}$. Si el
+bus no está, la cota es cero. Por ejemplo, para el bus 7 (llega a la 1:00), $\alpha_{7t} = 0$ en
+los períodos 1 a 3 y 1 del 4 al 8. Harían falta variables binarias si hubiera menos cargadores
+que buses y el modelo tuviera que decidir **qué bus ocupa cada cargador**; eso queda para el libro
+de programación entera.
+
+$$
+\begin{aligned}
+\min \quad & z = \frac{1}{1.000} \sum_{b \in B} \sum_{t \in T} c_t\, p_{bt}\, \Delta & & [\text{M\$/noche}] \\
+\text{s.a.} \quad & \eta \sum_{t \in T} p_{bt}\, \Delta \ge E_b & \forall b \in B & \quad [\text{kWh}] \\
+& \sum_{b \in B} p_{bt} \le K & \forall t \in T & \quad [\text{kW}] \\
+& 0 \le p_{bt} \le \bar{p}\ \alpha_{bt} & \forall b \in B,\ t \in T & \quad [\text{kW}]
+\end{aligned}
+$$ {#eq-b-casos-bus}
+
+**Verificación dimensional.** Energía: $\eta$ · kW · h = kWh, igual que $E_b$. Objetivo:
+\$/kWh · kW · h = \$; dividido por 1.000, M\$. La restricción de energía se escribe con $\ge$:
+cargar de más no está prohibido, pero cuesta, así que el solver no lo hará.
+
+::: {.callout-tip}
+## Potencia y energía no son lo mismo
+
+La **potencia** (kW) es la "velocidad" de carga; la **energía** (kWh) es la cantidad cargada.
+Cargar a 150 kW durante una hora entrega 150 kWh; durante media hora, 75 kWh. Por eso el modelo
+lleva explícito $\Delta$, aunque valga 1: con períodos de 15 minutos, $\Delta = 0{,}25$ h y el
+modelo sigue siendo correcto.
+:::
+
+**Una cuenta previa.** La energía total que se toma de la red es
+$\sum_b E_b / \eta = 2.268 / 0{,}9 = 2.520$ kWh. Con 420 kW se necesitan al menos
+$2.520 / 420 = 6$ horas a plena potencia contratada, y las seis horas más baratas son de las 0:00
+a las 6:00.
+
+*Código en el lado J: `eb-07-21` (JuMP, Pyomo).*
+
+**Solución del modelo.** El solver entrega un costo de **235,2 M\$ por noche**. Nadie carga antes
+de medianoche, y de las 0:00 a las 6:00 el terminal usa toda su potencia contratada:
+$420 \cdot (100 + 80 + 80 + 80 + 100 + 120) / 1.000 = 235{,}2$ M\$, tal como anticipaba la cuenta
+previa. Un reparto óptimo entre buses es:
+
+| Bus | 22–23 | 23–0 | 0–1 | 1–2 | 2–3 | 3–4 | 4–5 | 5–6 | Total red [kWh] |
+|:---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 0 | 0 | 0 | 0 | 150 | 100 | 0 | 150 | 400 |
+| 2 | 0 | 0 | 150 | 50 | 150 | 0 | 0 | 0 | 350 |
+| 3 | 0 | 0 | 150 | 90 | 70 | 90 | 0 | — | 400 |
+| 4 | 0 | 0 | 0 | 0 | 0 | 150 | 150 | 0 | 300 |
+| 5 | 0 | 0 | 120 | 0 | 0 | 80 | 150 | 0 | 350 |
+| 6 | 0 | 0 | 0 | 150 | 50 | 0 | 0 | 120 | 320 |
+| 7 | — | — | — | 130 | 0 | 0 | 120 | 150 | 400 |
+| **Total** | 0 | 0 | 420 | 420 | 420 | 420 | 420 | 420 | 2.520 |
+
+: Potencia de carga por bus [kW]. {#tbl-b-casos-bus-plan}
+
+Cada bus recibe exactamente lo que necesita: el bus 1 toma 400 kWh de la red, que con 90 % de
+eficiencia son sus 360 kWh.
+
+::: {.callout-important}
+## El total es único; el reparto, no
+
+El perfil total (420 kW en las seis horas más baratas) es el único que logra el costo mínimo. Pero
+el **reparto entre buses** tiene muchas soluciones óptimas: otro solver, u otra versión de HiGHS,
+puede entregar una tabla distinta con el mismo costo. Para el jefe del terminal es una buena
+noticia: puede acomodar el reparto según otros criterios.
+:::
+
+**Comparación con cargar apenas llega.** Si cada bus se conecta a 150 kW apenas llega hasta
+completar su carga, el costo es **284,6 M\$ por noche** y la potencia llega a **750 kW** entre las
+23:00 y las 0:00, muy por encima de los 420 kW contratados. El plan del modelo **ahorra 49,4 M\$
+por noche (17 %)**, unos 1,5 MM\$ al mes, y además respeta la potencia contratada.
+
+![Potencia de carga por hora.](../figures-b/fig-b-07-06.svg){#fig-b-07-06 width=95%}
+
+**Discusión.**
+
+- **Un modelo pequeño con una idea grande.** El modelo tiene 56 variables y tres tipos de
+  restricción, pero captura lo que importa: cuándo está cada bus, cuánto necesita y cuánto cuesta
+  cada hora.
+- **Datos, no decisiones.** Antes de usar una variable binaria, pregúntese si lo que "es sí o no"
+  lo decide el modelo o ya viene decidido.
+- **La tarifa manda.** Con tarifa plana, cualquier plan factible tendría el mismo costo, y el
+  objetivo útil pasaría a ser otro, por ejemplo reducir el pico de potencia
+  (@exr-b-casos-bus-pico).
+- **Supuestos que conviene revisar.** Supusimos eficiencia constante y que la batería acepta
+  150 kW hasta llenarse; en la realidad carga más lento cuando está casi llena. También supusimos
+  conocida la hora de llegada; si un bus se atrasa, se re-resuelve el modelo durante la noche
+  (@exr-b-casos-bus-tarde).
+
+::: {#exr-b-casos-bus-tarde}
+## Un bus que llega tarde al terminal de carga
+
+Retome el caso de carga nocturna de buses eléctricos de Collao Buses del @exr-b-casos-buses, con
+los mismos siete buses, la misma tarifa (@tbl-b-casos-bus-tarifa y @tbl-b-casos-bus-buses) y los
+mismos datos técnicos. En el plan de mínimo costo, la noche cuesta 235,2 M\$, con 420 kW de 0:00
+a 6:00 y nada antes.
+
+Un desvío por obras retrasa al bus 7, que normalmente llega a la 1:00.
+
+a) Si llega a las **3:00**, ¿cuánto aumenta el costo de la noche? ¿Cambia el pico mínimo de
+   potencia (315 kW en el caso original, vea el @exr-b-casos-bus-pico)?
+b) Si llega a las **4:00**, ¿qué responde el solver? Modifique el modelo para que entregue un
+   plan útil al jefe del terminal, con una penalización de 2 M\$ por kWh que falte en la batería
+   de un bus (lo que cuesta reemplazar parte de su recorrido con un bus de reserva; valor
+   ilustrativo).
+:::
+
+**Solución.**
+
+**Modelo base.** Es el modelo de la @eq-b-casos-bus, con $\Delta = 1$ h.
+
+El atraso de un bus **no cambia la forma del modelo**: solo cambia un dato. Si el bus 7 llega a
+las 3:00, $\alpha_{7t} = 1$ solo para $t = 6, 7, 8$; si llega a las 4:00, solo para $t = 7, 8$.
+
+**a) Llega a las 3:00.** Re-resolviendo, **no cuesta nada**: el costo sigue en 235,2 M\$ y la
+potencia total sigue en 420 kW de 0:00 a 6:00. El bus 7 necesita $360 / 0{,}9 = 400$ kWh de la
+red y puede tomar hasta $3 \cdot 150 = 450$ kWh entre las 3:00 y las 6:00; los demás buses, que
+están desde antes, se cargan más temprano y le dejan espacio (en la solución del solver, el bus 7
+carga 150, 150 y 100 kW en sus tres horas). El pico mínimo tampoco cambia: sigue en 315 kW.
+
+**b) Llega a las 4:00.** Ahora solo tiene dos horas: a lo más $2 \cdot 150 = 300$ kWh de la red,
+que son $0{,}9 \cdot 300 = 270$ kWh en la batería, menos que los 360 que necesita. El solver
+responde **infactible**, y con razón: ningún plan puede cargar ese bus a tiempo.
+
+Un modelo infactible no ayuda al jefe del terminal, que necesita saber qué hacer. Como en las
+restricciones blandas del @exr-b-lin-yogur, se **ablanda** la restricción de energía con una
+variable de faltante $f_b$ [kWh], la energía que le falta a la batería del bus $b$, penalizada
+con $\pi = 2$ M\$/kWh:
+
+$$
+\begin{aligned}
+\min \quad & z = \frac{1}{1.000} \sum_{b}\sum_{t} c_t\,p_{bt}\,\Delta + \sum_{b} \pi\, f_b & & [\text{M\$/noche}] \\
+\text{s.a.} \quad & \eta \sum_{t} p_{bt}\,\Delta + f_b \ge E_b & \forall b & \quad [\text{kWh}] \\
+& \sum_{b} p_{bt} \le K & \forall t & \quad [\text{kW}] \\
+& 0 \le p_{bt} \le \bar{p}\ \alpha_{bt},\quad f_b \ge 0 & \forall b,\ t & \quad [\text{kW}],\ [\text{kWh}]
+\end{aligned}
+$$ {#eq-b-casos-bus-blanda}
+
+**Verificación dimensional.** $\pi$ [M\$/kWh] por $f_b$ [kWh] da M\$, igual que el costo de
+energía. La penalización (2 M\$/kWh = 2.000 \$/kWh) es muy superior a cualquier tarifa: el solver
+solo dejará a un bus corto si no hay otra salida.
+
+*Código en el lado J: `eb-07-22` (JuMP, Pyomo).*
+
+**Solución de b).** El solver entrega:
+
+| Hora | 22–23 | 23–0 | 0–1 | 1–2 | 2–3 | 3–4 | 4–5 | 5–6 |
+|:---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Potencia total [kW] | 0 | 0 | 420 | 420 | 420 | 420 | 420 | 320 |
+| Bus 7 [kW] | — | — | — | — | — | — | 150 | 150 |
+
+: Potencia con el bus 7 atrasado. {#tbl-b-casos-bus-tarde}
+
+- El bus 7 carga a 150 kW sus dos horas y sale con **270 kWh**: le faltan **90 kWh**
+  ($f_7 = 90$), y ningún otro bus queda corto.
+- La potencia contratada queda con holgura solo entre las 5:00 y las 6:00 (100 kW libres): ya
+  no hay energía que cargar.
+- El costo de energía es 223,2 M\$ (menor que 235,2, porque se carga menos energía), más la
+  penalización de $2 \cdot 90 = 180$ M\$; el objetivo vale 403,2 M\$.
+
+**Discusión.**
+
+- **La holgura es el diagnóstico.** $f_7 = 90$ kWh dice exactamente qué falla y por cuánto:
+  **al bus 7 le faltará un 25 % de su carga**. El jefe del terminal puede asignarle un recorrido
+  más corto o reemplazarlo en el primer turno.
+- **Un atraso no siempre cuesta.** Llegar a las 3:00 no cambia nada porque el bus 7 todavía tiene
+  más capacidad de carga (450 kWh) que lo que necesita (400 kWh). Llegar a las 4:00 cruza un
+  umbral: el problema pasa de "sin costo" a "infactible".
+- **Re-resolver durante la noche.** La hora de llegada era un dato supuesto conocido. Cuando un
+  bus se atrasa, basta actualizar su disponibilidad y volver a resolver.
+- **La penalización debe ser grande, pero no absurda.** Con 2 M\$/kWh el solver jamás preferirá
+  dejar corto a un bus para ahorrar energía. Un valor como $10^{12}$ daría la misma solución, pero
+  puede causar problemas numéricos.
+
+::: {#exr-b-casos-bus-pico}
+## Reducir el pico de potencia en el terminal de buses
+
+Considere los mismos siete buses, la misma tarifa y los mismos datos técnicos del
+@exr-b-casos-buses, con el bus 7 llegando a su hora normal (1:00). La distribuidora cobra,
+además de la energía, un **cargo por potencia** que depende de la potencia máxima que el terminal
+usa en el mes.
+
+a) ¿Cuál es el **menor pico** de potencia con que se pueden cargar todos los buses? ¿Cuánto
+   cuesta la energía de ese plan?
+b) Suponga que el cargo por potencia, llevado a una noche, es $\lambda = 0{,}3$ M\$ por kW de pico
+   (valor ilustrativo). Minimice el costo total de la noche (energía más potencia). Repita para
+   $\lambda$ entre 0,1 y 0,5 M\$/kW e interprete.
+:::
+
+**Solución.**
+
+**a) Min-max.** Se quiere minimizar la mayor potencia total entre todas las horas. Como en el
+@exr-b-lin-equipos, se agrega una variable $P$ [kW], el pico, y una restricción por período:
+
+$$
+\begin{aligned}
+\min \quad & P & & [\text{kW}] \\
+\text{s.a.} \quad & \sum_{b} p_{bt} \le P & \forall t & \quad [\text{kW}] \\
+& P \ge 0 & &
+\end{aligned}
+$$ {#eq-b-casos-bus-pico}
+
+más todas las restricciones del modelo base (@eq-b-casos-bus).
+
+El solver entrega $P^* = 315$ kW, con la potencia total **constante** en 315 kW durante las ocho
+horas. Tiene sentido: 2.520 kWh de la red en 8 horas son 315 kW por hora, y la disponibilidad de
+los buses permite repartirlos de forma pareja. El costo de energía es **264,6 M\$ por noche**:
+bajar el pico de 420 a 315 kW cuesta 29,4 M\$ más que el plan de mínimo costo (235,2 M\$),
+porque obliga a cargar en las horas caras del comienzo de la noche. Como el perfil total queda
+forzado (315 kW en cada hora), ese costo de energía es el único posible con ese pico.
+
+**b) Costo y pico juntos.** El objetivo combinado es
+
+$$
+\min\ z = \frac{1}{1.000} \sum_{b} \sum_{t} c_t\, p_{bt}\, \Delta + \lambda\, P
+\qquad [\text{M\$/noche}]
+$$ {#eq-b-casos-bus-mix}
+
+con las restricciones de la @eq-b-casos-bus-pico. Las unidades cuadran: $\lambda$ [M\$/kW] · $P$
+[kW] = M\$. El objetivo es **un solo costo**, en pesos: $\lambda$ no es un peso inventado para
+mezclar dos objetivos, sino un **precio real** de la tarifa.
+
+*Código en el lado J: `eb-07-23` (JuMP, Pyomo).*
+
+Con $\lambda = 0{,}3$ el pico es **360 kW**, con 360 kW desde las 23:00 hasta las 6:00 (nada entre
+22:00 y 23:00), costo de energía 248,4 M\$ y costo total $248{,}4 + 0{,}3 \cdot 360 = 356{,}4$ M\$
+por noche. Re-resolviendo para varios valores:
+
+| Cargo $\lambda$ [M\$/kW-noche] | Pico [kW] | Energía [M\$/noche] | Horas de carga |
+|:---:|---:|---:|:---:|
+| 0,1 o 0,2 | 420 | 235,2 | 0:00 a 6:00 |
+| 0,25 o 0,3 | 360 | 248,4 | 23:00 a 6:00 |
+| 0,4 o 0,5 | 315 | 264,6 | 22:00 a 6:00 |
+
+: Plan según el cargo por potencia. {#tbl-b-casos-bus-lambda}
+
+Bajar el pico de 420 a 360 kW cuesta $13{,}2 / 60 = 0{,}22$ M\$ de energía por kW ahorrado:
+conviene si el cargo por potencia supera 0,22 M\$/kW. Bajarlo de 360 a 315 kW cuesta
+$16{,}2 / 45 = 0{,}36$ M\$ por kW. El plan cambia **a saltos**: fuera de esos dos umbrales, el
+pico óptimo es 420, 360 o 315 kW, que corresponden a cargar en 6, 7 u 8 horas. Justo en un umbral
+hay **óptimos múltiples** (capítulo 4 del lado A): con $\lambda = 0{,}22$, los planes de 420 y
+360 kW cuestan lo mismo, y también cualquier mezcla de ambos; por ejemplo, un pico de 390 kW, con
+energía de 241,8 M\$, cuesta $241{,}8 + 0{,}22 \cdot 390 = 327{,}6$ M\$, igual que los extremos.
+Con $\lambda = 0{,}36$ ocurre lo mismo entre 360 y 315 kW.
+
+![Cuatro planes de carga de los buses.](../figures-b/fig-b-07-07.svg){#fig-b-07-07 width=80%}
+
+**Discusión.** Si la tarifa fuera plana, el objetivo de costo no preferiría ninguna hora y el
+objetivo útil sería el pico. Si además se quiere que cada bus salga con un margen de carga, puede
+agregarse un objetivo max-min sobre la carga extra de cada bus (como en el @exr-b-lin-riego) o simplemente
+subir $E_b$ en un porcentaje.
+
+::: {#exr-b-casos-fp-escenarios}
+## Más escenarios para el plan de Fiestas Patrias
+
+Retome el caso de Fiestas Patrias de Collao Alimentos del @exr-b-casos-fiestas, con los mismos
+datos (@tbl-b-fp-demanda, @tbl-b-fp-param y @tbl-b-fp-cap). En el caso base, la utilidad óptima es
+97.404 M\$ y solo se pierden 600 docenas de pan en la semana 6.
+
+¿Cómo cambian la utilidad y el plan si: a) la vida útil baja a **1 semana**; b) la vida útil sube
+a **3 semanas**; c) la hora extra cuesta **20 M\$**; d) la gerencia exige terminar con **300
+docenas de pino y 200 de queso** en cámara?
+:::
+
+**Solución.**
+
+**Modelo.** Con $x_{pt}$ (fabricado), $v_{pt}$ (vendido), $I_{pt}$ (en cámara al final de la
+semana, solo pino y queso) y $o_t$ (horas extra), se maximiza
+$\sum_{p,t} m_p v_{pt} - \sum_{p,t} 0{,}3\, I_{pt} - \sum_t c^O o_t$ [M\$] sujeto a: ventas
+$\le$ demanda; balance $I_{p,t-1} + x_{pt} = v_{pt} + I_{pt}$; pan $x = v$; armado
+$\le 100 + o_t$ con $o_t \le 20$; horno $\le 80$; cámara $\le 2.500$; vida útil
+$I_{pt} \le \sum_{s=t+1}^{\min(t+L,6)} v_{ps}$ (con el stock inicial fresco); inventario final fijo; todas las variables
+$\ge 0$. Cada escenario cambia **un dato** y se re-resuelve.
+
+*Código en el lado J: `eb-07-24` (JuMP, Pyomo).*
+
+| Escenario | Utilidad [M\$] | Cambio [M\$] | Qué cambia en el plan |
+|:---:|---:|---:|:---:|
+| Caso base | 97.404 | — | — |
+| a) Vida útil de 1 semana | 96.766 | −638 | También se adelanta queso; se pierden 1.000 docenas de pan |
+| b) Vida útil de 3 semanas | 97.404 | 0 | Ninguno |
+| c) Hora extra a 20 M\$ | 98.564 | +1.160 | Mismo plan; solo baja el costo |
+| d) Inventario final 300 de pino y 200 de queso | 95.440 | −1.964 | Más horas extra; se pierden 160 docenas de pino y 712 de pan |
+
+: Escenarios de Fiestas Patrias. {#tbl-b-casos-fp-escenarios}
+
+**Discusión.**
+
+- **a) y b): la vida útil no restringe hoy, pero podría.** En el caso base ninguna restricción de
+  vida útil es activa, así que alargarla no cambia nada. Acortarla a una semana sí: el pino ya no
+  puede esperar tanto en cámara, y en la solución del solver se guarda también queso (hasta 500
+  docenas) para liberar armado en septiembre. La utilidad baja poco porque el modelo reorganiza la
+  producción.
+- **c) Mismo plan, menor costo.** Las 58 horas extra del caso base ya convenían a 40 M\$/h; a
+  20 M\$/h siguen siendo las mismas y el ahorro es $58 \cdot 20 = 1.160$ M\$.
+- **d) Dejar stock para después del 18 cuesta casi 2 MM\$.** La planta usa las 20 h extra en las
+  semanas 5 y 6 y aun así deja de vender pino y pan. La gerencia debe decidir si empezar la semana
+  siguiente con stock justifica ese costo. Con stock final positivo, cortar la vida útil en la
+  semana 6 es **conservador**: no cuenta las ventas posteriores al horizonte, en las que ese stock
+  aún sería válido. Aquí no cambia el resultado: sin la restricción de vida útil de la semana 5,
+  la utilidad sigue siendo 95.440 M\$.
+
+## Ejercicios resueltos {#sec-b-periodos-resueltos}
+
+### Varios períodos
+
+::: {#exr-b-per-hielo}
+## Hielo para el verano en Collao Alimentos
+
+La planta de Collao Alimentos en Concepción fabrica **hielo en bolsas de 2 kg** para
+supermercados y botillerías. Para los próximos tres meses la demanda comprometida es de 300, 500
+y 400 miles de bolsas (noviembre, diciembre y enero). La planta puede fabricar a lo más 450 miles
+de bolsas por mes. El costo de fabricación cambia de un mes a otro: 900 M\$ por mil bolsas en
+noviembre, 1.000 en diciembre (horas extra) y 950 en enero (personal de temporada). Guardar mil
+bolsas en la cámara de frío de un mes al siguiente cuesta 40 M\$, cobrado sobre el inventario al
+final de cada mes. La cámara parte vacía y no se exige inventario al final de enero.
+
+Como toda la demanda se atiende, el ingreso es fijo y el objetivo es de **mínimo costo**.
+
+a) Plantee el modelo con conjuntos e índices.
+b) Escriba los tres balances con los números.
+c) Resuélvalo con un solver y explique por qué noviembre fabrica para diciembre, pero no para
+   enero.
+:::
+
+**Respuesta.** a) $\min z = \sum_{t} (c_t\,x_t + 40\,I_t)$ [M\$], s.a.
+$I_{t-1} + x_t = d_t + I_t$ y $x_t \le 450 \ \  \forall t \in \{1, 2, 3\}$, con $I_0 = 0$ y
+$x_t, I_t \ge 0$. b) $0 + x_1 = 300 + I_1$; $I_1 + x_2 = 500 + I_2$; $I_2 + x_3 = 400 + I_3$
+[miles de bolsas]. c) Se fabrican 450, 350 y 400 miles de bolsas, con $I = (150, 0, 0)$ y un
+costo de $z = 1.141.000$ M\$ (1.141 MM\$). Fabricar en noviembre para diciembre cuesta
+$900 + 40 = 940$ M\$ por mil bolsas, menos que 1.000; para enero costaría $900 + 80 = 980$, más
+que 950.
+
+*Código en el lado J: `eb-07-10` (JuMP, Pyomo).*
+
+::: {#exr-b-per-papas}
+## Vender o guardar la cosecha de papas
+
+Collao Agro cosecha **1.000 t de papas** a comienzos de marzo y puede venderlas entre marzo y
+agosto. El precio sube a medida que el producto escasea en el mercado (@tbl-b-per-papas).
+Guardar papas en la bodega cuesta 15 M\$ por tonelada y por mes (cobrado sobre lo guardado al
+final de cada mes), y la bodega tiene espacio para **600 t**. Por la capacidad de los camiones y
+del mercado mayorista, se venden a lo más **400 t por mes**.
+
+a) Plantee el modelo. Aquí no hay producción: ¿qué término ocupa su lugar en el balance?
+b) Resuélvalo con un solver. ¿Por qué no se guardan todas las papas hasta agosto?
+:::
+
+| Mes ($t$) | Marzo (1) | Abril (2) | Mayo (3) | Junio (4) | Julio (5) | Agosto (6) |
+|:---:|---:|---:|---:|---:|---:|---:|
+| Precio $p_t$ [M\$/t] | 200 | 220 | 250 | 270 | 300 | 320 |
+
+: Precio de las papas por mes. {#tbl-b-per-papas}
+
+**Respuesta.** a) $\max z = \sum_{t} (p_t\,v_t - 15\,I_t)$ [M\$], s.a.
+$I_{t-1} + g_t = v_t + I_t$, $v_t \le 400$, $I_t \le 600 \ \  \forall t$, con $I_0 = 0$,
+$g = (1.000, 0, 0, 0, 0, 0)$ t (la cosecha ocupa el lugar de la producción) y $v_t, I_t \ge 0$.
+b) Se venden 400 t en marzo, 200 t en julio y 400 t en agosto; la bodega está llena (600 t) de
+marzo a junio y queda con 400 t a fines de julio. La utilidad es $z = 226.000$ M\$ (226 MM\$).
+No se guarda todo porque la bodega admite 600 t y en agosto se venden a lo más 400 t: lo que no
+cabe se vende en marzo, y lo que no se alcanza a vender en agosto, en julio.
+
+*Código en el lado J: `eb-07-11` (JuMP, Pyomo).*
+
+::: {#exr-b-per-frigorifico}
+## Arriendo de cámaras de frío
+
+En la temporada de fruta, Collao Alimentos necesita espacio adicional de frío, que arrienda en un
+frigorífico de Empresas Nonguén. Los pallets que debe guardar son 200 en diciembre, 500 en enero,
+400 en febrero y 300 en marzo. Nonguén ofrece contratos por **1, 2 o 3 meses consecutivos**, a
+20, 36 y 50 M\$ por pallet, respectivamente; un contrato puede empezar cualquier mes, pero debe
+terminar a más tardar en marzo.
+
+a) Defina el conjunto de contratos válidos (inicio, duración) y plantee el modelo de mínimo
+   costo. ¿Cuántas variables tiene?
+b) Escriba la restricción de cobertura de febrero en forma extendida.
+c) Resuélvalo con un solver.
+:::
+
+**Respuesta.** a) $\mathcal{C} = \{(t, k) : t + k - 1 \le 4\}$, 9 contratos; $\min z =
+\sum_{(t,k) \in \mathcal{C}} c_k\,y_{tk}$, s.a. $\sum_{(t,k) \in \mathcal{C}_s} y_{tk} \ge r_s
+\ \  \forall s$, $y_{tk} \ge 0$. b) $y_{1,3} + y_{2,2} + y_{2,3} + y_{3,1} + y_{3,2} \ge 400$
+[pallets]. c) 100 pallets de diciembre a enero (2 meses), 100 de diciembre a febrero (3 meses) y
+300 de enero a marzo (3 meses), con $z = 23.600$ M\$. Cada mes se arrienda exactamente lo
+necesario.
+
+*Código en el lado J: `eb-07-12` (JuMP, Pyomo).*
+
+::: {#exr-b-per-embotelladora}
+## Dos productos en una línea de envasado
+
+La línea de envasado de Collao Bebidas en Chillán envasa **bebida** y **agua mineral** y
+dispone de 400 h por mes. Mil litros de bebida ocupan 2 h de línea, y mil litros de agua, 1 h. La
+bebida se vende a 500 M\$ por mil litros y cuesta 200 M\$ fabricarla; el agua, a 280 y 150 M\$.
+Guardar mil litros de cualquiera de los dos productos cuesta 20 M\$ por mes. Lo que no se vende en
+el mes pedido se pierde. No hay inventario al 1 de diciembre ni se exige inventario final. La
+demanda está en la @tbl-b-per-embotelladora.
+
+a) Plantee el modelo con dos índices (producto y mes): fabricación $x_{pt}$, ventas $v_{pt}$ e
+   inventario $I_{pt}$. ¿Cuántos balances hay?
+b) Resuélvalo con un solver.
+:::
+
+| Producto | Diciembre | Enero | Febrero |
+|:---:|---:|---:|---:|
+| Bebida [miles de L] | 120 | 180 | 200 |
+| Agua mineral [miles de L] | 100 | 150 | 180 |
+
+: Demanda de Collao Bebidas. {#tbl-b-per-embotelladora}
+
+**Respuesta.** a) $\max z = \sum_{p}\sum_{t} (q_p\,v_{pt} - c_p\,x_{pt} - 20\,I_{pt})$ [M\$],
+s.a. $I_{p,t-1} + x_{pt} = v_{pt} + I_{pt}$ y $v_{pt} \le d_{pt} \ \  \forall p, t$;
+$\sum_{p} a_p\,x_{pt} \le 400 \ \  \forall t$; $I_{p0} = 0$; todas las variables $\ge 0$. Hay
+$2 \times 3 = 6$ balances. b) Bebida: se fabrican 150, 150 y 200 miles de L, se vende toda la
+demanda y quedan 30 mil L guardados a fines de diciembre. Agua: se fabrican 100, 100 y 0 miles de
+L, y se pierden 50 mil L de venta en enero y 180 en febrero. La línea trabaja las 400 h los tres
+meses y $z = 175.400$ M\$. La bebida deja 150 M\$ por hora de línea y el agua 130: el plan
+adelanta bebida a diciembre para liberar horas de enero.
+
+*Código en el lado J: `eb-07-13` (JuMP, Pyomo).*
+
+
+::: {#exr-b-lin-cambio-acotado}
+## Producción que no puede cambiar mucho de un mes a otro
+
+Collao Alimentos vende un jugo con demanda máxima de 200, 600, 300 y 500 cajas en los próximos
+cuatro meses, a 50, 60, 50 y 60 M\$/caja. Producir cuesta 30 M\$/caja, la planta hace hasta 500
+cajas por mes y guardar cuesta 2 M\$ por caja y mes; no hay inventario inicial. El mes pasado se
+produjeron 300 cajas y, por razones de personal, **la producción de un mes no puede diferir en
+más de 100 cajas de la del mes anterior**. Escriba esa condición como restricciones lineales y
+encuentre el plan de mayor utilidad.
+:::
+
+**Respuesta.** $|x_t - x_{t-1}| \le 100$ equivale a $x_t - x_{t-1} \le 100$ y
+$x_{t-1} - x_t \le 100$, sin variables nuevas. Se fabrican 350, 450, 350 y 450 cajas y se vende
+toda la demanda, con inventarios de 150, 0, 50 y 0 cajas. La utilidad es de
+**42.600 M\$**. El límite obliga a subir de a poco: enero produce 150 cajas más de las que vende,
+para llegar al pico de febrero.
+
+*Código en el lado J: `eb-07-14` (JuMP, Pyomo).*
+
+### Turnos y cobertura
+
+::: {#exr-b-turnos-guardias}
+## Guardias en un centro de distribución que no se detiene
+
+El centro de distribución de Collao Alimentos en Chillán opera las 24 horas. El día se divide en
+seis bloques de 4 horas, con los guardias de seguridad requeridos de la
+@tbl-b-turnos-guardias. Cada guardia trabaja un turno de **8 horas seguidas** (dos bloques), que
+puede empezar al inicio de cualquier bloque; el turno que empieza a las 20:00 termina a las 04:00
+del día siguiente, y como el requerimiento se repite cada día, el bloque 1 lo cubren también los
+que empezaron a las 20:00.
+
+| Bloque | 1 | 2 | 3 | 4 | 5 | 6 |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| Horario | 00–04 | 04–08 | 08–12 | 12–16 | 16–20 | 20–24 |
+| Guardias requeridos | 4 | 6 | 12 | 10 | 14 | 8 |
+
+: Guardias requeridos por bloque. {#tbl-b-turnos-guardias}
+
+Plantee el modelo con $y_b$ [guardias que empiezan en el bloque $b$] y encuentre la menor cantidad
+de guardias por día.
+:::
+
+**Respuesta.** **30 guardias por día.** Una solución óptima es que empiecen 4 a las 00:00, 2 a
+las 04:00, 10 a las 08:00 y 14 a las 16:00. La solución de la relajación lineal ya es entera, y
+hay otras soluciones con 30 guardias. Observe que cada guardia cubre exactamente uno de los
+bloques 1, 3 y 5, que juntos piden $4 + 12 + 14 = 30$: ninguna solución puede usar menos.
+
+*Código en el lado J: `eb-07-15` (JuMP, Pyomo).*
+
+::: {#exr-b-turnos-conductores}
+## Conductores con régimen 4×3
+
+Collao Buses programa a los conductores de un recorrido con un régimen **4×3**: cada conductor
+trabaja **4 días seguidos y descansa 3**, y el ciclo se repite cada semana. Los conductores
+requeridos por día son:
+
+| Día | Lun | Mar | Mié | Jue | Vie | Sáb | Dom |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| Conductores requeridos | 30 | 28 | 26 | 28 | 32 | 24 | 18 |
+
+: Conductores requeridos por día. {#tbl-b-turnos-conductores}
+
+a) Plantee el modelo con $y_d$ [conductores que empiezan su bloque de 4 días el día $d$],
+   cuidando que la semana "da la vuelta" (quien empieza el sábado trabaja sábado, domingo, lunes
+   y martes).
+b) Resuelva la relajación lineal y luego el modelo con variables enteras.
+:::
+
+**Respuesta.** a) Cobertura del día $d$: $\sum_{k=0}^{3} y_{d-k} \ge r_d$, con los índices
+contados en forma circular. b) La relajación da $47\tfrac{1}{3}$ conductores, con valores
+fraccionarios. El óptimo entero es **48 conductores**; una solución es que empiecen 12 el lunes,
+12 el martes, 4 el miércoles, 16 el viernes y 4 el sábado. Con ella trabajan 32 conductores el
+lunes, 28 el martes, el miércoles y el jueves, 32 el viernes, 24 el sábado y 20 el domingo.
+
+*Código en el lado J: `eb-07-16` (JuMP, Pyomo).*
+
+
+### Dinero en el tiempo: flujo de caja e inversiones
+
+::: {#exr-b-caja-depositos}
+## Depósitos a 30 y 60 días en Collao Maderas
+
+Collao Maderas tiene **200 MM\$** en caja el 1 de enero. Su flujo operacional neto al inicio de
+cada mes es el de la @tbl-b-caja-depositos. Puede tomar, al inicio de cualquier mes,
+**depósitos a 30 días** (rinden 0,4 % al vencimiento) y **depósitos a 60 días** (rinden 0,9 % al
+vencimiento); no tiene línea de crédito. La caja al final de cada mes, después de pagos y
+depósitos, debe ser de **al menos 20 MM\$**. El 1 de mayo todos los depósitos deben haber vencido.
+
+| Mes | Enero | Febrero | Marzo | Abril |
+|:---:|---:|---:|---:|---:|
+| Flujo operacional neto [MM\$] | $-50$ | $+100$ | $-200$ | $+150$ |
+
+: Flujos de Collao Maderas. {#tbl-b-caja-depositos}
+
+Plantee el modelo con el balance de caja de cada mes (como en el @exr-b-caja-tesoreria, pero sin
+crédito) y encuentre el plan que maximiza la caja disponible el 1 de mayo.
+:::
+
+**Respuesta.** La caja máxima el 1 de mayo es de **202,45 MM\$**. En enero se depositan 130 MM\$ a
+60 días (todo lo que excede la caja mínima), que vencen en marzo justo para el pago; la caja
+queda en 20 MM\$ al final de cada mes. El resto del plan **no es único**: por ejemplo, depositar
+el excedente de febrero a 30 días y renovarlo a 60 días rinde lo mismo que depositarlo a 60 días
+y renovarlo a 30, porque $1{,}004 \cdot 1{,}009 = 1{,}009 \cdot 1{,}004$.
+
+*Código en el lado J: `eb-07-17` (JuMP, Pyomo).*
+
+::: {#exr-b-caja-proyectos}
+## Proyectos divisibles en Collao Energía
+
+Collao Energía evalúa cuatro proyectos de inversión. Cada uno puede hacerse **completo o en
+parte** (por ejemplo, una planta solar con menos paneles), y en ese caso su inversión y su valor
+actual neto (VAN) son proporcionales a la fracción realizada. Cada proyecto exige inversión en el
+año 0 y en el año 1:
+
+| Proyecto | Inversión año 0 [MM\$] | Inversión año 1 [MM\$] | VAN [MM\$] |
+|:---:|---:|---:|---:|
+| A. Planta solar en Calama | 300 | 100 | 200 |
+| B. Batería en Antofagasta | 200 | 200 | 180 |
+| C. Techos solares en bodegas | 100 | 50 | 60 |
+| D. Parque eólico pequeño | 400 | 0 | 220 |
+
+: Proyectos de Collao Energía. {#tbl-b-caja-proyectos}
+
+El presupuesto es de **700 MM\$ en el año 0** y **250 MM\$ en el año 1**, y lo que no se usa en un
+año no pasa al siguiente. Plantee el modelo con $y_j \in [0, 1]$ [fracción del proyecto $j$
+realizada] y encuentre la cartera de mayor VAN.
+:::
+
+**Respuesta.** Hacer **el 50 % de A, todo B y el 87,5 % de D**; C no se hace. El VAN es de
+**472,5 MM\$** y ambos presupuestos se usan completos. Si los proyectos no se pudieran dividir, el
+problema sería de programación entera (variables binarias), y la respuesta podría ser muy
+distinta.
+
+*Código en el lado J: `eb-07-18` (JuMP, Pyomo).*
+
+
+### Casos integradores
+
+::: {#exr-b-casos-camarotes}
+## Dotación y producción de camarotes para el verano
+
+Collao Maderas planifica la fabricación de **camarotes** de diciembre a marzo, cuando las familias
+renuevan muebles antes del año escolar. La demanda, que debe cumplirse completa, es de 400, 600,
+1.000 y 1.200 camarotes en diciembre, enero, febrero y marzo.
+
+- Hoy hay **10 operarios**. Cada uno fabrica 40 camarotes al mes en horario normal, con un sueldo
+  de 800 M\$/mes, y puede hacer hasta 10 camarotes más en horas extra, a 20 M\$ por camarote.
+- Al inicio de cada mes se puede **contratar** (400 M\$ por operario, por selección y
+  capacitación) o **desvincular** (200 M\$ por operario).
+- La bodega guarda a lo más 500 camarotes, con un costo de 6 M\$ por camarote y mes. No hay
+  inventario inicial y en marzo debe quedar vacía.
+
+Plantee un modelo con dos balances por mes (operarios y camarotes) y encuentre el plan de menor
+costo. Trate la cantidad de operarios como continua y revise si la solución resulta entera.
+:::
+
+**Respuesta.** Costo mínimo de **69.400 M\$**. Los operarios son 10 en diciembre, 15 en enero (se
+contratan 5) y 22 en febrero y marzo (se contratan 7); no se desvincula a nadie. Se fabrican 400,
+600, 1.100 y 1.100 camarotes; en febrero y marzo se usan las horas extra completas (220 camarotes
+por mes) y en febrero se guardan 100 camarotes para marzo. La solución resulta entera.
+
+::: {#exr-b-casos-yogur-red}
+## Dos plantas y tres centros de distribución de yogur
+
+Collao Alimentos fabrica yogur en dos plantas y lo vende en tres centros de distribución. Cada caja
+necesita **3 L de leche**, y la leche que recibe cada planta es limitada:
+
+| Planta | Capacidad [cajas/semana] | Leche [L/semana] | Costo de producción [M\$/caja] |
+|:---:|---:|---:|---:|
+| Chillán | 6.000 | 15.000 | 10 |
+| Temuco | 4.000 | 12.000 | 9 |
+
+: Plantas de yogur. {#tbl-b-casos-yogur-plantas}
+
+| Centro | Precio [M\$/caja] | Venta mínima por contrato [cajas/semana] | Venta máxima [cajas/semana] | Flete desde Chillán [M\$/caja] | Flete desde Temuco [M\$/caja] |
+|:---:|---:|---:|---:|---:|---:|
+| Santiago | 20 | 3.000 | 5.000 | 3 | 5 |
+| Concepción | 18 | 1.500 | 2.000 | 1 | 2 |
+| Puerto Montt | 19 | 1.000 | 2.000 | 5 | 2 |
+
+: Centros de distribución de yogur. {#tbl-b-casos-yogur-centros}
+
+Plantee el modelo con $y_{pd}$ [cajas enviadas de la planta $p$ al centro $d$ por semana] y
+encuentre el plan de mayor utilidad.
+:::
+
+**Respuesta.** Utilidad de **65.000 M\$/semana**. Chillán envía 5.000 cajas a Santiago; Temuco
+envía 2.000 a Concepción y 2.000 a Puerto Montt. Chillán queda limitada por la **leche**
+($15.000 / 3 = 5.000$ cajas, bajo su capacidad de 6.000); en Temuco, leche y capacidad permiten
+ambas 4.000 cajas y las dos restricciones quedan activas. Los tres centros reciben su venta
+máxima.
+
+::: {#exr-b-casos-salmon-compras}
+## Comprar con anticipación para el alimento de salmón
+
+Collao Acuícola fabrica 400, 500 y 600 t de alimento en los próximos tres meses, con dos
+ingredientes: **harina de pescado** (65 % de proteína) y **harina de soya** (45 % de proteína).
+El alimento debe tener **al menos 55 % de proteína**. Los precios cambian cada mes:
+
+| Mes | 1 | 2 | 3 |
+|:---:|---:|---:|---:|
+| Harina de pescado [MM\$/t] | 1,6 | 2,0 | 1,8 |
+| Harina de soya [MM\$/t] | 0,8 | 0,8 | 1,0 |
+
+: Precios de las harinas. {#tbl-b-casos-salmon-precios}
+
+Lo que se compra en un mes puede guardarse para los siguientes, en una bodega de **300 t** en
+total, con un costo de 0,02 MM\$ por tonelada y mes. La bodega parte y termina vacía. Plantee el
+modelo (compras, uso y existencias de cada harina, con la especificación de proteína en cada mes)
+y encuentre el plan de compras de menor costo.
+:::
+
+**Respuesta.** Costo mínimo de **1.871 MM\$**. Cada mes la mezcla lleva mitad de cada harina
+(55 % de proteína justo). Se compran 450 t de harina de pescado en el mes 1 (250 t se guardan para
+el mes 2) y 300 t en el mes 3; de soya, 200 t en el mes 1 y 550 t en el mes 2 (300 t se guardan
+para el mes 3). La bodega se llena en el mes 2: con más espacio también convendría guardar harina
+de pescado del mes 1 para el mes 3.
+
+::: {#exr-b-casos-escritorios-caja}
+## Producir sin quedarse sin caja
+
+Collao Maderas planifica la fabricación de escritorios para tres meses, con una demanda máxima de
+300, 500 y 400 escritorios. La planta fabrica hasta 450 escritorios por mes y lo que no se vende
+puede guardarse sin costo. Cada escritorio se vende a 100 M\$, pero los clientes **pagan al mes
+siguiente**; los materiales (60 M\$ por escritorio) y los gastos fijos (4.000 M\$/mes) se pagan en
+el mes en que se fabrica.
+
+La caja al inicio es de **22.000 M\$** y no puede quedar negativa. Hay una línea de crédito de
+hasta 6.000 M\$ de saldo, con un interés de 1 % mensual sobre el saldo, que se paga cada mes. Al
+inicio del mes 4 se cobran las ventas del mes 3 y la línea debe quedar pagada.
+
+a) Plantee el modelo con un balance de escritorios, uno de caja y uno de deuda por mes, y
+   maximice la caja al inicio del mes 4.
+b) Resuélvalo sin línea de crédito. ¿Cuánto vale la línea?
+:::
+
+**Respuesta.** a) Caja final de **57.929,7 M\$**. Se fabrican 350, 450 y 400 escritorios y se
+venden 300, 500 y 400 (los 50 de más del mes 1 se venden en el mes 2). La línea de crédito queda
+con un saldo de 3.000 M\$ al final del mes 1 y de 4.030 M\$ al final del mes 2, y se paga en el
+mes 3. b) Sin crédito, la caja final es de 55.333,3 M\$, con 300, $433\tfrac{1}{3}$ y 400
+escritorios: la caja, y no la planta, limita la producción del mes 2. La línea vale
+**2.596,4 M\$** en estos tres meses.
+
+## Ejercicios propuestos {#sec-b-periodos-propuestos}
+
+### Varios períodos
+
+::: {#exr-b-per-prop-revisar}
+## Revisar un plan de producción
+
+Collao Maderas vende **camarotes** con una demanda de 80, 120, 150 y 100 unidades en los próximos
+cuatro meses. Al comenzar hay 20 camarotes en bodega y la planta fabrica a lo más 130 por mes. Un
+supervisor propone fabricar 100, 100, 120 y 110 camarotes.
+
+a) Escriba los cuatro balances con los números y calcule el inventario al final de cada mes que
+   resulta del plan propuesto.
+b) ¿Es factible el plan? Si no lo es, diga en qué mes falla y qué significa en la práctica.
+c) Proponga un plan corregido que respete la capacidad y termine con la bodega vacía, y
+   compruébelo sumando los cuatro balances.
+:::
+
+::: {#exr-b-per-prop-sillas}
+## Sillas con ventas perdidas y valor de rescate
+
+Collao Maderas fabrica sillas de escritorio. Para los próximos cuatro meses se pronostica una
+demanda de 150, 200, 350 y 250 sillas, y la planta fabrica a lo más 250 por mes. Cada silla cuesta
+70 M\$ de fabricar y se vende en 120 M\$; guardar una silla un mes cuesta 5 M\$. Hay 30 sillas en
+bodega al comenzar. Lo que no se vende en su mes se pierde. Las sillas que queden al final del
+cuarto mes se pueden liquidar a un outlet a 60 M\$ cada una (**valor de rescate**).
+
+a) Plantee el modelo con ventas $v_t$ y con el valor de rescate en la función objetivo.
+b) Resuélvalo con un solver. ¿Se pierden ventas? ¿Cuántas sillas quedan al final?
+c) ¿Desde qué valor de rescate conviene fabricar sillas solo para liquidarlas? Compruébelo
+   cambiando el dato y volviendo a resolver.
+:::
+
+::: {#exr-b-per-prop-dotacion}
+## Cajeros para la temporada de Navidad
+
+Una tienda de Collao Retail necesita, de agosto a enero, 3.200, 3.200, 4.000, 4.800, 6.400 y
+3.200 horas de caja por mes. Cada cajero trabaja 160 h al mes y su sueldo es de 900 M\$ por mes.
+Contratar a un cajero cuesta 400 M\$ (selección y capacitación) y desvincularlo, 600 M\$. Hoy hay
+20 cajeros, y la gerencia quiere terminar enero con 20.
+
+a) Explique por qué el número de cajeros sigue un balance de inventario: ¿qué juega el papel de
+   la producción y qué el de la demanda?
+b) Plantee el modelo de mínimo costo con contrataciones, desvinculaciones y dotación por mes.
+c) Resuélvalo con un solver. ¿La solución tiene cajeros enteros? ¿Qué haría si no los tuviera?
+d) Agregue la posibilidad de trabajar hasta 20 horas extra por cajero al mes, a 8 M\$ por hora, y
+   compare el plan.
+:::
+
+::: {#exr-b-per-prop-jugo}
+## Jugo prensado en frío que vence
+
+Collao Bebidas fabrica un **jugo prensado en frío** que dura **dos semanas**: lo fabricado en la
+semana $s$ se puede vender en la semana $s$ o en la $s+1$; después se bota. Para las próximas
+cuatro semanas la demanda es de 300, 500, 450 y 600 miles de botellas, y la planta fabrica a lo
+más 500 miles de botellas por semana. Cada mil botellas cuestan 700 M\$ de fabricar y se venden
+en 1.200 M\$; guardar mil botellas una semana cuesta 30 M\$. Lo que no se vende a tiempo se
+pierde.
+
+a) Explique por qué una sola variable de inventario $I_t$ no basta para respetar la fecha de
+   vencimiento.
+b) Defina variables $v_{st}$: miles de botellas fabricadas en la semana $s$ y vendidas en la
+   semana $t$, solo para los pares $(s, t)$ con $s \le t \le s + 1$. ¿Cuántas son?
+c) Plantee el modelo: lo vendido de cada semana de fabricación no supera lo fabricado, y lo
+   vendido en cada semana no supera la demanda.
+d) Resuélvalo con un solver y compare con lo que ocurriría si el jugo durara tres semanas.
+:::
+
+### Turnos y cobertura
+
+::: {#exr-b-turnos-salvavidas}
+## Salvavidas en la piscina de verano
+
+Collao Servicios administra en verano una piscina abierta de 10:00 a 22:00. El día se divide en
+seis bloques de 2 horas, que requieren 2, 3, 4, 4, 3 y 2 salvavidas. Cada salvavidas trabaja un
+turno de **6 horas seguidas** y su turno debe terminar a más tardar a las 22:00 (la piscina no
+funciona de noche).
+
+a) ¿A qué horas puede empezar un turno? Plantee el modelo para minimizar la cantidad de
+   salvavidas.
+b) Resuélvalo. ¿En qué bloques sobran salvavidas?
+c) ¿Cambia la respuesta si los turnos pudieran ser de 4 horas, al mismo costo por hora?
+:::
+
+::: {#exr-b-turnos-cajeros}
+## Cajeros con jornada completa y de fin de semana
+
+Un supermercado abastecido por Collao Alimentos necesita los cajeros por día de la
+@tbl-b-turnos-cajeros. Puede contratar dos tipos de cajeros:
+
+- **jornada completa**: trabaja 5 días seguidos y descansa 2 (régimen 5×2), con un costo de
+  250 M\$ por semana;
+- **fin de semana**: trabaja solo sábado y domingo, con un costo de 90 M\$ por semana.
+
+| Día | Lun | Mar | Mié | Jue | Vie | Sáb | Dom |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| Cajeros requeridos | 12 | 10 | 10 | 12 | 16 | 22 | 20 |
+
+: Cajeros requeridos por día. {#tbl-b-turnos-cajeros}
+
+Por política de la empresa, **al menos el 70 % de los días-persona trabajados** en la semana deben
+ser de cajeros de jornada completa.
+
+a) Plantee el modelo con variables enteras para minimizar el costo semanal. Escriba la política
+   del 70 % como restricción lineal (cada cajero de jornada completa aporta 5 días-persona y cada
+   uno de fin de semana, 2).
+b) Resuélvalo sin la política del 70 % y con ella. ¿Cuánto cuesta la política?
+c) Resuelva también la relajación lineal. ¿Redondear su solución da el óptimo entero?
+:::
+
+
+### Dinero en el tiempo: flujo de caja e inversiones
+
+::: {#exr-b-caja-ahorro-buses}
+## Un fondo para comprar buses
+
+Collao Buses debe pagar **900 MM\$** el 1 de julio por un lote de buses. Desde enero hasta junio,
+al inicio de cada mes, recibe **150 MM\$** de excedentes que destina a esa compra; hoy (1 de enero)
+el fondo está vacío. Puede invertir en depósitos a 30 días (0,4 % al vencimiento) y a 90 días
+(1,3 % al vencimiento).
+
+a) Plantee el balance del fondo mes a mes. ¿Qué depósitos a 90 días tienen sentido, dado que todo
+   debe estar disponible el 1 de julio?
+b) Maximice lo que sobra el 1 de julio, después del pago.
+c) Compare con dejar todo en la cuenta corriente. ¿Cuánto rinde planificar?
+:::
+
+::: {#exr-b-caja-semestre}
+## Tesorería de un semestre con préstamo y línea de crédito
+
+Collao Alimentos tiene **100 MM\$** en caja el 1 de enero y el flujo operacional neto de la
+@tbl-b-caja-semestre al inicio de cada mes. La caja al final de cada mes debe ser de al menos
+**30 MM\$**. Dispone de:
+
+- depósitos a 30 días (0,4 % al vencimiento) y a 60 días (0,9 % al vencimiento);
+- una **línea de crédito** con saldo máximo de 150 MM\$ e interés de 1,2 % mensual sobre el saldo,
+  pagado cada mes;
+- un **préstamo a 3 meses**, que se puede pedir al inicio de enero, febrero, marzo o abril y se
+  paga en una sola cuota, con 2,4 % de interés total, tres meses después.
+
+| Mes | Ene | Feb | Mar | Abr | May | Jun |
+|:---:|---:|---:|---:|---:|---:|---:|
+| Flujo operacional neto [MM\$] | $+120$ | $-80$ | $-260$ | $+40$ | $-150$ | $+300$ |
+
+: Flujos del semestre de Collao Alimentos. {#tbl-b-caja-semestre}
+
+El 1 de julio todos los depósitos deben haber vencido y todas las deudas deben estar pagadas.
+
+a) Plantee el modelo, con un balance para la caja y otro para el saldo de la línea de crédito.
+b) Maximice la caja del 1 de julio. ¿Qué instrumento de deuda se usa en cada déficit y por qué?
+c) ¿Qué pasa si la caja mínima sube a 60 MM\$? ¿Y si el préstamo a 3 meses no existe?
+:::
+
+### Casos integradores
+
+::: {#exr-b-casos-arandanos}
+## Cosecha de arándanos: exportar, vender aquí o guardar
+
+Collao Agro cosechará 80, 120, 100 y 60 t de arándanos en las próximas cuatro semanas. Cada
+semana puede **exportar** hasta 70 t (la capacidad del packing), a 5 MM\$/t, o vender en el
+**mercado local** hasta 40 t, a 2 MM\$/t. Lo que no se vende puede guardarse en una **cámara de
+frío** de 60 t, a 0,1 MM\$/t por semana, pero el arándano dura **una semana** en cámara; lo que no
+se vende ni se guarda se descarta, con un costo de retiro de 0,2 MM\$/t.
+
+a) Plantee el modelo. ¿Cómo se escribe la vida útil de una semana? (Recuerde la idea de la vida
+   útil del caso de Fiestas Patrias.)
+b) Resuélvalo. ¿En qué semanas se usa la cámara y para qué?
+c) ¿Cuánto vale ampliar el packing a 80 t por semana?
+:::
+
+::: {#exr-b-casos-nectares}
+## Néctares para Fiestas Patrias
+
+Collao Alimentos prepara **néctar de durazno** y **néctar de frambuesa** para las tres semanas
+previas a Fiestas Patrias. Cada néctar se mezcla con pulpa de su fruta, azúcar y agua:
+
+- el de durazno lleva al menos 40 % de pulpa de durazno; el de frambuesa, al menos 35 % de pulpa
+  de frambuesa; los dos, entre 6 % y 10 % de azúcar;
+- la envasadora procesa a lo más 60 mil L por semana, entre ambos néctares;
+- la demanda máxima del durazno es de 20, 30 y 50 mil L, y la de frambuesa, de 10, 20 y 30 mil L
+  en las semanas 1, 2 y 3; los precios son 900 y 1.200 M\$ por mil L;
+- el azúcar cuesta 800 M\$/t y el agua 5 M\$ por mil L; la pulpa de durazno cuesta 1.000, 1.000 y
+  1.300 M\$/t y la de frambuesa 2.000, 2.200 y 2.500 M\$/t en las semanas 1, 2 y 3 (para
+  simplificar, suponga que 1 t de azúcar o de pulpa aporta 1 mil L de néctar);
+- hay 5 t de cada pulpa en bodega al inicio, y la bodega guarda hasta 25 t de pulpa en total, con
+  un costo de 30 M\$ por tonelada y semana.
+
+a) Identifique qué parte del modelo es de mezclas y qué parte es de varios períodos.
+b) Plantee y resuelva el modelo. ¿Conviene comprar pulpa antes de que suba de precio?
+c) ¿Qué restricción conviene ampliar primero: la envasadora o la bodega?
+:::
+
+::: {#exr-b-casos-red-empanadas}
+## Una red de dos plantas de empanadas
+
+Collao Alimentos fabrica empanadas de pino y de queso en dos plantas (Chillán, con 400 h de
+armado por semana, y Temuco, con 300 h) y las vende en Santiago, Concepción y Puerto Montt durante
+dos semanas. El armado toma 0,05 h por docena de pino y 0,04 h por docena de queso en ambas
+plantas. El margen antes del flete es de 6 M\$/docena de pino y 5 M\$/docena de queso, y los fletes
+son:
+
+| Flete [M\$/docena] | Santiago | Concepción | Puerto Montt |
+|:---:|---:|---:|---:|
+| Desde Chillán | 0,8 | 0,2 | 1,2 |
+| Desde Temuco | 1,2 | 0,5 | 0,6 |
+
+: Fletes de las empanadas. {#tbl-b-casos-red-fletes}
+
+La demanda máxima de pino es de 3.000 docenas en Santiago y 1.000 en cada una de las otras
+ciudades en la semana 1, y 50 % más en la semana 2; la de queso es la mitad de la de pino. Cada
+planta puede guardar de una semana a la otra hasta 1.500 docenas, a 0,3 M\$ por docena.
+
+a) Plantee el modelo con índices de planta, producto, ciudad y semana. ¿Cuántas variables y
+   restricciones tiene?
+b) Resuélvalo. ¿Qué planta abastece cada ciudad? ¿Se guardan empanadas?
+c) Proponga y evalúe un "qué pasa si": por ejemplo, que la planta de Temuco agregue un turno.
+:::
+
+::: {#exr-b-casos-flota}
+## Renovación de la flota de Collao Buses
+
+Collao Buses opera hoy **100 buses diésel y 20 eléctricos** en un recorrido que necesita al menos
+**120 buses** cada año. Tiene un plan de tres años:
+
+- puede comprar hasta 30 buses eléctricos por año, a 300 MM\$ cada uno, y vender buses diésel a
+  40 MM\$ cada uno;
+- el terminal tiene cargadores para a lo más 80 buses eléctricos;
+- cada bus eléctrico ahorra 25 MM\$ por año en energía y mantención, desde el año siguiente al de
+  su compra;
+- la caja inicial es de 6.000 MM\$, cada año el holding aporta 2.000 MM\$ y la caja no puede quedar
+  negativa;
+- la meta de la autoridad es que, al final del año 3, al menos la mitad de la flota sea eléctrica.
+
+a) Plantee el modelo con balances de flota (diésel y eléctricos) y de caja por año. Elija un
+   objetivo razonable, explique por qué lo eligió y discuta qué valor darle a un bus eléctrico que
+   queda en la flota al final del horizonte.
+b) Resuelva la relajación lineal y después el modelo con buses enteros. ¿Cambia la decisión?
+c) ¿Qué restricción hace más difícil cumplir la meta? ¿Cómo cambia el plan si la meta sube a
+   60 %?
+:::

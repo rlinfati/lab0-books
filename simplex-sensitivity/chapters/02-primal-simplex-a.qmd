@@ -1,0 +1,1331 @@
+# El método simplex primal {#sec-primal}
+
+<!-- Archivo de origen común: lado A (libro) y lado P (slides, perfil "p"). Bloques content-hidden when-profile="p" = solo libro; content-visible when-profile="p" = solo slides; lo que está fuera de ambos aparece en los dos. -->
+
+::: {.content-hidden when-profile="p"}
+
+El método simplex resuelve un modelo lineal recorriendo vértices de la región factible: parte de
+uno, pasa a un vértice vecino que mejore la función objetivo y se detiene cuando ningún vecino
+mejora. Fue propuesto por George Dantzig en 1947 [@io-dantzig1963, p. 15; @koberstein2005, p. 1]. En este libro lo llamamos **simplex primal**, para distinguirlo del
+**simplex dual** del próximo capítulo.
+
+Lo enseñamos de dos maneras. Primero **por ecuaciones**: el sistema de restricciones con algunas
+variables despejadas, y una ecuación para $z$. Así cada paso tiene un significado claro, y lo
+seguimos en el gráfico del caso. Después **en tabla**, que es la misma información escrita en
+forma compacta, la manera usual de hacer el simplex a mano.
+
+Al terminar este capítulo usted será capaz de:
+
+- aplicar el método simplex primal por ecuaciones y en tabla;
+- explicar en el gráfico qué significan la variable de entrada, la variable de salida y la prueba
+  de la razón mínima;
+- reconocer en la tabla final la solución, el valor de $z$ y las holguras;
+- usar los multiplicadores simplex para probar que una solución es óptima;
+- reconocer óptimos múltiples, problemas no acotados y vértices degenerados.
+
+## La idea: de un vértice a un vecino mejor {#sec-primal-idea}
+
+Dos vértices de la región factible son **vecinos** si están unidos por una arista, un lado de la
+región. En el caso, $(0, 0)$ es vecino de $(20, 0)$ y de $(0, 25)$, pero no de $(10, 20)$. En
+álgebra, dos soluciones básicas son vecinas si sus bases difieren en una sola variable: una
+variable no básica pasa a ser básica (**entra** a la base) y una básica pasa a valer cero (**sale**
+de la base).
+
+El método repite tres preguntas:
+
+1. ¿Hay una arista por la que $z$ mejore? Si no, el vértice actual es óptimo.
+2. ¿Por cuál arista avanzar? Esa decisión es la **variable de entrada**.
+3. ¿Hasta dónde avanzar? Hasta el primer vértice que se encuentra; esa decisión es la **variable
+   de salida**.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## La idea: de un vértice a un vecino mejor
+
+- **Vecinos**: dos vértices unidos por una **arista** ($(0, 0)$ es vecino de $(20, 0)$ y de $(0, 25)$)
+- En álgebra: bases que difieren en **una** variable: una **entra**, otra **sale**
+
+. . .
+
+El método repite tres preguntas:
+
+1. ¿Hay una arista por la que $z$ **mejore**? Si no, el vértice es **óptimo**
+2. ¿Por cuál arista avanzar? La **variable de entrada**
+3. ¿Hasta dónde? Hasta el primer vértice: la **variable de salida**
+
+## Por ecuaciones: el punto de partida
+
+$$
+\begin{aligned}
+z &= \phantom{0}0 + 40\,x_1 + 30\,x_2\\
+h_1 &= 40 - 2\,x_1 - \phantom{0}x_2\\
+h_2 &= 50 - \phantom{0}x_1 - 2\,x_2\\
+h_3 &= 80 - 3\,x_1 - 2\,x_2
+\end{aligned}
+$$
+
+- **Básicas** (izquierda): $h_1$, $h_2$, $h_3$; **no básicas** (derecha), valen cero: $x_1$, $x_2$
+- Solución: $h_1 = 40$, $h_2 = 50$, $h_3 = 80$, $z = 0$: el vértice $(0, 0)$, sobre los **dos ejes**
+
+## Primera iteración: entra $x_1$
+
+- En $z$, los coeficientes de $x_1$ (40) y $x_2$ (30) son **positivos**: el vértice no es óptimo
+- Entra el de **mayor coeficiente**, $x_1$ (regla de Dantzig): [avanzar por el eje $x_1$]{.alerta}
+
+. . .
+
+$$
+\begin{aligned}
+h_1 &= 40 - 2\,x_1 \ge 0 &&\Rightarrow\quad x_1 \le 20\\
+h_2 &= 50 - x_1 \ge 0 &&\Rightarrow\quad x_1 \le 50\\
+h_3 &= 80 - 3\,x_1 \ge 0 &&\Rightarrow\quad x_1 \le \tfrac{80}{3}
+\end{aligned}
+$$
+
+- **Razón mínima**: $x_1 = 20$; sale $h_1$, la primera recta que se encuentra (el **corte**)
+
+## Nuevas ecuaciones: el vértice $(20, 0)$
+
+Se despeja $x_1 = 20 - \tfrac12\,x_2 - \tfrac12\,h_1$ y se reemplaza en las demás:
+
+$$
+\begin{aligned}
+z &= 800 + 10\,x_2 - 20\,h_1\\
+x_1 &= \phantom{0}20 - \tfrac12\,x_2 - \tfrac12\,h_1\\
+h_2 &= \phantom{0}30 - \tfrac32\,x_2 + \tfrac12\,h_1\\
+h_3 &= \phantom{0}20 - \tfrac12\,x_2 + \tfrac32\,h_1
+\end{aligned}
+$$
+
+- 20 escritorios, corte copado; sobran 30 h de armado y 20 tableros; $z = 800$
+
+## Segunda iteración: entra $x_2$
+
+- Coeficiente de $x_2$: $+10$, la utilidad **neta** del estante: $30 - \tfrac12 \cdot 40 = 10$
+- Avanza **por la recta del corte** ($h_1$ sigue en cero)
+
+. . .
+
+$$
+\begin{aligned}
+x_1 &= 20 - \tfrac12\,x_2 \ge 0 &&\Rightarrow\quad x_2 \le 40\\
+h_2 &= 30 - \tfrac32\,x_2 \ge 0 &&\Rightarrow\quad x_2 \le 20\\
+h_3 &= 20 - \tfrac12\,x_2 \ge 0 &&\Rightarrow\quad x_2 \le 40
+\end{aligned}
+$$
+
+- Sale $h_2$: la recta del **armado**, en $(10, 20)$
+
+## El óptimo, por ecuaciones
+
+$$
+\begin{aligned}
+z &= 1.000 - \tfrac{50}{3}\,h_1 - \tfrac{20}{3}\,h_2\\
+x_1 &= \phantom{0}10 - \tfrac23\,h_1 + \tfrac13\,h_2\\
+x_2 &= \phantom{0}20 + \tfrac13\,h_1 - \tfrac23\,h_2\\
+h_3 &= \phantom{0}10 + \tfrac43\,h_1 + \tfrac13\,h_2
+\end{aligned}
+$$
+
+- Como $h_1, h_2 \ge 0$: $z \le 1.000$, y la solución actual lo alcanza: **óptima**
+- Recorrido: $(0, 0) \to (20, 0) \to (10, 20)$; $z$: 0, 800, 1.000
+
+. . .
+
+[Criterio de optimalidad: ningún coeficiente **positivo** en la ecuación de $z$.]{.alerta}
+:::
+
+::: {.content-hidden when-profile="p"}
+## El método paso a paso {#sec-primal-pasos}
+
+Resolvemos el caso dos veces, completo cada vez: primero por ecuaciones, donde cada paso tiene un
+significado claro en el gráfico, y después en tabla, la manera usual de hacerlo a mano.
+
+### Por ecuaciones {#sec-primal-ecuaciones}
+
+**El punto de partida.** Escribimos cada holgura despejada, en función de las variables de decisión, y la función objetivo:
+
+$$
+\begin{aligned}
+z &= \phantom{0}0 + 40\,x_1 + 30\,x_2\\
+h_1 &= 40 - 2\,x_1 - \phantom{0}x_2\\
+h_2 &= 50 - \phantom{0}x_1 - 2\,x_2\\
+h_3 &= 80 - 3\,x_1 - 2\,x_2
+\end{aligned}
+$$ {#eq-dic0}
+
+Las variables de la izquierda ($h_1$, $h_2$, $h_3$) son las **básicas**; las de la derecha
+($x_1$, $x_2$), las **no básicas**, valen cero. La solución actual se lee en la columna de
+constantes: $x_1 = x_2 = 0$, $h_1 = 40$, $h_2 = 50$, $h_3 = 80$ y $z = 0$. Es el vértice $(0, 0)$.
+En el gráfico, cada no básica que vale cero dice sobre qué recta está el punto: $x_1 = 0$ y
+$x_2 = 0$, los dos ejes.
+
+**Primera iteración: ¿puede mejorar $z$?** En la ecuación de $z$, los coeficientes de $x_1$ (40) y de $x_2$ (30) son
+positivos: si cualquiera de las dos crece desde cero, $z$ aumenta. El vértice no es óptimo.
+
+**Variable de entrada.** Elegimos la variable con el mayor coeficiente, $x_1$: cada escritorio
+aporta 40 M\$, más que un estante. Esta regla (la del mayor coeficiente) es la original de
+Dantzig. En el gráfico, hacer crecer $x_1$ con $x_2 = 0$ es **avanzar por el eje $x_1$**: el
+punto deja la recta $x_1 = 0$ y se mueve por la arista que va de $(0, 0)$ hacia la derecha.
+
+**Variable de salida.** ¿Cuánto puede crecer $x_1$? Mientras $x_2 = 0$, cada holgura baja a medida
+que $x_1$ sube, y ninguna puede quedar negativa:
+
+$$
+\begin{aligned}
+h_1 &= 40 - 2\,x_1 \ge 0 &&\Rightarrow\quad x_1 \le 20\\
+h_2 &= 50 - x_1 \ge 0 &&\Rightarrow\quad x_1 \le 50\\
+h_3 &= 80 - 3\,x_1 \ge 0 &&\Rightarrow\quad x_1 \le \tfrac{80}{3}
+\end{aligned}
+$$
+
+El límite más estricto es el del corte: $x_1 = 20$. Esta es la **prueba de la razón mínima**: se
+divide cada constante por el coeficiente de la variable de entrada (cuando ese coeficiente resta)
+y se elige el menor cociente. Sale $h_1$, la holgura que llega primero a cero. En el gráfico, al
+avanzar por el eje $x_1$ la primera recta que se encuentra es la del corte, en $x_1 = 20$; la de
+los tableros está en $\tfrac{80}{3} \approx 26{,}7$ y la del armado, en 50. El punto se detiene en
+el vértice $(20, 0)$.
+
+**Nuevas ecuaciones.** Despejamos la variable de entrada de la ecuación de la que sale:
+
+$$
+h_1 = 40 - 2\,x_1 - x_2 \quad\Rightarrow\quad x_1 = 20 - \tfrac12\,x_2 - \tfrac12\,h_1,
+$$
+
+y la reemplazamos en las demás:
+
+$$
+\begin{aligned}
+z &= 40\,\big(20 - \tfrac12\,x_2 - \tfrac12\,h_1\big) + 30\,x_2
+   = 800 - 20\,x_2 - 20\,h_1 + 30\,x_2\\
+h_2 &= 50 - \big(20 - \tfrac12\,x_2 - \tfrac12\,h_1\big) - 2\,x_2
+   = 30 + \tfrac12\,x_2 + \tfrac12\,h_1 - 2\,x_2\\
+h_3 &= 80 - 3\,\big(20 - \tfrac12\,x_2 - \tfrac12\,h_1\big) - 2\,x_2
+   = 20 + \tfrac32\,x_2 + \tfrac32\,h_1 - 2\,x_2
+\end{aligned}
+$$
+
+Al juntar los términos de cada variable quedan las nuevas ecuaciones:
+
+$$
+\begin{aligned}
+z &= 800 + 10\,x_2 - 20\,h_1\\
+x_1 &= \phantom{0}20 - \tfrac12\,x_2 - \tfrac12\,h_1\\
+h_2 &= \phantom{0}30 - \tfrac32\,x_2 + \tfrac12\,h_1\\
+h_3 &= \phantom{0}20 - \tfrac12\,x_2 + \tfrac32\,h_1
+\end{aligned}
+$$ {#eq-dic1}
+
+Ahora las básicas son $x_1$, $h_2$ y $h_3$; las no básicas, $x_2$ y $h_1$. La solución es
+$x_1 = 20$, $x_2 = 0$, con $z = 800$: veinte escritorios, el corte copado, sobran 30 h de armado y
+20 tableros.
+
+**Segunda iteración: ¿puede mejorar $z$?** El coeficiente de $x_2$ en la ecuación de $z$ es $+10$: cada estante
+agregado aumenta $z$ en 10 M\$. Parece poco, porque un estante deja 30 M\$, pero ahora fabricarlo
+obliga a dejar de fabricar medio escritorio (el corte está copado): $30 - \tfrac12 \cdot 40 = 10$.
+El coeficiente de $h_1$ es $-20$: dejar horas de corte sin usar empeoraría $z$.
+
+**Variable de entrada:** $x_2$. En el gráfico, el punto deja el eje $x_1$ ($x_2$ deja de valer cero)
+y avanza por la recta del corte ($h_1$ sigue en cero), hacia arriba y a la izquierda.
+
+**Variable de salida.** Con $h_1 = 0$:
+
+$$
+\begin{aligned}
+x_1 &= 20 - \tfrac12\,x_2 \ge 0 &&\Rightarrow\quad x_2 \le 40\\
+h_2 &= 30 - \tfrac32\,x_2 \ge 0 &&\Rightarrow\quad x_2 \le 20\\
+h_3 &= 20 - \tfrac12\,x_2 \ge 0 &&\Rightarrow\quad x_2 \le 40
+\end{aligned}
+$$
+
+Sale $h_2$: al subir por la recta del corte, la primera recta que se encuentra es la del armado, en
+$x_2 = 20$. El punto se detiene en $(10, 20)$.
+
+**Nuevas ecuaciones.** De $h_2 = 30 - \tfrac32 x_2 + \tfrac12 h_1$ se despeja
+$x_2 = 20 + \tfrac13 h_1 - \tfrac23 h_2$, y se reemplaza:
+
+$$
+\begin{aligned}
+z &= 1.000 - \tfrac{50}{3}\,h_1 - \tfrac{20}{3}\,h_2\\
+x_1 &= \phantom{0}10 - \tfrac23\,h_1 + \tfrac13\,h_2\\
+x_2 &= \phantom{0}20 + \tfrac13\,h_1 - \tfrac23\,h_2\\
+h_3 &= \phantom{0}10 + \tfrac43\,h_1 + \tfrac13\,h_2
+\end{aligned}
+$$ {#eq-dic2}
+
+**El criterio de optimalidad.** En la ecuación de $z$ de @eq-dic2 ningún coeficiente es positivo. Como $h_1$ y $h_2$ no pueden ser
+negativas, cualquier solución factible cumple
+
+$$
+z = 1.000 - \tfrac{50}{3}\,h_1 - \tfrac{20}{3}\,h_2 \le 1.000,
+$$
+
+y la solución actual alcanza ese valor. **Es óptima**: 10 escritorios, 20 estantes, $z = 1.000$
+M\$/semana, y sobran $h_3 = 10$ tableros. El recorrido fue $(0, 0) \to (20, 0) \to (10, 20)$, con
+$z$ subiendo de 0 a 800 y a 1.000.
+
+::: {.callout-important}
+## Criterio de optimalidad (por ecuaciones)
+
+Si en la ecuación de $z$ ningún coeficiente de una variable no básica es positivo, la solución
+actual es óptima. Si alguno es positivo, esa variable puede entrar y mejorar $z$.
+:::
+
+:::
+
+::: {.content-visible when-profile="p"}
+## La tabla simplex
+
+- Solo los coeficientes: una fila por ecuación, una columna por variable y el **lado derecho**
+- Fila $z$: $z - 40\,x_1 - 30\,x_2 = 0$, [los coeficientes con el **signo cambiado**]{.alerta}: los **costos reducidos**
+- Costo reducido **negativo**: la variable puede mejorar $z$
+- **Identidad** en las columnas de las básicas, con **ceros encima** en la fila $z$
+- Las no básicas valen cero; cada básica vale el lado derecho **de su fila**
+- Bajo las holguras: los **multiplicadores simplex** (fila $z$) y $B^{-1}$ (capítulo 5)
+
+## ¿Óptima? ¿Factible?
+
+- **Factible**: se mira el **lado derecho** (sin la fila $z$): ningún número negativo
+- **Óptima**: se mira la **fila $z$** (sin el lado derecho): ningún costo reducido negativo
+- [Factible y óptima = la solución]{.alerta}
+
+. . .
+
+- **Simplex primal**: lado derecho sin negativos; trabaja la fila $z$
+- **Simplex dual** (capítulo 3): fila $z$ sin negativos; trabaja el lado derecho
+
+## De las ecuaciones a la tabla
+
+Todas las variables a la izquierda, en orden, **con su coeficiente** (también los 0 y los 1):
+
+$$
+\begin{alignedat}{8}
+z &&{}- 40\,&x_1 &{}- 30\,&x_2 &{}+ 0\,&h_1 &{}+ 0\,&h_2 &{}+ 0\,&h_3 &{}={}& 0 &\qquad& \text{fila } z\\
+  &&     2\,&x_1 &{}+ \phantom{0}1\,&x_2  &{}+ 1\,&h_1 &{}+ 0\,&h_2 &{}+ 0\,&h_3 &{}={}& 40 &\qquad& \text{fila } h_1\\
+  &&     1\,&x_1 &{}+ \phantom{0}2\,&x_2  &{}+ 0\,&h_1 &{}+ 1\,&h_2 &{}+ 0\,&h_3 &{}={}& 50 &\qquad& \text{fila } h_2\\
+  &&     3\,&x_1 &{}+ \phantom{0}2\,&x_2  &{}+ 0\,&h_1 &{}+ 0\,&h_2 &{}+ 1\,&h_3 &{}={}& 80 &\qquad& \text{fila } h_3
+\end{alignedat}
+$$
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-40$ | $-30$ | $0$ | $0$ | $0$ | $0$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $50$ |
+| $h_3$ | $3$ | $2$ | $0$ | $0$ | $1$ | $80$ |
+
+: Cada ecuación, una fila; cada coeficiente, la columna de su variable. {#tbl-p-spx-ecuaciones .simplex}
+
+## Tabla inicial: el origen
+
+:::: {.columns}
+::: {.column width="56%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-40$ | $-30$ | $0$ | $0$ | $0$ | $0$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $50$ |
+| $h_3$ | $3$ | $2$ | $0$ | $0$ | $1$ | $80$ |
+
+: Tabla inicial: el origen. {#tbl-p-spx-t0 .simplex entra="x_1" sale="h_1"}
+
+- Entra $x_1$ ($-40$, el más negativo)
+- Razones: $\tfrac{40}{2} = 20$, $\tfrac{50}{1} = 50$, $\tfrac{80}{3} \approx 26{,}7$
+- Sale $h_1$; **pivote**: el 2
+:::
+::: {.column width="44%"}
+![](../figures-a/fig-02-01.svg){width=100%}
+:::
+::::
+
+## Pivotear: despejar y reemplazar, fila por fila
+
+1. La fila pivote se **divide por el pivote** (es despejar $x_1$):
+   $$\tfrac12\,\big(2,\ 1,\ 1,\ 0,\ 0 \mid 40\big) = \big(1,\ \tfrac12,\ \tfrac12,\ 0,\ 0 \mid 20\big)$$
+2. A cada otra fila se le **resta** la nueva fila pivote por su número en la columna pivote:
+   $$
+   \begin{aligned}
+   z:\quad & \big(-40,\ -30,\ 0,\ 0,\ 0 \mid 0\big) + 40\,\big(1,\ \tfrac12,\ \tfrac12,\ 0,\ 0 \mid 20\big)\\
+   = \quad & \big(0,\ -10,\ 20,\ 0,\ 0 \mid 800\big)
+   \end{aligned}
+   $$
+
+. . .
+
+[Número nuevo = antiguo − (su fila en la columna pivote) × (su columna en la nueva fila pivote)]{.alerta}
+
+## Primera iteración: el vértice $(20, 0)$
+
+:::: {.columns}
+::: {.column width="56%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $-10$ | $20$ | $0$ | $0$ | $800$ |
+| $x_1$ | $1$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $0$ | $20$ |
+| $h_2$ | $0$ | $\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $1$ | $0$ | $30$ |
+| $h_3$ | $0$ | $\tfrac{1}{2}$ | $-\tfrac{3}{2}$ | $0$ | $1$ | $20$ |
+
+: Primera iteración: entra $x_1$, sale $h_1$. {#tbl-p-spx-t1 .simplex entra="x_2" sale="h_2"}
+
+- Entra $x_2$ ($-10$)
+- Razones: 40, **20**, 40: sale $h_2$
+- Pivote: $\tfrac32$
+:::
+::: {.column width="44%"}
+![](../figures-a/fig-02-02.svg){width=100%}
+:::
+::::
+
+## Segunda iteración: el óptimo $(10, 20)$
+
+:::: {.columns}
+::: {.column width="56%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $\tfrac{50}{3}$ | $\tfrac{20}{3}$ | $0$ | $1.000$ |
+| $x_1$ | $1$ | $0$ | $\tfrac{2}{3}$ | $-\tfrac{1}{3}$ | $0$ | $10$ |
+| $x_2$ | $0$ | $1$ | $-\tfrac{1}{3}$ | $\tfrac{2}{3}$ | $0$ | $20$ |
+| $h_3$ | $0$ | $0$ | $-\tfrac{4}{3}$ | $-\tfrac{1}{3}$ | $1$ | $10$ |
+
+: Segunda iteración: entra $x_2$, sale $h_2$. {#tbl-p-spx-t2 .simplex}
+
+- Ningún costo reducido negativo: **óptima**
+- $x_1 = 10$, $x_2 = 20$, $h_3 = 10$, $z = 1.000$
+- Mismos números que las ecuaciones, con el signo cambiado en la fila $z$
+:::
+::: {.column width="44%"}
+![](../figures-a/fig-02-03.svg){width=100%}
+:::
+::::
+
+## Algoritmo: simplex primal (en tabla)
+
+Datos: una tabla con una base factible (ningún lado derecho negativo).
+
+1. **Optimalidad.** Ningún costo reducido negativo: óptima, fin
+2. **Entrada.** La columna $q$ con el costo reducido **más negativo**
+3. **No acotado.** La columna $q$ sin coeficientes positivos: no acotado, fin
+4. **Salida.** Razón mínima entre las filas con coeficiente **positivo** en $q$
+5. **Pivoteo.** Dividir la fila pivote por el pivote; hacer cero el resto de la columna $q$ (incluida la fila $z$)
+
+## Errores frecuentes
+
+- Leer mal el **signo** de la fila $z$: en la tabla mejora el **negativo**
+- Usar coeficientes **negativos o cero** en la razón mínima
+- Elegir la **mayor** razón: la tabla queda con un lado derecho negativo
+- **Olvidar la fila $z$** al pivotear
+- Leer la solución en la **fila equivocada**
+
+## Código en el lado J: `ej-02-01`
+
+::: {.nonincremental}
+- **Julia**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-02-01.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-02-01.ipynb)
+- **Python**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-02-01.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-02-01.ipynb)
+:::
+:::
+
+::: {.content-hidden when-profile="p"}
+### En tabla {#sec-primal-tabla}
+
+Las ecuaciones repiten los nombres de las variables en cada línea. La **tabla simplex** guarda solo
+los coeficientes: una fila por ecuación y una columna por variable, más la del lado derecho. Cada
+ecuación se escribe con todas las variables a la izquierda; la de $z$ queda
+$z - 40x_1 - 30x_2 = 0$. Por eso, **en la fila $z$ los coeficientes de la función objetivo aparecen
+con el signo cambiado**: un número negativo indica una variable que puede mejorar $z$. A esos
+números se les llama **costos reducidos**. La columna «Base» dice qué variable está despejada en
+cada fila.
+
+La @tbl-spx-partes muestra dónde está cada cosa en una tabla simplex del caso.
+
+| Base | $x_1$, $x_2$ | $h_1$, $h_2$, $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|
+| $z$ | **costos reducidos** de las variables de decisión | **costos reducidos** de las holguras (son los **multiplicadores simplex**, @sec-primal-multiplicadores) | **valor de $z$** |
+| Una **variable básica** por fila | **coeficientes** de las variables de decisión en cada restricción | **coeficientes** de las holguras: la **inversa de la base**, $B^{-1}$ (capítulo 5); en la tabla inicial, la matriz identidad | **valor de la variable básica** de la fila (nunca negativo en el simplex primal) |
+
+: Las partes de una tabla simplex. {#tbl-spx-partes .simplex}
+
+Además:
+
+- La **fila $z$** es la primera, bajo el encabezado. Una tabla es óptima cuando esa fila no tiene
+  números negativos (salvo el lado derecho, que es $z$).
+- **Toda tabla simplex tiene una matriz identidad** en las columnas de las variables básicas,
+  ordenadas según la columna «Base»: la columna de cada básica tiene un 1 en su fila y ceros en las
+  demás filas de restricción. **Sobre esa identidad, en la fila $z$, hay ceros**: el costo reducido
+  de una variable básica es cero. Es lo que permite leer la solución directamente. Una tabla a la
+  que le falta algún 1 o algún cero de esa estructura **no es una tabla simplex**, y hay que
+  ajustarla antes de usarla (lo veremos en el capítulo 4).
+- Las **variables no básicas** no aparecen en la columna «Base» y valen cero.
+- La **solución** se lee en el lado derecho: cada básica vale el número de su fila, y $z$ el de la
+  fila $z$.
+
+::: {.callout-important}
+## Optimalidad en la fila $z$, factibilidad en el lado derecho
+
+Cada tabla responde dos preguntas, y cada una se mira en un lugar distinto:
+
+- **¿Es factible?** Se mira el **lado derecho**, sin la fila $z$. Cada número es el valor de una
+  variable básica, y todas deben ser no negativas: la solución es factible si **ningún lado
+  derecho es negativo**.
+- **¿Es óptima?** Se mira la **fila $z$**, sin el lado derecho. Si **ningún costo reducido es
+  negativo**, ninguna variable no básica puede mejorar $z$.
+
+Una tabla factible y óptima es la solución del problema. El simplex primal mantiene el lado derecho
+sin negativos y trabaja hasta que la fila $z$ tampoco los tenga. El simplex dual (capítulo 3) hace
+lo contrario: mantiene la fila $z$ y trabaja el lado derecho.
+:::
+
+**La tabla inicial.** Para armarla, se escriben las ecuaciones del caso con todas las variables a
+la izquierda, en el mismo orden y cada una con su coeficiente, aunque sea 0 o 1:
+
+$$
+\begin{alignedat}{8}
+z &&{}- 40\,&x_1 &{}- 30\,&x_2 &{}+ 0\,&h_1 &{}+ 0\,&h_2 &{}+ 0\,&h_3 &{}={}& 0 &\qquad& \text{fila } z\\
+  &&     2\,&x_1 &{}+ \phantom{0}1\,&x_2  &{}+ 1\,&h_1 &{}+ 0\,&h_2 &{}+ 0\,&h_3 &{}={}& 40 &\qquad& \text{fila } h_1\\
+  &&     1\,&x_1 &{}+ \phantom{0}2\,&x_2  &{}+ 0\,&h_1 &{}+ 1\,&h_2 &{}+ 0\,&h_3 &{}={}& 50 &\qquad& \text{fila } h_2\\
+  &&     3\,&x_1 &{}+ \phantom{0}2\,&x_2  &{}+ 0\,&h_1 &{}+ 0\,&h_2 &{}+ 1\,&h_3 &{}={}& 80 &\qquad& \text{fila } h_3
+\end{alignedat}
+$$
+
+Cada ecuación es una fila de la tabla, y cada coeficiente va en la columna de su variable: la fila
+$z$ copia $-40$, $-30$, $0$, $0$, $0$ y el 0 del lado derecho; la fila $h_1$ copia $2$, $1$, $1$, $0$,
+$0$ y el 40. La base son las holguras; la solución se lee en el lado derecho: $h_1 = 40$,
+$h_2 = 50$, $h_3 = 80$, las demás valen cero y $z = 0$. Es el vértice $(0, 0)$.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-40$ | $-30$ | $0$ | $0$ | $0$ | $0$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $50$ |
+| $h_3$ | $3$ | $2$ | $0$ | $0$ | $1$ | $80$ |
+
+: Tabla inicial del caso: el origen, con las holguras como base. {#tbl-spx-t0 .simplex entra="x_1" sale="h_1"}
+
+
+![Tabla inicial: en $(0, 0)$ entra $x_1$ por el eje y sale $h_1$, en la recta del corte.](../figures-a/fig-02-01.svg){#fig-02-01 width=70%}
+
+**Primera iteración.** Hay costos reducidos negativos, así que la tabla no es óptima. Entra la
+variable de costo reducido más negativo, $x_1$ ($-40$). Para elegir la que sale, se divide el lado
+derecho de cada fila por su coeficiente en la columna de $x_1$, solo donde ese coeficiente es
+positivo: $\tfrac{40}{2} = 20$, $\tfrac{50}{1} = 50$ y $\tfrac{80}{3} \approx 26{,}7$. El menor es
+el de la fila de $h_1$: sale $h_1$.
+
+**Pivotear.** La columna de la variable que entra se llama **columna pivote**; la fila de la que
+sale, **fila pivote**, y el número del cruce, el **pivote**: aquí, el 2 de la fila de $h_1$ en la
+columna de $x_1$. En las tablas del libro, la columna y la fila pivote van en naranja claro, y el pivote,
+en un naranja más fuerte (@tbl-spx-t0). Pivotear es despejar y reemplazar, como en las ecuaciones, pero fila por fila.
+El objetivo es que la columna de $x_1$ quede como estaba la de $h_1$: un 1 en la fila pivote y
+ceros en todas las demás, incluida la fila $z$. Se hace en dos pasos.
+
+1. **La fila pivote se divide por el pivote.** Es despejar $x_1$; la fila pasa a llamarse $x_1$:
+
+   $$
+   \tfrac12\,\big(2,\ 1,\ 1,\ 0,\ 0 \mid 40\big) = \big(1,\ \tfrac12,\ \tfrac12,\ 0,\ 0 \mid 20\big)
+   $$
+
+2. **A cada una de las demás filas se le resta la nueva fila pivote multiplicada por el número que
+   esa fila tiene en la columna pivote.** Es reemplazar $x_1$. Así el número de la columna pivote
+   queda en cero:
+
+   $$
+   \begin{aligned}
+   z:&\quad \big(-40,\ -30,\ 0,\ 0,\ 0 \mid 0\big) - (-40)\,\big(1,\ \tfrac12,\ \tfrac12,\ 0,\ 0 \mid 20\big) = \big(0,\ -10,\ 20,\ 0,\ 0 \mid 800\big)\\
+   h_2:&\quad \big(1,\ 2,\ 0,\ 1,\ 0 \mid 50\big) - 1\,\big(1,\ \tfrac12,\ \tfrac12,\ 0,\ 0 \mid 20\big) = \big(0,\ \tfrac32,\ -\tfrac12,\ 1,\ 0 \mid 30\big)\\
+   h_3:&\quad \big(3,\ 2,\ 0,\ 0,\ 1 \mid 80\big) - 3\,\big(1,\ \tfrac12,\ \tfrac12,\ 0,\ 0 \mid 20\big) = \big(0,\ \tfrac12,\ -\tfrac32,\ 0,\ 1 \mid 20\big)
+   \end{aligned}
+   $$
+
+   En la fila $z$ el número de la columna pivote es $-40$: restar $-40$ veces es sumar 40 veces.
+
+Cada número nuevo se calcula con la misma regla: **número nuevo = número antiguo − (número de su
+fila en la columna pivote) × (número de su columna en la nueva fila pivote)**. Por ejemplo, el
+$-\tfrac32$ de la fila de $h_3$ bajo $h_1$ es $0 - 3 \cdot \tfrac12$. El resultado es la tabla
+siguiente.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $-10$ | $20$ | $0$ | $0$ | $800$ |
+| $x_1$ | $1$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $0$ | $20$ |
+| $h_2$ | $0$ | $\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $1$ | $0$ | $30$ |
+| $h_3$ | $0$ | $\tfrac{1}{2}$ | $-\tfrac{3}{2}$ | $0$ | $1$ | $20$ |
+
+: Primera iteración: entra $x_1$, sale $h_1$; vértice $(20, 0)$. {#tbl-spx-t1 .simplex entra="x_2" sale="h_2"}
+
+
+![Primera iteración: en $(20, 0)$ entra $x_2$ por la recta del corte y sale $h_2$ en $(10, 20)$.](../figures-a/fig-02-02.svg){#fig-02-02 width=70%}
+
+La base es ahora $\{x_1, h_2, h_3\}$: $x_1 = 20$, $h_2 = 30$, $h_3 = 20$ y $z = 800$, el vértice
+$(20, 0)$.
+
+**Segunda iteración.** Queda un costo reducido negativo, el de $x_2$ ($-10$): entra $x_2$. Las
+razones son $\tfrac{20}{1/2} = 40$, $\tfrac{30}{3/2} = 20$ y $\tfrac{20}{1/2} = 40$: sale $h_2$, con
+pivote $\tfrac32$. Se divide su fila por $\tfrac32$ y se hace cero el resto de la columna de $x_2$.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $\tfrac{50}{3}$ | $\tfrac{20}{3}$ | $0$ | $1.000$ |
+| $x_1$ | $1$ | $0$ | $\tfrac{2}{3}$ | $-\tfrac{1}{3}$ | $0$ | $10$ |
+| $x_2$ | $0$ | $1$ | $-\tfrac{1}{3}$ | $\tfrac{2}{3}$ | $0$ | $20$ |
+| $h_3$ | $0$ | $0$ | $-\tfrac{4}{3}$ | $-\tfrac{1}{3}$ | $1$ | $10$ |
+
+: Segunda iteración: entra $x_2$, sale $h_2$; vértice $(10, 20)$, óptimo. {#tbl-spx-t2 .simplex}
+
+
+![Segunda iteración: el óptimo $(10, 20)$, en el cruce de las rectas del corte y del armado.](../figures-a/fig-02-03.svg){#fig-02-03 width=70%}
+
+**Fin.** Ningún costo reducido es negativo: la tabla es óptima. La solución es $x_1 = 10$,
+$x_2 = 20$, $h_3 = 10$ y $z = 1.000$, en el vértice $(10, 20)$.
+
+*Código en el lado J: `ej-02-01` (JuMP, Pyomo).*
+
+La regla de entrada del costo reducido más negativo es la de Dantzig, y es la que usamos en todo el
+libro. No es la única: hay otras reglas que, en modelos grandes, suelen necesitar menos iteraciones,
+y los solvers usan versiones más elaboradas. Para aprender el método, una regla basta.
+
+**Las dos maneras son el mismo cálculo.** Cada fila de la tabla es una de las ecuaciones, con las
+variables pasadas a la izquierda, y pivotear es despejar y reemplazar. Las tres tablas tienen los
+mismos números que @eq-dic0, @eq-dic1 y @eq-dic2, con el signo cambiado en la fila $z$.
+
+::: {.callout-note}
+## Algoritmo: simplex primal (en tabla)
+
+Datos: una tabla con una base factible (ningún lado derecho negativo).
+
+1. **Optimalidad.** Si ningún costo reducido de la fila $z$ es negativo, la tabla es óptima: fin.
+2. **Entrada.** Elija la columna $q$ con el costo reducido más negativo.
+3. **No acotado.** Si la columna $q$ no tiene coeficientes positivos, el problema es no acotado:
+   fin.
+4. **Salida.** Entre las filas con coeficiente positivo en la columna $q$, elija la de menor
+   cociente entre el lado derecho y ese coeficiente (razón mínima). Sale su variable básica.
+5. **Pivoteo.** Divida la fila del pivote por el pivote; haga cero el resto de la columna $q$
+   (incluida la fila $z$) restando múltiplos de la fila del pivote. Vuelva al paso 1.
+:::
+
+::: {.callout-warning}
+## Errores frecuentes
+
+- **Leer mal el signo de la fila $z$.** En la tabla, una variable que mejora $z$ tiene costo
+  reducido **negativo**; en la ecuación de $z$, coeficiente **positivo**.
+- **Usar coeficientes negativos o cero en la razón mínima.** Esas filas no limitan a la variable de
+  entrada: al crecer, su básica sube o no cambia.
+- **Elegir la mayor razón en lugar de la menor.** La menor es la primera recta que se encuentra; con
+  otra, la tabla queda con un lado derecho negativo.
+- **Olvidar la fila $z$ al pivotear.** También hay que hacer cero el costo reducido de la variable
+  que entra.
+- **Leer la solución en la fila equivocada.** Cada básica vale el lado derecho de **su** fila; las
+  variables que no están en la base valen cero.
+:::
+
+### ¿Y si el problema es de mínimo? {#sec-primal-minimo}
+
+Este libro resuelve siempre un **máximo**. Un problema de mínimo no necesita otro método: basta un
+cambio antes de empezar, el del capítulo 1. Minimizar $z$ es lo mismo que maximizar $-z$: el mejor
+punto es el mismo, y el valor óptimo cambia de signo.
+
+1. **La función objetivo.** $\min\ z = c^{\mathsf T} x$ se escribe $\max\ -z = -c^{\mathsf T} x$.
+2. **La primera fila.** Es la de $-z$: la ecuación $-z + c^{\mathsf T} x = 0$. Los costos quedan
+   en la tabla **con su signo original**, porque se cambia el signo dos veces: una al pasar a
+   $-z$ y otra al pasar las variables a la izquierda.
+3. **El algoritmo.** No cambia nada: la tabla es óptima cuando la fila $-z$ no tiene negativos,
+   entra el costo reducido más negativo y sale la razón mínima.
+4. **La respuesta.** El lado derecho de la fila $-z$ es el valor de $-z$; el costo mínimo es ese
+   número con el signo cambiado.
+
+Por ejemplo, minimizar el costo neto $-40\,x_1 - 30\,x_2$ del caso es maximizar
+$40\,x_1 + 30\,x_2$: las tablas son las mismas de esta sección, y en la tabla óptima el lado derecho
+de la fila $-z$ es 1.000, así que el costo neto mínimo es $-1.000$. Con costos positivos y
+restricciones $\le$, en cambio, el mínimo está en el origen; un mínimo interesante tiene
+restricciones $\ge$, como la compra de tableros del capítulo 3, que se resuelve con esta misma
+convención.
+
+Algunos textos resuelven el mínimo directamente, con el criterio dado vuelta: la tabla es óptima
+cuando ningún costo reducido es **positivo**, y entra el más positivo. Llegan al mismo resultado.
+Aquí se usa una sola regla para no tener dos criterios que recordar.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## ¿Y si es un mínimo?
+
+- $\min\ z$ = $\max\ -z$: mismo punto óptimo, valor con el signo cambiado
+- Primera fila: la de **$-z$**, $-z + c^{\mathsf T} x = 0$: [los costos con su **signo original**]{.alerta}
+- El algoritmo **no cambia**: óptima sin negativos en la fila $-z$; entra el más negativo
+- Al final: costo mínimo = lado derecho de la fila $-z$ con el signo cambiado
+- Un mínimo interesante tiene restricciones $\ge$: la compra de tableros (capítulo 3)
+
+## Los multiplicadores simplex
+
+Corte por $\tfrac{50}{3}$, armado por $\tfrac{20}{3}$, tableros por 0, y se suman:
+
+$$
+\tfrac{50}{3}\,(2x_1 + x_2) + \tfrac{20}{3}\,(x_1 + 2x_2) = 40\,x_1 + 30\,x_2
+\quad\le\quad \tfrac{50}{3}\cdot 40 + \tfrac{20}{3}\cdot 50 = 1.000
+$$
+
+- [Ningún plan factible deja más de 1.000 M\$/semana]{.alerta}, sin revisar vértices
+- Se leen en la **fila $z$ de la tabla óptima, bajo las holguras**: $\tfrac{50}{3}$, $\tfrac{20}{3}$, 0
+- Son los **precios sombra** (capítulo 6); también: precios duales, valores duales o marginales
+
+## Cuándo los multiplicadores dan una cota
+
+- Multiplicadores **no negativos** (una $\le$ por un negativo cambia de sentido)
+- La combinación **cubre** cada coeficiente de $z$: al menos 40 para $x_1$, al menos 30 para $x_2$
+
+. . .
+
+- El simplex primal mantiene un **vértice factible** y busca multiplicadores que den una cota
+- Cota válida que el vértice alcanza: [**certificado de optimalidad**]{.alerta}
+- El simplex dual (capítulo 3) hace lo contrario
+:::
+
+::: {.content-hidden when-profile="p"}
+## Los multiplicadores simplex {#sec-primal-multiplicadores}
+
+La ecuación final de $z$ esconde algo más. Reemplace en ella las holguras por su definición
+($h_1 = 40 - 2x_1 - x_2$ y $h_2 = 50 - x_1 - 2x_2$):
+
+$$
+1.000 - \tfrac{50}{3}\,(40 - 2x_1 - x_2) - \tfrac{20}{3}\,(50 - x_1 - 2x_2) = 40\,x_1 + 30\,x_2 .
+$$
+
+Es la función objetivo original, como debía ser. Leído al revés, esto dice que si se multiplica la
+restricción del corte por $\tfrac{50}{3}$, la del armado por $\tfrac{20}{3}$, la de los tableros
+por 0, y se suman, se obtiene
+
+$$
+\tfrac{50}{3}\,(2x_1 + x_2) + \tfrac{20}{3}\,(x_1 + 2x_2) = 40\,x_1 + 30\,x_2
+\quad\le\quad \tfrac{50}{3}\cdot 40 + \tfrac{20}{3}\cdot 50 = 1.000 .
+$$
+
+**Ningún plan factible deja más de 1.000 M\$/semana**, sin necesidad de revisar ningún vértice.
+Los números $\tfrac{50}{3}$, $\tfrac{20}{3}$ y 0 se llaman **multiplicadores simplex**: son los
+coeficientes de las holguras en la ecuación de $z$, con el signo cambiado. En la tabla óptima
+(@tbl-spx-t2) se leen directamente en la fila $z$, bajo las holguras: $\tfrac{50}{3}$,
+$\tfrac{20}{3}$ y 0. En el capítulo 6 veremos que son los **precios sombra** que informa un solver:
+cuánto aumenta la utilidad con una hora más de corte, una hora más de armado o un tablero más.
+
+::: {.callout-note}
+## Otros nombres
+
+Los multiplicadores simplex reciben varios nombres según el libro, el contexto o el programa:
+**precios sombra**, **precios duales**, **valores duales** o **valores marginales** de los
+recursos. Todos se refieren a los mismos números (con la salvedad de los signos, que cada programa
+fija a su manera). Este libro dice «multiplicadores simplex» cuando habla de la tabla y «precios
+sombra» cuando habla de su significado económico.
+:::
+
+Para que una combinación de restricciones dé una cota de $z$ hacen falta dos condiciones: que los
+multiplicadores no sean negativos (una restricción $\le$ multiplicada por un número negativo cambia
+de sentido) y que la combinación **cubra** cada coeficiente de la función objetivo (al menos 40 para
+$x_1$ y al menos 30 para $x_2$, porque las variables no son negativas). En la ecuación final se
+cumplen las dos.
+
+::: {.callout-note}
+## Vértices y multiplicadores
+
+El simplex primal mantiene siempre un **vértice factible** y, en cada iteración, unos
+multiplicadores. Mientras los multiplicadores no den una cota válida, hay una variable que puede
+entrar (y, salvo degeneración, mejorar $z$). Cuando dan una cota válida y el vértice la alcanza, el vértice es óptimo: los
+multiplicadores son un **certificado de optimalidad**. El simplex dual (capítulo 3) hace lo
+contrario, y la dualidad (capítulo 6) es el problema de encontrar los mejores multiplicadores.
+:::
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Casos especiales
+
+Para cada uno: qué es, **cómo se detecta en la tabla** y **cómo se ve en el gráfico**.
+
+- Óptimos múltiples
+- Problema no acotado
+- Degeneración
+- Problema infactible (el simplex primal lo encuentra **antes** de empezar)
+
+## Óptimos múltiples {#p-multiples}
+
+- **Qué es**: todo un lado de la región da el mismo $z$ óptimo
+- **En la tabla**: tabla óptima con un costo reducido **cero** en una **no básica**, y el pivote **cambia el punto**
+- **En el gráfico**: la isoutilidad es **paralela** a un lado de la región
+- Costos reducidos de las no básicas positivos: óptimo **único**
+
+## Estante de 20 M\$: óptimos múltiples
+
+:::: {.columns}
+::: {.column width="56%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $20$ | $0$ | $0$ | $800$ |
+| $x_1$ | $1$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $0$ | $20$ |
+| $h_2$ | $0$ | $\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $1$ | $0$ | $30$ |
+| $h_3$ | $0$ | $\tfrac{1}{2}$ | $-\tfrac{3}{2}$ | $0$ | $1$ | $20$ |
+
+: Estante de 20 M\$: tabla óptima en $(20, 0)$. {#tbl-p-spx-mult .simplex}
+
+- Óptima en $(20, 0)$, $z = 800$
+- Costo reducido de $x_2$ (no básica): **cero**
+- Si entra $x_2$, sale $h_2$: $(10, 20)$, también $z = 800$
+- El solver entrega **uno** de los óptimos
+:::
+::: {.column width="44%"}
+![](../figures-a/fig-02-04.svg){width=100%}
+:::
+::::
+
+## Necesario y suficiente
+
+- $P$ es **suficiente** para $Q$: $P \Rightarrow Q$; $P$ es **necesaria** para $Q$: $Q \Rightarrow P$
+- Si llueve, el pasto se moja: la lluvia es **suficiente**, no **necesaria** (hay regadores)
+
+. . .
+
+- Costos reducidos de las no básicas positivos: **suficiente** para un óptimo único
+- Un cero fuera de la base: **necesario** para óptimos múltiples, [no suficiente]{.alerta}
+
+## Un cero que no da óptimos múltiples
+
+:::: {.columns}
+::: {.column width="56%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $20$ | $0$ | $0$ | $800$ |
+| $x_1$ | $1$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $0$ | $20$ |
+| $h_2$ | $0$ | $\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $1$ | $0$ | $30$ |
+| $h_3$ | $0$ | $\tfrac{1}{2}$ | $-\tfrac{3}{2}$ | $0$ | $1$ | $0$ |
+
+: Estante de 20 M\$ y 60 tableros. {#tbl-p-spx-mult-deg .simplex}
+:::
+::: {.column width="44%"}
+- Con 60 tableros, $h_3 = 0$
+- Si entra $x_2$: razones 40, 20 y **0**: sale $h_3$
+- Cambia la base, **no** el punto
+- $(5;\ 22{,}5)$ y $(0, 25)$ dan 650 y 500: el óptimo $(20, 0)$ es **único**
+:::
+::::
+
+## Código en el lado J: `ej-02-02`
+
+::: {.nonincremental}
+- **Julia**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-02-02.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-02-02.ipynb)
+- **Python**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-02-02.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-02-02.ipynb)
+:::
+:::
+
+::: {.content-hidden when-profile="p"}
+## Casos especiales {#sec-primal-especiales}
+
+El caso de Collao Maderas tiene un solo óptimo, y el simplex llegó a él sin tropiezos. No siempre es
+así. Hay tres situaciones que el simplex primal puede encontrar, y una cuarta que encuentra antes de
+empezar. Para cada una veremos qué es, **cómo se detecta en la tabla** y **cómo se ve en el
+gráfico**.
+
+### Óptimos múltiples
+
+**Qué es.** Hay más de una solución óptima: todos los puntos de un lado de la región dan el mismo
+valor de $z$.
+
+**Cómo se detecta.** En la tabla óptima (ningún costo reducido negativo), una variable **no básica**
+tiene costo reducido **cero**, y al hacerla entrar **cambia la solución**: la razón mínima es
+positiva, y el pivote lleva a otro vértice con el mismo $z$. Si todas las no básicas tienen costo
+reducido positivo, el óptimo es único.
+
+El costo reducido cero, por sí solo, no basta. Si la razón mínima de esa columna es cero, el pivote
+cambia la base pero no el punto: se llega al mismo vértice descrito con otras variables (es un
+vértice degenerado, que veremos más adelante), y el óptimo puede ser único. Un cero fuera de la
+base es una condición **necesaria** para que haya óptimos múltiples, pero no **suficiente**.
+
+::: {.callout-note}
+## Necesario y suficiente
+
+Una condición $P$ es **suficiente** para $Q$ si basta que ocurra $P$ para que ocurra $Q$
+($P \Rightarrow Q$). Es **necesaria** para $Q$ si $Q$ no puede ocurrir sin $P$ ($Q \Rightarrow P$).
+
+Si llueve, el pasto se moja: la lluvia es **suficiente** para que el pasto esté mojado, pero no
+**necesaria**, porque un regador también lo moja. Al revés, que el pasto esté mojado es
+**necesario** para que haya llovido (si el pasto está seco, no llovió), pero no **suficiente**
+(puede estar mojado por el regador). Del mismo modo, rendir el examen es necesario para aprobar el
+curso, pero no suficiente: además hay que obtener la nota mínima.
+
+En la tabla simplex:
+
+- todos los costos reducidos de las no básicas positivos es **suficiente** para que el óptimo sea
+  único: si alguna no básica creciera, $z$ bajaría;
+- por lo tanto, un costo reducido cero fuera de la base es **necesario** para que haya óptimos
+  múltiples, pero no suficiente: hace falta, además, que al hacerla entrar el punto se mueva (con
+  razón mínima positiva o sin límite).
+:::
+
+**Cómo se ve en el gráfico.** La recta de isoutilidad es **paralela** a uno de los lados de la
+región. Al desplazarla hacia el óptimo, no toca un solo vértice sino un lado entero.
+
+**Ejemplo.** Suponga que la utilidad del estante baja a 20 M\$. Después de una iteración, la tabla
+es:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $20$ | $0$ | $0$ | $800$ |
+| $x_1$ | $1$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $0$ | $20$ |
+| $h_2$ | $0$ | $\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $1$ | $0$ | $30$ |
+| $h_3$ | $0$ | $\tfrac{1}{2}$ | $-\tfrac{3}{2}$ | $0$ | $1$ | $20$ |
+
+: Utilidad del estante de 20 M\$: tabla óptima en $(20, 0)$, con un costo reducido cero fuera de la base. {#tbl-spx-mult .simplex}
+
+
+![Óptimos múltiples: la isoutilidad coincide con la recta del corte; si entra $x_2$, $z$ no cambia.](../figures-a/fig-02-04.svg){#fig-02-04 width=70%}
+
+Ningún costo reducido es negativo: $(20, 0)$ es óptimo con $z = 800$. Pero el costo reducido de
+$x_2$, que no es básica, es cero. Si entra $x_2$, sale $h_2$ y se llega a $(10, 20)$, también con
+$z = 800$. La isoutilidad $40x_1 + 20x_2 = 800$ es paralela a la recta del corte $2x_1 + x_2 = 40$
+(una es 20 veces la otra), y todo el lado entre $(20, 0)$ y $(10, 20)$ es óptimo. Un solver entrega
+uno de esos puntos, y otro solver puede entregar otro; ninguno está equivocado.
+
+*Código en el lado J: `ej-02-02` (JuMP, Pyomo).*
+
+**Un cero que no da óptimos múltiples.** Con el mismo estante de 20 M\$, suponga además que el
+proveedor entrega solo 60 tableros por semana. Después de la misma iteración (la razón mínima
+empata entre $h_1$ y $h_3$; sale $h_1$, la de menor índice), la tabla es igual a
+la @tbl-spx-mult, salvo el lado derecho de la fila de $h_3$, que ahora es cero:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $20$ | $0$ | $0$ | $800$ |
+| $x_1$ | $1$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $0$ | $20$ |
+| $h_2$ | $0$ | $\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $1$ | $0$ | $30$ |
+| $h_3$ | $0$ | $\tfrac{1}{2}$ | $-\tfrac{3}{2}$ | $0$ | $1$ | $0$ |
+
+: Utilidad del estante de 20 M\$ y 60 tableros: un costo reducido cero fuera de la base, con óptimo único en $(20, 0)$. {#tbl-spx-mult-deg .simplex}
+
+El costo reducido de $x_2$ también es cero. Pero si entra $x_2$, las razones son
+$\tfrac{20}{1/2} = 40$, $\tfrac{30}{3/2} = 20$ y $\tfrac{0}{1/2} = 0$: sale $h_3$ con razón cero, y
+el punto sigue en $(20, 0)$. Cambia la base, no la solución. Con 60 tableros, la recta de los
+tableros $3x_1 + 2x_2 = 60$ corta a la del corte en $(20, 0)$ y queda por debajo de ella: la
+isoutilidad toca la región solo en $(20, 0)$. Los otros vértices, $(5;\ 22{,}5)$ y $(0, 25)$, dan
+650 y 500 M\$/semana: el óptimo es **único**, aunque la tabla tenga un cero fuera de la base.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Problema no acotado {#p-no-acotado}
+
+- **Qué es**: $z$ crece **sin límite** dentro de la región
+- **En la tabla**: una variable que puede entrar, cuya columna **no tiene coeficientes positivos**: no hay razón mínima
+- **En el gráfico**: la región es **abierta** en la dirección en que $z$ mejora
+
+## Sin los talleres: no acotado
+
+:::: {.columns}
+::: {.column width="56%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-40$ | $-30$ | $0$ | $0$ | $0$ |
+| $h_1$ | $-1$ | $1$ | $1$ | $0$ | $10$ |
+| $h_2$ | $0$ | $1$ | $0$ | $1$ | $25$ |
+
+: Sin los talleres ni los tableros. {#tbl-p-spx-noacot .simplex}
+
+- Solo $-x_1 + x_2 \le 10$ y $x_2 \le 25$
+- Entra $x_1$; su columna: $-1$ y $0$
+- $x_1$ crece por el eje sin encontrar ninguna recta
+- La prueba: la **dirección** $d = (1, 0)$, con $A\,d \le 0$ y $c^{\mathsf T} d = 40 > 0$
+- [Casi siempre: el modelo **olvidó una restricción**]{.alerta}
+:::
+::: {.column width="44%"}
+![](../figures-a/fig-02-05.svg){width=100%}
+:::
+::::
+
+## Código en el lado J: `ej-02-03`
+
+::: {.nonincremental}
+- **Julia**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-02-03.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-02-03.ipynb)
+- **Python**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-02-03.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-02-03.ipynb)
+:::
+:::
+
+::: {.content-hidden when-profile="p"}
+### Problema no acotado
+
+**Qué es.** La función objetivo puede crecer sin límite dentro de la región factible.
+
+**Cómo se detecta.** Hay una variable que puede entrar (costo reducido negativo), pero su columna
+**no tiene ningún coeficiente positivo**. Sin coeficientes positivos no hay razón mínima: al crecer
+la variable de entrada, ninguna básica baja, y ninguna llega a cero.
+
+**Cómo se ve en el gráfico.** La región es **abierta** (no está encerrada), y la arista por la que
+avanza el simplex sigue sin fin, en la dirección en que $z$ mejora. Al desplazar la isoutilidad, la
+región nunca se termina.
+
+**Ejemplo.** Un analista olvida las restricciones de los talleres y de los tableros, y escribe solo
+dos: los estantes no pueden superar a los escritorios en más de 10 ($-x_1 + x_2 \le 10$) y no se
+venden más de 25 estantes ($x_2 \le 25$):
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-40$ | $-30$ | $0$ | $0$ | $0$ |
+| $h_1$ | $-1$ | $1$ | $1$ | $0$ | $10$ |
+| $h_2$ | $0$ | $1$ | $0$ | $1$ | $25$ |
+
+: Un modelo sin los talleres: la columna de $x_1$ no tiene coeficientes positivos. {#tbl-spx-noacot .simplex}
+
+
+![Problema no acotado: $x_1$ crece por el eje sin encontrar ninguna recta.](../figures-a/fig-02-05.svg){#fig-02-05 width=66%}
+
+Entra $x_1$ ($-40$), pero su columna tiene $-1$ y $0$: ninguna fila limita su crecimiento. Al
+aumentar $x_1$, $h_1$ sube y $h_2$ no cambia; el punto avanza por el eje $x_1$ sin encontrar ninguna
+recta, y $z$ crece sin límite. El método se detiene e informa que el problema es **no acotado**. En
+la práctica casi siempre significa que el modelo olvidó una restricción, como aquí. (Una región
+abierta no basta: si $z$ mejorara solo hacia el lado cerrado, habría óptimo.)
+
+La columna sin positivos es, además, la **prueba** de que el problema es no acotado. Si la variable
+que entra vale $t$, cada básica cambia en $-t$ veces su coeficiente de la columna, y como ninguno es
+positivo, ninguna baja: todos los puntos del recorrido son factibles, para todo $t \ge 0$. En las
+variables de decisión, el recorrido sigue la **dirección** $d = (1, 0)$ (capítulo 1): cumple
+$d \ge 0$ y $A\,d = (-1, 0) \le 0$, y $z$ mejora en ella, porque $c^{\mathsf T} d = 40 > 0$.
+Cualquiera puede revisar esas tres condiciones sin repetir el simplex: con el punto $(0, 0)$ y la
+dirección $(1, 0)$, el plan $(t, 0)$ es factible y deja $40\,t$ M\$/semana, para todo $t \ge 0$. El
+capítulo 6 vuelve sobre estas pruebas, llamadas **certificados**.
+
+*Código en el lado J: `ej-02-03` (JuMP, Pyomo).*
+
+### Degeneración
+
+**Qué es.** Un vértice en el que se cruzan **más rectas** de las necesarias: en el plano, tres o más
+rectas por un mismo punto. Ese vértice se puede describir con varias bases distintas.
+
+**Cómo se detecta.** Una variable **básica vale cero** (lado derecho cero). Aparece cuando la razón
+mínima **empata**: dos básicas llegan a cero a la vez, pero solo una deja la base y la otra se
+queda con valor cero. También aparece si un lado derecho inicial es cero. Después, una razón mínima puede ser **cero**, y el pivote cambia la base sin mover el punto ni
+cambiar $z$ (**pivote degenerado**).
+
+**Cómo se ve en el gráfico.** Por el vértice pasan tres rectas. Un pivote degenerado no mueve el
+punto: solo cambia el par de rectas con que el álgebra describe el mismo vértice.
+
+**Ejemplo.** Volvamos a los 60 tableros por semana, ahora con el estante de 30 M\$. La recta de los
+tableros $3x_1 + 2x_2 = 60$ pasa por $(20, 0)$, igual que la del corte. Entra $x_1$ y la razón
+mínima empata: $\tfrac{40}{2} = 20$ y $\tfrac{60}{3} = 20$.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-40$ | $-30$ | $0$ | $0$ | $0$ | $0$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $50$ |
+| $h_3$ | $3$ | $2$ | $0$ | $0$ | $1$ | $60$ |
+
+: Con 60 tableros: tabla inicial. {#tbl-spx-deg0 .simplex entra="x_1" sale="h_1"}
+
+
+![Con 60 tableros: las rectas del corte y de los tableros cortan el eje en $(20, 0)$; la razón mínima empata.](../figures-a/fig-02-06.svg){#fig-02-06 width=70%}
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $-10$ | $20$ | $0$ | $0$ | $800$ |
+| $x_1$ | $1$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $0$ | $20$ |
+| $h_2$ | $0$ | $\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $1$ | $0$ | $30$ |
+| $h_3$ | $0$ | $\tfrac{1}{2}$ | $-\tfrac{3}{2}$ | $0$ | $1$ | $0$ |
+
+: Con 60 tableros, primera iteración: empate en la razón mínima; $h_3$ queda básica con valor 0. {#tbl-spx-deg1 .simplex entra="x_2" sale="h_3"}
+
+
+![Pivote degenerado: por $(20, 0)$ pasan tres rectas; sale $h_3$ con razón cero y el punto no se mueve.](../figures-a/fig-02-07.svg){#fig-02-07 width=70%}
+
+Sale $h_1$ (se desempata eligiendo la de menor índice), pero $h_3$ queda en la base **con valor
+cero**: la solución es degenerada. En la siguiente iteración entra $x_2$, y la razón mínima de la
+fila de $h_3$ es $\tfrac{0}{1/2} = 0$:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $-10$ | $0$ | $20$ | $800$ |
+| $x_1$ | $1$ | $0$ | $2$ | $0$ | $-1$ | $20$ |
+| $h_2$ | $0$ | $0$ | $4$ | $1$ | $-3$ | $30$ |
+| $x_2$ | $0$ | $1$ | $-3$ | $0$ | $2$ | $0$ |
+
+: Con 60 tableros, segunda iteración: pivote degenerado; el punto sigue en $(20, 0)$ y $z$ no cambia. {#tbl-spx-deg2 .simplex entra="h_1" sale="h_2"}
+
+
+![Entra $h_1$: el punto sube por la recta de los tableros y sale $h_2$ en $(5;\ 22{,}5)$.](../figures-a/fig-02-08.svg){#fig-02-08 width=70%}
+
+La base cambió ($x_2$ entró, $h_3$ salió), pero el punto sigue en $(20, 0)$ y $z$ sigue en 800: fue
+un pivote degenerado. Una iteración más llega al óptimo:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $0$ | $\tfrac{5}{2}$ | $\tfrac{25}{2}$ | $875$ |
+| $x_1$ | $1$ | $0$ | $0$ | $-\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $5$ |
+| $h_1$ | $0$ | $0$ | $1$ | $\tfrac{1}{4}$ | $-\tfrac{3}{4}$ | $\tfrac{15}{2}$ |
+| $x_2$ | $0$ | $1$ | $0$ | $\tfrac{3}{4}$ | $-\tfrac{1}{4}$ | $\tfrac{45}{2}$ |
+
+: Con 60 tableros, tercera iteración: óptimo en $(5;\ 22{,}5)$. {#tbl-spx-deg3 .simplex}
+
+
+![Con 60 tableros: el óptimo $(5;\ 22{,}5)$, en el cruce de las rectas del armado y de los tableros.](../figures-a/fig-02-09.svg){#fig-02-09 width=70%}
+
+El óptimo es $(5;\ 22{,}5)$ con $z = 875$. En casos raros, una sucesión de pivotes degenerados puede
+volver a una base ya visitada y repetirse sin fin; eso se llama **ciclaje**. La **regla de Bland**
+lo evita: entre las variables que pueden entrar, entra la de menor índice, y entre las que pueden
+salir, sale la de menor índice. Con esa regla el método siempre termina [@bland1977, pp. 103–104].
+
+*Código en el lado J: `ej-02-04` (JuMP, Pyomo).*
+
+La degeneración tiene otra consecuencia. El criterio de optimalidad es **suficiente**: si ningún
+costo reducido es negativo, la solución es óptima. Pero, en un vértice degenerado, no es
+**necesario**: una tabla puede tener un costo reducido negativo y estar, sin embargo, en el vértice
+óptimo. Con 60 tableros y un estante de 15 M\$, el óptimo es $(20, 0)$ con $z = 800$, y una de las
+bases de ese vértice es:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $35$ | $0$ | $-10$ | $800$ |
+| $x_1$ | $1$ | $0$ | $2$ | $0$ | $-1$ | $20$ |
+| $h_2$ | $0$ | $0$ | $4$ | $1$ | $-3$ | $30$ |
+| $x_2$ | $0$ | $1$ | $-3$ | $0$ | $2$ | $0$ |
+
+: Con 60 tableros y un estante de 15 M\$: base $\{x_1, h_2, x_2\}$ en el vértice óptimo $(20, 0)$, con un costo reducido negativo. {#tbl-spx-nec .simplex}
+
+
+El costo reducido de $h_3$ es $-10$, pero si $h_3$ entra, la razón mínima es cero (fila de $x_2$) y
+el punto no se mueve: el pivote es degenerado y la tabla siguiente ya cumple el criterio. Sin
+degeneración no ocurre: en un vértice no degenerado, la solución es óptima si y solo si ningún costo
+reducido es negativo.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Degeneración
+
+- **Qué es**: un vértice por el que pasan **más rectas** de las necesarias (tres en el plano)
+- **En la tabla**: una **básica vale cero**; aparece cuando la razón mínima **empata**
+- Después, una razón mínima **cero**: el pivote cambia la base sin mover el punto (**pivote degenerado**)
+- **En el gráfico**: solo cambia el par de rectas que describe el mismo vértice
+
+## Con 60 tableros: tabla inicial
+
+:::: {.columns}
+::: {.column width="56%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-40$ | $-30$ | $0$ | $0$ | $0$ | $0$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $50$ |
+| $h_3$ | $3$ | $2$ | $0$ | $0$ | $1$ | $60$ |
+
+: Con 60 tableros: tabla inicial. {#tbl-p-spx-deg0 .simplex entra="x_1" sale="h_1"}
+
+- Entra $x_1$
+- Razones: $\tfrac{40}{2} = 20$, 50, $\tfrac{60}{3} = 20$: [**empate**]{.alerta}
+- Sale $h_1$ (menor índice)
+:::
+::: {.column width="44%"}
+![](../figures-a/fig-02-06.svg){width=100%}
+:::
+::::
+
+## Primera iteración: $h_3$ básica en cero
+
+:::: {.columns}
+::: {.column width="56%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $-10$ | $20$ | $0$ | $0$ | $800$ |
+| $x_1$ | $1$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $0$ | $20$ |
+| $h_2$ | $0$ | $\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $1$ | $0$ | $30$ |
+| $h_3$ | $0$ | $\tfrac{1}{2}$ | $-\tfrac{3}{2}$ | $0$ | $1$ | $0$ |
+
+: Con 60 tableros: primera iteración. {#tbl-p-spx-deg1 .simplex entra="x_2" sale="h_3"}
+
+- $h_3$ queda en la base **con valor cero**: solución **degenerada**
+- Entra $x_2$; razones 40, 20 y $\tfrac{0}{1/2} = 0$
+- Sale $h_3$ con razón **cero**
+:::
+::: {.column width="44%"}
+![](../figures-a/fig-02-07.svg){width=100%}
+:::
+::::
+
+## Segunda iteración: pivote degenerado
+
+:::: {.columns}
+::: {.column width="56%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $-10$ | $0$ | $20$ | $800$ |
+| $x_1$ | $1$ | $0$ | $2$ | $0$ | $-1$ | $20$ |
+| $h_2$ | $0$ | $0$ | $4$ | $1$ | $-3$ | $30$ |
+| $x_2$ | $0$ | $1$ | $-3$ | $0$ | $2$ | $0$ |
+
+: Con 60 tableros: segunda iteración. {#tbl-p-spx-deg2 .simplex entra="h_1" sale="h_2"}
+
+- Cambió la base, **no** el punto: sigue $(20, 0)$, $z = 800$
+- Entra $h_1$: sube por la recta de los tableros
+- Sale $h_2$ en $(5;\ 22{,}5)$
+:::
+::: {.column width="44%"}
+![](../figures-a/fig-02-08.svg){width=100%}
+:::
+::::
+
+## Tercera iteración: el óptimo $(5;\ 22{,}5)$
+
+:::: {.columns}
+::: {.column width="56%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $0$ | $\tfrac{5}{2}$ | $\tfrac{25}{2}$ | $875$ |
+| $x_1$ | $1$ | $0$ | $0$ | $-\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $5$ |
+| $h_1$ | $0$ | $0$ | $1$ | $\tfrac{1}{4}$ | $-\tfrac{3}{4}$ | $\tfrac{15}{2}$ |
+| $x_2$ | $0$ | $1$ | $0$ | $\tfrac{3}{4}$ | $-\tfrac{1}{4}$ | $\tfrac{45}{2}$ |
+
+: Con 60 tableros: tercera iteración. {#tbl-p-spx-deg3 .simplex}
+
+- Óptima: $x_1 = 5$, $x_2 = 22{,}5$, $z = 875$
+- Cruce del armado y de los tableros
+:::
+::: {.column width="44%"}
+![](../figures-a/fig-02-09.svg){width=100%}
+:::
+::::
+
+## Ciclaje y un criterio que no es necesario
+
+- Pivotes degenerados pueden volver a una base ya visitada: **ciclaje**; la **regla de Bland** (menor índice) lo evita
+- En un vértice degenerado el criterio de optimalidad es **suficiente**, pero no **necesario**:
+
+:::: {.columns}
+::: {.column width="56%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $35$ | $0$ | $-10$ | $800$ |
+| $x_1$ | $1$ | $0$ | $2$ | $0$ | $-1$ | $20$ |
+| $h_2$ | $0$ | $0$ | $4$ | $1$ | $-3$ | $30$ |
+| $x_2$ | $0$ | $1$ | $-3$ | $0$ | $2$ | $0$ |
+
+: Con 60 tableros y estante de 15 M\$. {#tbl-p-spx-nec .simplex}
+:::
+::: {.column width="44%"}
+- Vértice óptimo $(20, 0)$, $z = 800$
+- Costo reducido de $h_3$: $-10$
+- Si entra $h_3$, razón **cero**: el punto no se mueve
+:::
+::::
+
+## Código en el lado J: `ej-02-04`
+
+::: {.nonincremental}
+- **Julia**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-02-04.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-02-04.ipynb)
+- **Python**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-02-04.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-02-04.ipynb)
+:::
+
+## Problema infactible {#p-infactible}
+
+- **Qué es**: ningún punto cumple todas las restricciones
+- **En el gráfico**: los semiplanos **no tienen ningún punto en común**
+- [En el simplex primal **no se da**]{.alerta}: parte de un vértice factible y la razón mínima lo mantiene factible
+- Se detecta al **buscar el primer vértice** (capítulo 4) o con el simplex dual (capítulo 3)
+:::
+
+::: {.content-hidden when-profile="p"}
+### Problema infactible
+
+**Qué es.** Ningún punto cumple todas las restricciones a la vez.
+
+**Cómo se detecta.** En una tabla, la infactibilidad aparece como un **lado derecho negativo**
+que no se puede corregir: una fila con lado derecho negativo y ningún coeficiente negativo, como en
+el simplex dual (capítulo 3), o una variable artificial que sigue con valor positivo al final de la fase 1
+(capítulo 4). **En el simplex primal no se da**: este parte de un vértice factible, con todos los
+lados derechos no negativos, y la razón mínima los mantiene así; nunca deja la región, así que no
+puede encontrarse con la infactibilidad a mitad de camino. Se detecta antes, al **buscar el primer
+vértice** (capítulo 4).
+
+**Cómo se ve en el gráfico.** Los semiplanos de las restricciones **no tienen ningún punto en
+común**: no hay región factible que sombrear.
+
+### Los casos en una tabla
+
+La @tbl-casos-solver reúne los cinco casos.
+
+| Caso | Cómo se detecta en la tabla | Cómo se ve en el gráfico | El solver (JuMP / Pyomo) |
+|:---:|:---:|:---:|:---:|
+| Óptimo único | Fila $z$ sin negativos; costos reducidos positivos fuera de la base (suficiente, no necesario) | La isoutilidad toca un solo vértice | `OPTIMAL` / `optimal` |
+| Óptimos múltiples | Fila $z$ sin negativos; un cero fuera de la base cuyo pivote cambia el punto | La isoutilidad es paralela a un lado | `OPTIMAL` / `optimal`, con uno de los óptimos |
+| No acotado | Columna de entrada sin coeficientes positivos | Región abierta en la dirección en que $z$ mejora | `DUAL_INFEASIBLE` / `unbounded` |
+| Degenerado | Una básica en cero; empate o razón mínima cero | Tres o más rectas por un vértice | `OPTIMAL` / `optimal` (no se informa) |
+| Infactible | Lado derecho negativo que no se puede corregir (simplex dual, capítulo 3) o artificial positiva al final de la fase 1 (capítulo 4); nunca en el simplex primal | No hay región factible | `INFEASIBLE` / `infeasible` |
+
+: Casos especiales: cómo se detectan, cómo se ven y lo que informa el solver. {#tbl-casos-solver}
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Los casos en una tabla
+
+| Caso | En la tabla | En el gráfico | Solver (JuMP / Pyomo) |
+|:---:|:---:|:---:|:---:|
+| Óptimo único | Fila $z$ sin negativos; costos reducidos positivos fuera de la base | La isoutilidad toca un vértice | `OPTIMAL` / `optimal` |
+| Óptimos múltiples | Un cero fuera de la base cuyo pivote cambia el punto | Isoutilidad paralela a un lado | `OPTIMAL` / `optimal` |
+| No acotado | Columna de entrada sin positivos | Región abierta hacia donde $z$ mejora | `DUAL_INFEASIBLE` / `unbounded` |
+| Degenerado | Una básica en cero | Tres o más rectas por un vértice | `OPTIMAL` / `optimal` |
+| Infactible | Nunca en el simplex primal (capítulos 3 y 4) | No hay región factible | `INFEASIBLE` / `infeasible` |
+
+## Discusión
+
+- **Cada iteración tiene un significado**: entrar es empezar a fabricar; salir es descubrir qué recurso se agota primero
+- El $+10$ de $x_2$ es la utilidad **neta** del estante, después de pagar el medio escritorio
+- **El simplex no revisa todos los vértices**: visitó tres de cuatro
+- **El óptimo trae su certificado**: los multiplicadores simplex
+
+## Resumen
+
+- Parte de un vértice factible y pasa a vecinos mientras $z$ mejore
+- Entra una no básica que mejora $z$; sale la básica que llega primero a cero (**razón mínima**)
+- En el gráfico: la entrada elige la **arista**; la salida, la **recta** donde detenerse
+- En tabla: óptima si la fila $z$ no tiene **negativos**
+- Multiplicadores simplex: una **cota** de $z$ que el óptimo alcanza
+- Casos especiales: múltiples, no acotado, degenerado (Bland); la infactibilidad, en la fase 1
+
+## Para seguir
+
+::: {.nonincremental}
+- **Lado A:** capítulo 2 completo
+- **Lado B:** ejercicios del capítulo 2
+- **Lado J:** `ej-02-01` (el caso), `ej-02-02` (óptimos múltiples), `ej-02-03` (no acotado) y `ej-02-04` (degeneración), en Julia y Python
+:::
+:::
+
+::: {.content-hidden when-profile="p"}
+## Discusión {#sec-primal-discusion}
+
+- **Cada iteración tiene un significado.** Entrar es decidir qué producto empezar a fabricar (o qué
+  recurso dejar de agotar, dejándole holgura); salir es descubrir qué recurso se agota primero. El
+  coeficiente $+10$ de $x_2$ en la primera iteración no es la utilidad del estante sino su utilidad
+  *neta*, después de pagar el medio escritorio que se deja de fabricar.
+- **El simplex no revisa todos los vértices.** En el caso visitó tres de los cuatro; en modelos
+  grandes, una fracción mínima.
+- **El óptimo trae su certificado.** Los multiplicadores simplex de la tabla final prueban, con una
+  suma, que nadie puede encontrar un plan mejor. Esa idea es la base de la dualidad.
+
+## Resumen {#sec-primal-resumen}
+
+- El simplex primal parte de un vértice factible y pasa a vértices vecinos mientras $z$ mejore.
+- Por ecuaciones: las básicas se escriben despejadas; las no básicas valen cero. Entra una no
+  básica con coeficiente positivo en la ecuación de $z$; sale la básica que llega primero a cero
+  (razón mínima).
+- En el gráfico: la variable de entrada indica por qué arista avanzar; la de salida, en qué recta
+  detenerse.
+- En tabla: la fila $z$ guarda los costos reducidos con el signo cambiado; la tabla es óptima si
+  ninguno es negativo.
+- Los multiplicadores simplex (en la fila $z$, bajo las holguras) combinan las restricciones; en el
+  óptimo dan una cota de $z$ que el vértice alcanza.
+- Casos especiales: un cero fuera de la base es necesario para que haya óptimos múltiples, pero no
+  suficiente (el pivote debe cambiar el punto); una columna de entrada sin
+  coeficientes positivos, un problema no acotado; una básica en cero, degeneración (regla de Bland
+  para evitar el ciclaje). La infactibilidad no se ve en el simplex primal: se detecta en la fase 1
+  (capítulo 4).
+
+:::

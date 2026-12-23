@@ -1,0 +1,104 @@
+---
+title: "Python y Pyomo"
+---
+
+Esta guía explica cómo ejecutar los ejemplos del libro escritos en Python **sin instalar nada
+en su computador**, con **Google Colab** o con **Jupyter Notebook**. Es el equivalente,
+para Python, de la [guía de Julia y JuMP](julia-jump.html); allí se explica qué es un notebook y qué es el lado J.
+
+Como en Julia, **el código no está en el libro**: cada ejemplo indica su código `ej-NN-MM`, y en el
+lado J (<https://rlinfati.github.io/lab0-books>) está el notebook de Python correspondiente, listo
+para abrir y ejecutar.
+
+## ¿Qué son Python y Pyomo? {#sec-apxb-que-son}
+
+**Python** es un lenguaje de programación de uso general, muy difundido en ingeniería, ciencia de
+datos y enseñanza. Es gratuito y de código abierto.
+
+**Pyomo** es un **lenguaje de modelamiento** para optimización escrito en Python. Igual que JuMP,
+permite escribir variables, función objetivo y restricciones en una forma cercana a la notación
+matemática, y delega la resolución en un **solver**. En este libro usamos **HiGHS**, que se
+instala desde Python con el paquete `highspy`.
+
+## Python en Google Colab {#sec-apxb-colab}
+
+**Google Colab** (<https://colab.research.google.com>) ejecuta notebooks en los servidores de
+Google; solo necesita una cuenta de Google. Python es el entorno **por defecto** de Colab. Colab
+no trae Pyomo ni HiGHS: se instalan en la primera celda del notebook (los notebooks del lado J ya
+la traen); `%pip` instala en el mismo kernel que está usando:
+
+```python
+%pip install pyomo highspy        # Pyomo con el solver HiGHS (por defecto)
+```
+
+La instalación tarda pocos segundos.
+
+::: {.callout-important}
+## La sesión es temporal: hay que reinstalar
+
+Igual que con Julia, la máquina de Colab se **reinicia desde cero** tras un rato de inactividad o
+al cumplirse la duración máxima de la sesión: se pierden los paquetes, las variables y los
+archivos subidos. Al volver, use **Entorno de ejecución → Ejecutar todas** (*Runtime → Run all*). Si aparece un error
+del tipo "solver no disponible", casi siempre significa que la celda de instalación no se ejecutó
+en esta sesión.
+:::
+
+Para subir o descargar archivos de datos use el panel **Archivos** (ícono de carpeta, a la
+izquierda). Si quiere que los archivos sobrevivan al reinicio, conecte su Google Drive desde ese
+mismo panel.
+
+## Python en Jupyter Notebook {#sec-apxb-jupyter}
+
+Si su universidad ofrece **Jupyter Notebook** en un servidor, o si lo tiene instalado en su
+computador, suba el notebook del lado J a su carpeta (botón **Upload**) y ábralo con el kernel
+**Python 3**.
+En la primera celda se instalan los paquetes con `%pip install pyomo highspy` (la forma `%pip`
+instala en el mismo kernel que está usando). Es posible que el servidor ya los tenga: pruebe
+primero `import pyomo.environ`. En Jupyter Notebook su carpeta suele ser **permanente**.
+
+## Cómo leer un modelo en Pyomo {#sec-apxb-anatomia}
+
+Los notebooks de Python del lado J siguen la misma estructura que los de JuMP:
+
+1. **Instalación**: Pyomo junto con el solver (`%pip install pyomo highspy`).
+2. **Paquetes**: siempre `import` (nunca `from ... import`): `import pyomo.environ as pyo`. Se
+   imprime la versión de Pyomo.
+3. **Datos**, con un comentario que indica su unidad.
+4. **El modelo, pieza por pieza**: primero el modelo **sin solver** con `pyo.ConcreteModel()`
+   ("concreto" significa que los datos se conocen al construirlo); las variables con su dominio
+   (`NonNegativeReals`, `NonNegativeIntegers` o `Binary`), la función objetivo con `Objective` y
+   las restricciones con `Constraint`, con el mismo número que en el libro.
+5. **Resolver**: se elige el solver con `solver = pyo.SolverFactory("highs")` (vea la
+   [guía de solvers](solvers.html)), se resuelve y se revisa la **condición de término**.
+6. **Solución**: solo si es óptima, los valores con `pyo.value(...)` y las holguras.
+
+::: {.callout-warning}
+## La no negatividad no viene por defecto
+
+Una `Var` declarada sin dominio ni cotas es **libre**: puede tomar valores negativos. Todos los
+ejemplos del lado J declaran el dominio de cada variable de forma explícita.
+:::
+
+*Código en el lado J: `template` (plantilla Pyomo, `python/template.ipynb`). Cada notebook instala lo que usa en su primera celda e imprime la versión de Pyomo al cargar los paquetes.*
+
+La [lista de notebooks](../notebooks.qmd) muestra todos los notebooks del lado J, con las salidas de
+su última ejecución y el botón **Abrir en Colab**.
+
+## Archivos de datos: CSV, JSON y XML {#sec-apxb-datos}
+
+Los archivos de datos de todos los notebooks están en la carpeta común `side-j/data/` (vea la
+[guía de Julia y JuMP](julia-jump.html)); el notebook los busca en `../data/` y, si no están, como
+en Colab, los descarga desde GitHub. En Python, la biblioteca estándar lee los formatos más
+comunes sin instalar nada:
+
+- **CSV**: módulo `csv` (o `pandas`, si lo prefiere);
+- **JSON**: módulo `json`;
+- **XML**: módulo `xml.etree.ElementTree`;
+- **Hoja de cálculo** (`.xlsx`): paquete `openpyxl` (`%pip install openpyxl`).
+
+El formato cambia solo la celda que lee los datos; el modelo es el mismo.
+
+## Para seguir aprendiendo {#sec-apxb-mas}
+
+La documentación oficial de Pyomo está en <https://pyomo.readthedocs.io>; incluye una tabla de
+solvers con el paquete que instala cada uno. El sitio de HiGHS es <https://highs.dev>.

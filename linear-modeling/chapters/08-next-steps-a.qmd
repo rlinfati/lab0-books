@@ -1,0 +1,297 @@
+# ¿Y ahora qué? {#sec-y-ahora}
+
+<!-- Archivo de origen común: lado A (libro) y lado P (slides, perfil "p"). Bloques content-hidden when-profile="p" = solo libro; content-visible when-profile="p" = solo slides; lo que está fuera de ambos aparece en los dos. -->
+
+::: {.content-hidden when-profile="p"}
+
+Llegó al final de este libro. Si lo recorrió completo, ya sabe hacer lo más difícil de la
+investigación operativa: mirar un problema real, decidir qué se deja fuera, definir variables con
+unidad y período, escribir restricciones dimensionalmente consistentes y leer con criterio lo que
+entrega el solver. Este capítulo es corto y no enseña técnicas nuevas: es un **mapa** de lo que
+viene en los otros libros de la serie y de las preguntas que este libro dejó abiertas a propósito.
+
+Al terminar este capítulo usted será capaz de:
+
+- reconocer qué preguntas sobre un modelo lineal se responden en los libros siguientes de la serie;
+- explicar por qué redondear la solución de un PL no basta cuando las variables deben ser enteras;
+- reconocer cuándo un modelo deja de ser lineal y qué opciones hay antes de abandonar la PL;
+- elegir por dónde seguir estudiando según el tipo de problema que le interese.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Lo que ya sabe hacer
+
+- Mirar un problema real y decidir **qué se deja fuera**
+- Definir variables con **unidad y período**
+- Escribir restricciones **dimensionalmente consistentes**
+- Leer **con criterio** lo que entrega el solver
+
+. . .
+
+[Lo más difícil de la IO es plantear bien el modelo.]{.alerta}
+
+## El solver como caja negra
+
+- **Modelar** bien y **resolver** bien son habilidades distintas
+- Primero se aprende a modelar
+- Pero si el solver responde algo inesperado, o tarda demasiado... ¿por qué?
+- Los libros siguientes **abren la caja**
+
+## Cómo se resuelve un PL
+
+- El óptimo está en un **vértice** (método gráfico)
+- **Método simplex**: de un vértice a uno **vecino** mientras mejore
+  - A veces cambia de base sin moverse ni mejorar (vértice **degenerado**)
+- Se detiene cuando ningún vecino mejora: en un PL, óptimo local = **global**
+- **Puntos interiores**: avanzan por **dentro** de la región factible (problemas grandes)
+
+## ¿Cuánto vale una hora más?
+
+Escritorios y estantes de Collao Maderas (capítulo 3):
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 40\,x_1 & {}+{} & 30\,x_2 &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.} \quad &  & 2\,x_1 & {}+{} & x_2 & {}\le{} & 40 & \quad [\text{h de corte/semana}]\\
+ &  & x_1 & {}+{} & 2\,x_2 & {}\le{} & 50 & \quad [\text{h de armado/semana}]\\
+ &  & 3\,x_1 & {}+{} & 2\,x_2 & {}\le{} & 80 & \quad [\text{tableros/semana}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0
+\end{alignedat}
+$$
+
+## Solución gráfica
+
+![](../figures-a/fig-04-05.svg){width=62% fig-align="center"}
+
+Óptimo en la esquina $(10, 20)$: $z = 1.000$ M\$/semana; corte y armado copados, sobran 10 tableros
+
+## Re-resolver con un recurso más
+
+- Con **41 h de corte**: $1.016\tfrac{2}{3}$ M\$/semana → **16,7 M\$** por hora de corte
+- Una hora de **armado**: $20/3 \approx 6{,}7$ M\$
+- Un **tablero** adicional: **0** (ya sobran 10)
+
+## Código en el lado J: `ej-08-01`
+
+Notebooks ya ejecutados, con la solución:
+
+::: {.nonincremental}
+- **Julia + JuMP**: [ver notebook](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/ej-08-01.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/ej-08-01.ipynb)
+- **Python + Pyomo**: [ver notebook](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/ej-08-01.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/ej-08-01.ipynb)
+:::
+
+## Precios sombra y dualidad
+
+- **Precio sombra**: cuánto vale una unidad más de un recurso
+- Todo PL tiene un **problema dual**, cuyas variables son esos valores
+- **Análisis de sensibilidad**: ¿hasta dónde son válidos?
+
+. . .
+
+[De "busque más horas" a "pague hasta 16,7 M\$ por hora extra de corte".]{.alerta}
+
+## Cuando el problema es una red
+
+- Balance de materia = **conservación de flujo** en un nodo
+- **Transporte**, **transbordo**, **asignación**, **ruta más corta**, **flujo máximo**
+- Algoritmos propios, muy rápidos
+- Ofertas, demandas y capacidades enteras → **existe** un óptimo **entero** (simplex entrega uno)
+
+## Cuando las variables deben ser enteras
+
+- [Redondear la solución del PL **no basta**]{.alerta}
+  - hacia arriba: puede ser **infactible**
+  - hacia abajo: puede dejar **mucho valor** sobre la mesa
+- **Relajación lineal**: su valor es una **cota** del óptimo entero
+
+## Programación entera
+
+Modelar con **variables binarias**:
+
+- Decisiones **sí/no**: abrir o no una bodega
+- **Costos fijos**: el horno cuesta aunque se produzca una unidad
+- **Condiciones lógicas**: "si se fabrica A, también B"
+
+## Cuando el modelo no es lineal
+
+- Relaciones que no son rectas: **precio × cantidad**, **economías de escala**, pérdidas que crecen con el **cuadrado** de la corriente
+- ¿Se puede **linealizar**? Proporciones, valor absoluto, máximo: sí (capítulo 5)
+- ¿Basta **aproximar por tramos**? Costo convexo en un mínimo (o utilidad cóncava en un máximo): sigue siendo **PL**
+- Si no, hacen falta variables **binarias**
+
+## Convexo o no convexo
+
+- **Convexo**: todo óptimo local es **global**, como en un PL
+  - Solver local para modelos continuos: **Ipopt** (abierto, en JuMP y Pyomo)
+- **No convexo**: puede haber **varios óptimos locales**
+  - Un solver local entrega uno, que depende del punto de partida
+  - Un solver **global** (p. ej. **SCIP**, abierto) lo garantiza, pero tarda mucho más
+
+. . .
+
+[Primero intente linealizar; si no se puede, pregúntese si el modelo es convexo.]{.alerta}
+
+## Cuando el modelo es difícil
+
+- La dificultad depende poco del **tamaño**
+- Depende del **espacio de soluciones** y de las variables **enteras**
+- **Metaheurísticas**: búsqueda local, recocido simulado, tabú, genéticos
+- Buenas soluciones rápido, **sin garantía** de óptimo
+
+. . .
+
+[Primero escriba el modelo exacto: define qué es factible, y su relajación da una cota.]{.alerta}
+
+## Cuando los datos no son ciertos
+
+- Este libro supuso **certeza** y usó "¿qué pasa si...?"
+- **Programación estocástica**
+- **Optimización robusta**
+- **Simulación**
+
+## Resumen
+
+- Este libro enseñó a **modelar**; los siguientes, a **resolver** e **interpretar**
+- **Simplex** recorre vértices; **punto interior** va por dentro
+- **Precios sombra**: el valor de un recurso adicional
+- **Redes**: con datos enteros, existe un óptimo entero del PL; **enteros**: redondear no basta
+- **No lineal**: linealizar o aproximar por tramos; si no, importa la **convexidad**
+- **Metaheurísticas** e **incertidumbre**: temas de los cursos siguientes
+
+## Para seguir
+
+::: {.nonincremental}
+- **Lado A:** capítulo 8 completo
+- **Lado B:** ejercicios del capítulo 8
+- **Lado J:** código del ejemplo `ej-08-01` y del ejercicio `eb-08-01` (JuMP, Pyomo)
+:::
+:::
+
+::: {.content-hidden when-profile="p"}
+## Lo que este libro dejó en caja negra {#sec-ya-caja-negra}
+
+A lo largo del libro usamos el solver como una caja negra. Fue una decisión deliberada: modelar
+bien es una habilidad distinta de resolver bien, y conviene aprenderla primero. Pero cuando el
+solver responde algo inesperado, o tarda demasiado, usted no sabe por qué. Los libros siguientes
+abren esa caja.
+
+### Cómo se resuelve un PL: el método simplex
+
+En el @sec-metodo-grafico vio que el óptimo de un PL está en un vértice de la región factible.
+El **método simplex**, propuesto por George Dantzig, convierte esa observación en un
+procedimiento: parte de un vértice y se mueve a un vértice vecino mientras alguno mejore la
+función objetivo; cuando ninguno mejora, se detiene, porque en un PL un óptimo local es también
+global. En un vértice degenerado, simplex a veces cambia de base sin moverse de punto ni mejorar
+$z$; el álgebra lo resuelve, pero es una salvedad a la imagen de "un vecino mejor en cada paso". El libro sobre el método simplex explica cómo se hace esto sin dibujar, con álgebra de
+matrices; cómo detecta el algoritmo un problema infactible o no acotado; y presenta los **métodos
+de punto interior**, que avanzan por dentro de la región factible y que los solvers modernos usan
+en problemas grandes.
+
+### Dualidad y sensibilidad: ¿cuánto vale una hora más?
+
+Vuelva al ejemplo de escritorios y estantes de Collao Maderas del @sec-anatomia. En el óptimo, las
+horas de corte y de armado se usan completas y sobran 10 tableros. Si se re-resuelve con 41 horas
+de corte en vez de 40, la utilidad sube de 1.000 a $1.016\tfrac{2}{3}$ M\$/semana: cada hora
+adicional de corte vale $50/3 \approx 16{,}7$ M\$. Una hora de armado vale $20/3 \approx 6{,}7$ M\$
+y un tablero adicional, 0, porque ya sobran.
+
+Estos valores se llaman **precios sombra**, y el solver los entrega junto con la solución. Detrás
+de ellos está la **dualidad**: todo PL tiene asociado otro PL, el **problema dual**, cuyas
+variables son precisamente los valores de los recursos. El libro de dualidad y **análisis de
+sensibilidad** explica de dónde salen estos números y hasta dónde son válidos. Con esa
+información, la recomendación al gerente pasa de "busque más horas de corte" a "pague hasta
+16,7 M\$ por cada hora extra de corte; más que eso no conviene".
+
+*Código en el lado J: `ej-08-01` (JuMP, Pyomo).*
+
+## Cuando el problema es una red {#sec-ya-redes}
+
+El balance de materia del @sec-procesos ("lo que entra es igual a lo que sale") es la ecuación de
+conservación de flujo en un nodo. El libro de **redes** estudia estos modelos como grafos de nodos
+y arcos: **transporte**, **transbordo**, **asignación**, **ruta más corta** y **flujo máximo**. Son
+PL con una estructura tan especial que tienen algoritmos propios, muy rápidos, y una propiedad
+sorprendente: si ofertas, demandas y capacidades son enteras, existe un óptimo entero del PL
+sin pedirlo (y simplex entrega uno).
+
+## Cuando las variables deben ser enteras {#sec-ya-enteras}
+
+En el @sec-turnos advertimos que la dotación de personal debe ser entera. **Redondear la solución
+del PL no basta**: un redondeo hacia arriba puede ser infactible, uno hacia abajo puede dejar
+mucho valor sobre la mesa, y el óptimo entero puede no ser ninguno de los redondeos. Lo que sí
+sirve es la **relajación lineal** (el mismo modelo sin la condición de enteras): su valor es una
+cota del óptimo entero, y esa idea es la base de los algoritmos de programación entera. En el
+lado B hay un ejercicio desarrollado, la compra de buses de Collao Buses, que lo muestra con números.
+
+El libro de **programación entera** enseña a resolver estos modelos (ramificación y
+acotamiento, planos de corte) y, sobre todo, a **modelar con variables binarias**: decisiones
+sí/no (abrir o no una bodega), **costos fijos** (un horno que cuesta aunque se produzca una sola
+unidad) y **condiciones lógicas** ("si se fabrica A, también B").
+
+## Cuando el modelo no es lineal {#sec-ya-no-lineal}
+
+Todos los modelos de este libro son lineales, pero muchas relaciones reales no lo son: la demanda
+que baja cuando sube el precio, con un ingreso que es el producto de dos variables (precio por
+cantidad); las **economías de escala**, en que el costo por unidad baja cuando se compra más; el
+rendimiento decreciente de la publicidad; o las pérdidas de energía en una línea eléctrica, que
+crecen con el cuadrado de la corriente. En la @sec-clas-lineal vio que basta un término así para
+que el modelo sea **no lineal**: es un problema de **programación no lineal** (PNL).
+
+Antes de dejar la PL conviene hacerse dos preguntas. Primero, **¿se puede linealizar?** Una
+proporción, un valor absoluto o un máximo se reescriben como restricciones lineales sin perder
+nada (@sec-linealizaciones). Segundo, **¿basta una aproximación?** Una curva se puede aproximar
+por **tramos rectos**. Si la función es convexa en un problema de mínimo (o cóncava en uno de
+máximo), como un costo por unidad que sube por tramos, el modelo sigue siendo lineal: el solver
+usa los tramos más baratos primero sin que nadie se lo pida. Si no, como con las economías de
+escala en un problema de mínimo costo, hacen falta variables binarias, que se estudian en el
+libro de programación entera.
+
+Si la relación no lineal se queda, lo que importa es si el modelo es **convexo**
+(@sec-clas-convexo). En un modelo convexo, como en uno lineal, todo óptimo local es global, y un
+solver no lineal (por ejemplo **Ipopt**, abierto y disponible en JuMP y en Pyomo) lo encuentra de
+forma confiable. En un modelo **no convexo** puede haber varios óptimos locales: un solver local
+entrega uno de ellos, que puede depender del punto de partida, sin garantía de que sea el mejor.
+Los solvers **globales** (por ejemplo **SCIP**, también abierto) garantizan el óptimo global, a
+cambio de mucho más tiempo. El libro de **programación no lineal** de la serie trata estos
+modelos: cómo reconocer la convexidad, las condiciones de optimalidad y los métodos de solución.
+
+## Cuando el modelo es difícil de resolver {#sec-ya-heuristicas}
+
+La dificultad de un modelo no depende tanto de su tamaño. Hay modelos con pocas variables que un
+solver no logra resolver en horas, y modelos lineales con millones de variables que se resuelven
+en minutos. Lo que vuelve difícil un problema es, sobre todo, **su espacio de soluciones** y la
+**dificultad para encontrar soluciones enteras**: con variables enteras o binarias, el número de
+combinaciones posibles crece explosivamente (rutas de reparto para 300 clientes, programar
+cientos de órdenes en una planta) y la relajación lineal puede quedar lejos del óptimo entero.
+
+Ahí entran las **metaheurísticas**: búsqueda local, recocido simulado, búsqueda tabú, algoritmos
+genéticos. Encuentran buenas soluciones rápido, sin garantizar el óptimo. Una regla para llevarse
+desde ya: **primero escriba el modelo exacto**, aunque no pueda resolverlo; le dice qué es una
+solución factible, y al resolver su relajación lineal (o con la cota que informa el solver)
+obtiene una cota para medir la heurística.
+
+## Cuando los datos no son ciertos {#sec-ya-incertidumbre}
+
+Todos los modelos de este libro supusieron **certeza** en los datos, y la incertidumbre se
+enfrentó re-resolviendo con otros datos ("qué pasa si"), como en la @sec-per-que-pasa-si. Hay
+herramientas más poderosas: la **programación estocástica**, la **optimización robusta** y la
+**simulación**. Son temas de cursos avanzados y de magíster, y se apoyan en todo lo que aprendió
+aquí.
+
+## Resumen {#sec-ya-resumen}
+
+- Este libro enseñó a **modelar**; los siguientes enseñan a **resolver** y a **interpretar**.
+- El **método simplex** recorre vértices; los métodos de punto interior atraviesan la región
+  factible por dentro.
+- Los **precios sombra** dicen cuánto vale una unidad adicional de cada recurso.
+- Los problemas de **redes** son PL con estructura especial: con datos enteros, existe un óptimo
+  entero del PL (y simplex entrega uno).
+- **Redondear no basta** cuando las variables deben ser enteras; la programación entera agrega
+  decisiones sí/no, costos fijos y condiciones lógicas.
+- Ante una relación **no lineal**, primero se intenta linealizarla o aproximarla por tramos; si
+  se queda, importa si el modelo es **convexo** (todo óptimo local es global) o no.
+- La dificultad depende más del espacio de soluciones y de las variables enteras que del tamaño;
+  las **metaheurísticas** dan buenas soluciones a problemas difíciles, y la
+  **incertidumbre** se trata con programación estocástica, optimización robusta y simulación.
+
+:::

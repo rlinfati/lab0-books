@@ -1,0 +1,459 @@
+# Análisis de sensibilidad {#sec-b-sensibilidad}
+
+Ejercicios del capítulo 7 del lado A. Practican los tres pasos del análisis de sensibilidad
+(escribir la tabla óptima con el cambio $\Delta$, despejar $\Delta$ de cada condición e intersectar
+los intervalos) en los lados derechos y en los coeficientes de la función objetivo; el precio sombra
+dentro y fuera de su rango, con la reoptimización por el simplex dual; las actividades y
+restricciones nuevas; la regla del 100 %, y la lectura del informe de sensibilidad de un solver.
+
+Los ejercicios @exr-b-07-01 a @exr-b-07-04, y los propuestos @exr-b-07-06 a @exr-b-07-08 y
+@exr-b-07-10, usan el mismo modelo, el de la embotelladora de Collao Alimentos.
+
+## Ejercicios desarrollados {#sec-b-sensibilidad-desarrollados}
+
+::: {#exr-b-07-01}
+## La embotelladora: rangos de los lados derechos
+
+La embotelladora de Collao Alimentos en Chillán produce **jugo de manzana** y **agua saborizada**,
+en miles de botellas por día. La llenadora está disponible **12 h/día** y llena mil botellas de
+cualquiera de los dos en **1 h**. Hay **30 cientos de kg de concentrado de fruta por día**: mil
+botellas de jugo usan **3** cientos de kg y mil de agua saborizada, **1**. Hay **30 cientos de cajas
+de despacho por día**: mil botellas de jugo usan **1** ciento de cajas y mil de agua saborizada, que
+van en cajas más pequeñas, **3**. La utilidad es de **70 M\$** por mil botellas de jugo y **40 M\$**
+por mil botellas de agua saborizada.
+
+a) Plantee el modelo y obtenga su tabla óptima.
+b) Calcule el rango de las horas de llenadora en que su precio sombra sigue valiendo: escriba la
+   tabla óptima con $12 + \Delta$ horas, despeje $\Delta$ de cada condición e intersecte. Haga lo
+   mismo, en resumen, con el concentrado y las cajas.
+c) ¿Cuánto vale una hora más de llenadora? Con 13 h, ¿cuál es el plan y cuánto deja?
+d) Con 16 h, la base deja de ser factible. Reoptimice con el simplex dual e interprete.
+:::
+
+**Solución.** a) Con $x_1$: miles de botellas de jugo de manzana por día y $x_2$: miles de botellas
+de agua saborizada por día [miles de botellas/día]:
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 70\,x_1 & {}+{} & 40\,x_2 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & x_1 & {}+{} & x_2 & {}\le{} & 12 & \quad [\text{h de llenadora/día}]\\
+ &  & 3\,x_1 & {}+{} & x_2 & {}\le{} & 30 & \quad [\text{cientos de kg de concentrado/día}]\\
+ &  & x_1 & {}+{} & 3\,x_2 & {}\le{} & 30 & \quad [\text{cientos de cajas/día}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{miles de botellas/día}]
+\end{alignedat}
+$$ {#eq-b-07-01}
+
+El simplex primal (lado J) recorre $(0, 0) \to (10, 0) \to (9, 3)$. La tabla óptima, con las filas
+en el orden $x_1$, $x_2$, $h_3$, es:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $25$ | $15$ | $0$ | $750$ |
+| $x_1$ | $1$ | $0$ | $-\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $9$ |
+| $x_2$ | $0$ | $1$ | $\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $0$ | $3$ |
+| $h_3$ | $0$ | $0$ | $-4$ | $1$ | $1$ | $12$ |
+
+: La embotelladora: tabla óptima. {#tbl-b-07-01-opt .simplex}
+
+El plan óptimo es **9 mil botellas de jugo y 3 mil de agua saborizada por día**, con
+$z^* = 750$ M\$/día; la llenadora y el concentrado se agotan y sobran 12 cientos de cajas. Los
+precios sombra son $y = (25, 15, 0)$, y bajo las holguras está
+
+$$
+B^{-1} = \begin{bmatrix} -\tfrac12 & \tfrac12 & 0\\[2pt] \tfrac32 & -\tfrac12 & 0\\[2pt] -4 & 1 & 1 \end{bmatrix}.
+$$
+
+b) **1. La tabla con el cambio.** Con $12 + \Delta$ horas de llenadora, cada lado derecho suma
+$\Delta$ veces el número de su fila bajo $h_1$; el resto de la tabla no cambia:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $25$ | $15$ | $0$ | $750 + 25\Delta$ |
+| $x_1$ | $1$ | $0$ | $-\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $9 - \tfrac{1}{2}\Delta$ |
+| $x_2$ | $0$ | $1$ | $\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $0$ | $3 + \tfrac{3}{2}\Delta$ |
+| $h_3$ | $0$ | $0$ | $-4$ | $1$ | $1$ | $12 - 4\Delta$ |
+
+: La embotelladora con $12 + \Delta$ horas de llenadora. {#tbl-b-07-01-delta .simplex}
+
+**2. Las condiciones.** La fila $z$ no cambió; la base sigue siendo óptima mientras ninguna básica
+sea negativa:
+
+$$
+\begin{aligned}
+x_1 \ge 0:&\quad 9 - \tfrac12\Delta \ge 0 &&\Rightarrow\quad -\tfrac12\Delta \ge -9 &&\Rightarrow\quad \Delta \le 18,\\
+x_2 \ge 0:&\quad 3 + \tfrac32\Delta \ge 0 &&\Rightarrow\quad \tfrac32\Delta \ge -3 &&\Rightarrow\quad \Delta \ge -2,\\
+h_3 \ge 0:&\quad 12 - 4\Delta \ge 0 &&\Rightarrow\quad -4\Delta \ge -12 &&\Rightarrow\quad \Delta \le 3 .
+\end{aligned}
+$$
+
+En la primera y en la tercera se multiplica por un número negativo y la desigualdad se invierte.
+
+**3. La intersección.** El único límite inferior es $-2$; de los superiores, 18 y 3, manda el menor:
+$-2 \le \Delta \le 3$. El precio sombra de 25 M\$/h vale **entre 10 y 15 horas de llenadora**. En el
+límite inferior se deja de producir agua saborizada ($x_2 = 0$); en el superior se agotan las cajas
+($h_3 = 0$). La condición $\Delta \le 18$ no restringe nada.
+
+Con las columnas de $h_2$, $(\tfrac12, -\tfrac12, 1)$, y de $h_3$, $(0, 0, 1)$, se obtienen los
+otros dos rangos (@tbl-b-07-01-rangos):
+
+$$
+\begin{aligned}
+\text{concentrado:}&\quad 9 + \tfrac12\Delta \ge 0,\quad 3 - \tfrac12\Delta \ge 0,\quad 12 + \Delta \ge 0
+&&\Rightarrow\quad -12 \le \Delta \le 6,\\
+\text{cajas:}&\quad 12 + \Delta \ge 0 &&\Rightarrow\quad \Delta \ge -12 .
+\end{aligned}
+$$
+
+| Recurso | Disponible | Precio sombra [M\$ por unidad] | Rango de $\Delta$ | Rango en que vale |
+|:---:|:---:|:---:|:---:|:---:|
+| Llenadora | 12 h | 25 | $-2$ a $3$ | 10 a 15 h |
+| Concentrado | 30 cientos de kg | 15 | $-12$ a $6$ | 18 a 36 cientos de kg |
+| Cajas | 30 cientos | 0 | $-12$ o más | 18 cientos o más |
+
+: La embotelladora: precios sombra y rangos de los lados derechos. {#tbl-b-07-01-rangos}
+
+c) **Dentro del rango.** Una hora más de llenadora vale **25 M\$**: conviene arrendarla o pagar
+horas extra si cuestan menos. Con 13 h ($\Delta = 1$), la @tbl-b-07-01-delta da
+
+$$
+x_1 = 9 - \tfrac12 = 8{,}5, \qquad x_2 = 3 + \tfrac32 = 4{,}5, \qquad h_3 = 12 - 4 = 8,
+$$
+
+y $z = 750 + 25 = 775$ M\$/día.
+
+El plan se mueve por la recta del concentrado: medio millar de botellas de jugo menos y millar y
+medio de agua saborizada más (@fig-b-07-01).
+
+d) **Fuera del rango.** Con 16 h ($\Delta = 4 > 3$), la tabla da $x_1 = 7$, $x_2 = 9$ y
+$h_3 = 12 - 16 = -4$: el plan que dicta la base necesitaría 34 cientos de cajas. La fila $z$ no
+cambió, así que la tabla cumple el criterio de optimalidad pero no es factible: simplex dual.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $25$ | $15$ | $0$ | $850$ |
+| $x_1$ | $1$ | $0$ | $-\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $7$ |
+| $x_2$ | $0$ | $1$ | $\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $0$ | $9$ |
+| $h_3$ | $0$ | $0$ | $-4$ | $1$ | $1$ | $-4$ |
+
+: Con 16 horas de llenadora: la tabla no es factible. {#tbl-b-07-01-t0 .simplex entra="h_1" sale="h_3"}
+
+Sale $h_3$. En su fila, la única columna con coeficiente negativo es la de $h_1$ ($-4$), con
+cociente $\left|\tfrac{25}{-4}\right| = \tfrac{25}{4}$: entra $h_1$.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $0$ | $\tfrac{85}{4}$ | $\tfrac{25}{4}$ | $825$ |
+| $x_1$ | $1$ | $0$ | $0$ | $\tfrac{3}{8}$ | $-\tfrac{1}{8}$ | $\tfrac{15}{2}$ |
+| $x_2$ | $0$ | $1$ | $0$ | $-\tfrac{1}{8}$ | $\tfrac{3}{8}$ | $\tfrac{15}{2}$ |
+| $h_1$ | $0$ | $0$ | $1$ | $-\tfrac{1}{4}$ | $-\tfrac{1}{4}$ | $1$ |
+
+: Una iteración del simplex dual: sale $h_3$, entra $h_1$; factible y óptima. {#tbl-b-07-01-t1 .simplex}
+
+El nuevo óptimo es $(7{,}5;\ 7{,}5)$, con $z = 825$ M\$/día, y **sobra 1 h de llenadora**
+($h_1 = 1$). Las 4 horas agregadas no valen $4 \cdot 25 = 100$ M\$, sino 75: las 3 primeras valen
+25 M\$ cada una y la cuarta no vale nada, porque ahora las cajas son escasas. Los nuevos precios
+sombra son 0 para la llenadora, $\tfrac{85}{4} = 21{,}25$ M\$ por ciento de kg de concentrado y
+$\tfrac{25}{4} = 6{,}25$ M\$ por ciento de cajas.
+
+![La recta de la llenadora se desplaza: el óptimo recorre la recta del concentrado de $(9, 3)$ a $(7{,}5;\ 7{,}5)$, donde se agotan las cajas.](../figures-b/fig-b-07-01.svg){#fig-b-07-01 width=75%}
+
+*Código en el lado J: `eb-07-01` (JuMP, Pyomo).*
+
+::: {#exr-b-07-02}
+## La embotelladora: rangos de las utilidades y un producto nuevo
+
+Para la embotelladora del @exr-b-07-01:
+
+a) Calcule el rango de la utilidad del jugo de manzana en que el plan $(9, 3)$ sigue siendo óptimo:
+   escriba la fila $z$ con $70 + \Delta$, despeje e intersecte. Haga lo mismo con el agua
+   saborizada. Interprete los rangos en el gráfico.
+b) ¿Qué pasa si el jugo deja 130 M\$ por mil botellas?
+c) La empresa evalúa embotellar **té helado**: mil botellas usan 1 h de llenadora, 2 cientos de kg
+   de concentrado y 2 cientos de cajas, y dejarían **60 M\$**. ¿Conviene? Si conviene, ¿cuál es el
+   nuevo plan? ¿Desde qué utilidad conviene?
+:::
+
+**Solución.** a) **1. La tabla con el cambio.** $x_1$ es la básica de la primera fila. Con una
+utilidad de $70 + \Delta$, a la fila $z$ se le suma $\Delta$ veces la fila de $x_1$,
+$(1,\ 0,\ -\tfrac12,\ \tfrac12,\ 0 \mid 9)$:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $25 - \tfrac{1}{2}\Delta$ | $15 + \tfrac{1}{2}\Delta$ | $0$ | $750 + 9\Delta$ |
+| $x_1$ | $1$ | $0$ | $-\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $9$ |
+| $x_2$ | $0$ | $1$ | $\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $0$ | $3$ |
+| $h_3$ | $0$ | $0$ | $-4$ | $1$ | $1$ | $12$ |
+
+: La embotelladora con un jugo de $70 + \Delta$ M\$: la fila $z$ suma $\Delta$ veces la fila de $x_1$. {#tbl-b-07-02-c1 .simplex}
+
+**2. Las condiciones.** Los costos reducidos de las no básicas no deben ser negativos:
+
+$$
+\begin{aligned}
+h_1:&\quad 25 - \tfrac12\Delta \ge 0 &&\Rightarrow\quad -\tfrac12\Delta \ge -25 &&\Rightarrow\quad \Delta \le 50,\\
+h_2:&\quad 15 + \tfrac12\Delta \ge 0 &&\Rightarrow\quad \tfrac12\Delta \ge -15 &&\Rightarrow\quad \Delta \ge -30 .
+\end{aligned}
+$$
+
+**3. La intersección:** $-30 \le \Delta \le 50$. Mientras el jugo deje **entre 40 y 120 M\$** por mil
+botellas, el plan sigue siendo $(9, 3)$, con $z = 750 + 9\Delta$.
+
+Para el agua saborizada, $40 + \Delta$, se suma $\Delta$ veces la fila de $x_2$,
+$(0,\ 1,\ \tfrac32,\ -\tfrac12,\ 0 \mid 3)$:
+
+$$
+\begin{aligned}
+h_1:&\quad 25 + \tfrac32\Delta \ge 0 &&\Rightarrow\quad \Delta \ge -\tfrac{50}{3},\\
+h_2:&\quad 15 - \tfrac12\Delta \ge 0 &&\Rightarrow\quad \Delta \le 30,
+\end{aligned}
+$$
+
+con $z = 750 + 3\Delta$: el plan no cambia mientras el agua saborizada deje **entre
+$\tfrac{70}{3} \approx 23{,}3$ y 70 M\$**.
+
+| Producto | Utilidad [M\$ por mil botellas] | Condición de $h_1$ | Condición de $h_2$ | Rango de $\Delta$ | Rango de la utilidad |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| Jugo | 70 | $\Delta \le 50$ | $\Delta \ge -30$ | $-30$ a $50$ | 40 a 120 |
+| Agua saborizada | 40 | $\Delta \ge -\tfrac{50}{3}$ | $\Delta \le 30$ | $-\tfrac{50}{3}$ a $30$ | 23,3 a 70 |
+
+: La embotelladora: rangos de las utilidades. {#tbl-b-07-02-rangos}
+
+En el gráfico (@fig-b-07-02), el rango es el giro de la recta de isoutilidad alrededor de $(9, 3)$
+entre la recta de la llenadora (pendiente $-1$) y la del concentrado (pendiente $-3$). La pendiente
+de la isoutilidad es $-\tfrac{c_1}{c_2}$: con $c_2 = 40$, $c_1 = 40$ la hace paralela a la
+llenadora y $c_1 = 120$, paralela al concentrado. En los extremos aparecen óptimos múltiples.
+
+![Rango de la utilidad del jugo: la isoutilidad puede girar alrededor de $(9, 3)$ entre la recta de la llenadora ($c_1 = 40$) y la del concentrado ($c_1 = 120$).](../figures-b/fig-b-07-02.svg){#fig-b-07-02 width=75%}
+
+b) Con 130 M\$ ($\Delta = 60 > 50$), el costo reducido de $h_1$ es $25 - 30 = -5$: la base deja de
+ser óptima y sigue el simplex primal. Entra $h_1$; en su columna, $(-\tfrac12, \tfrac32, -4)$, solo
+la fila de $x_2$ es positiva, con razón $\tfrac{3}{3/2} = 2$: sale $x_2$. El nuevo óptimo es
+**solo jugo, $(10, 0)$**, con $z = 1.300$ M\$/día; sobran 2 h de llenadora.
+
+c) **Una actividad nueva.** La columna del té helado es $a_3 = (1, 2, 2)$, con $c_3 = 60$. A los
+precios sombra, sus recursos valen
+
+$$
+y^{\mathsf T} a_3 = 25 \cdot 1 + 15 \cdot 2 + 0 \cdot 2 = 55 \text{ M\$},
+\qquad
+y^{\mathsf T} a_3 - c_3 = 55 - 60 = -5 .
+$$
+
+El té deja 5 M\$ más de lo que valen sus recursos: **conviene**. Su columna en la tabla óptima es
+$B^{-1} a_3$, con la $B^{-1}$ de la tabla óptima:
+
+$$
+B^{-1} a_3 = \begin{bmatrix} -\tfrac12 + 1 + 0\\[2pt] \tfrac32 - 1 + 0\\[2pt] -4 + 2 + 2 \end{bmatrix}
+= \begin{bmatrix} \tfrac12\\[2pt] \tfrac12\\[2pt] 0 \end{bmatrix}.
+$$
+
+| Base | $x_1$ | $x_2$ | $x_3$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $-5$ | $25$ | $15$ | $0$ | $750$ |
+| $x_1$ | $1$ | $0$ | $\tfrac{1}{2}$ | $-\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $9$ |
+| $x_2$ | $0$ | $1$ | $\tfrac{1}{2}$ | $\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $0$ | $3$ |
+| $h_3$ | $0$ | $0$ | $0$ | $-4$ | $1$ | $1$ | $12$ |
+
+: La tabla óptima con la columna del té helado: el costo reducido $-5$ dice que conviene. {#tbl-b-07-02-te0 .simplex entra="x_3" sale="x_2"}
+
+Entra $x_3$; las razones son $\tfrac{9}{1/2} = 18$ y $\tfrac{3}{1/2} = 6$ (la fila de $h_3$, con 0,
+no limita): sale $x_2$.
+
+| Base | $x_1$ | $x_2$ | $x_3$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $10$ | $0$ | $40$ | $10$ | $0$ | $780$ |
+| $x_1$ | $1$ | $-1$ | $0$ | $-2$ | $1$ | $0$ | $6$ |
+| $x_3$ | $0$ | $2$ | $1$ | $3$ | $-1$ | $0$ | $6$ |
+| $h_3$ | $0$ | $0$ | $0$ | $-4$ | $1$ | $1$ | $12$ |
+
+: Con el té helado: entra $x_3$, sale $x_2$; la tabla es óptima. {#tbl-b-07-02-te1 .simplex}
+
+El nuevo plan es **6 mil botellas de jugo y 6 mil de té helado por día, sin agua saborizada**, con
+$z = 780$ M\$/día, 30 M\$ más que antes. El té conviene desde que deja **más de 55 M\$** por mil
+botellas; con 55 M\$ exactos hay óptimos múltiples.
+
+*Código en el lado J: `eb-07-02` (JuMP, Pyomo).*
+
+## Ejercicios resueltos {#sec-b-sensibilidad-resueltos}
+
+::: {#exr-b-07-03}
+## La regla del 100 % en la embotelladora
+
+Para la embotelladora del @exr-b-07-01, use la regla del 100 % y diga si los precios sombra siguen
+valiendo; si valen, dé el plan y $z$; si no, reoptimice:
+
+a) 1 h más de llenadora y 3 cientos de kg más de concentrado;
+b) 2 h más de llenadora y 6 cientos de kg menos de concentrado.
+:::
+
+**Respuesta.** a) $\tfrac13 + \tfrac36 \approx 33{,}3\,\% + 50\,\% = 83{,}3\,\% \le 100\,\%$: los
+precios valen. $z = 750 + 25 + 3 \cdot 15 = 820$ M\$/día, con el plan $(10, 3)$ y $h_3 = 11$.
+b) $\tfrac23 + \tfrac{6}{12} \approx 66{,}7\,\% + 50\,\% = 116{,}7\,\%$: la regla no garantiza nada.
+Con la base actual, $x_B = (5, 9, -2)$: las cajas no alcanzan. Reoptimizando, el plan es
+$(5{,}25;\ 8{,}25)$ con $z = 697{,}5$ M\$/día, no los $750 + 50 - 90 = 710$ que darían los precios
+sombra.
+
+*Código en el lado J: `eb-07-03` (JuMP, Pyomo).*
+
+::: {#exr-b-07-04}
+## Un contrato de agua saborizada
+
+Un supermercado ofrece a la embotelladora del @exr-b-07-01 un contrato que exige **al menos 4 mil
+botellas de agua saborizada por día**. Agregue la restricción a la tabla óptima, reoptimice con el
+simplex dual y diga cuánto cuesta cada mil botellas exigidas y para qué tamaños del contrato vale
+ese costo.
+:::
+
+**Respuesta.** Con $-x_2 + h_4 = -4$ y $x_2 = 3 - \tfrac32 h_1 + \tfrac12 h_2$, la fila nueva es
+$h_4 + \tfrac32 h_1 - \tfrac12 h_2 = -1$. Sale $h_4$; solo $h_2$ tiene coeficiente negativo, con
+cociente $\left|\tfrac{15}{-1/2}\right| = 30$: entra $h_2$. El nuevo plan es $(8, 4)$, con
+$z = 720$ M\$/día y 2 cientos de kg de concentrado sin usar. Cada mil botellas exigidas cuestan
+**30 M\$/día** (el precio del contrato en la fila $z$, bajo $h_4$), mientras el contrato pida **entre
+3 y 9 mil botellas**: con menos de 3 mil no cuesta nada y con más de 9 mil se agotan las cajas y el
+costo sube.
+
+*Código en el lado J: `eb-07-04` (JuMP, Pyomo).*
+
+::: {#exr-b-07-05}
+## Leer el informe de un solver
+
+Collao Maderas fabrica **sillas** ($x_1$), **mesas** ($x_2$) y **bancas** ($x_3$) por semana:
+
+$$
+\begin{alignedat}{6}
+\max \quad & z ={} & 30\,x_1 & {}+{} & 25\,x_2 & {}+{} & 35\,x_3 &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.} \quad &  & x_1 & {}+{} & 4\,x_2 & {}+{} & 2\,x_3 & {}\le{} & 70 & \quad [\text{h de corte/semana}]\\
+ &  & 3\,x_1 & {}+{} & 2\,x_2 & {}+{} & x_3 & {}\le{} & 80 & \quad [\text{h de armado/semana}]\\
+ &  & 3\,x_1 & {}+{} & x_2 & {}+{} & x_3 & {}\le{} & 60 & \quad [\text{h de barnizado/semana}]\\
+ &  & x_1 & ,\  & x_2 & ,\  & x_3 & {}\ge{} & 0 & \quad [\text{muebles/semana}]
+\end{alignedat}
+$$
+
+JuMP entrega $x^* = (10, 0, 30)$, $z^* = 1.350$ y este informe (`reduced_cost`, `shadow_price` y
+`lp_sensitivity_report`, que da los rangos como cuánto puede bajar y subir cada dato):
+
+| Variable | Valor | Costo reducido | Coeficiente | Puede bajar | Puede subir |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| $x_1$ | 10 | 0 | 30 | 12,5 | 75 |
+| $x_2$ | 0 | $-40$ | 25 | $\infty$ | 40 |
+| $x_3$ | 30 | 0 | 35 | $200/11 \approx 18{,}18$ | 25 |
+
+: Informe de JuMP para las variables. {#tbl-b-07-05-var}
+
+| Restricción | Holgura | Precio sombra | Puede bajar | Puede subir |
+|:---:|:---:|:---:|:---:|:---:|
+| Corte | 0 | 15 | 50 | 50 |
+| Armado | 20 | 0 | 20 | $\infty$ |
+| Barnizado | 0 | 5 | 25 | 20 |
+
+: Informe de JuMP para las restricciones. {#tbl-b-07-05-res}
+
+a) ¿Qué recursos se agotan? ¿Cuánto conviene pagar, como máximo, por 10 h más de corte?
+b) ¿Cuántas horas de armado se pueden prestar a otra planta sin perder utilidad?
+c) ¿Desde qué utilidad conviene fabricar mesas? ¿Por qué JuMP informa $-40$?
+d) Si la utilidad de la silla baja a 20 M\$, ¿cambia el plan? ¿Cuánto deja?
+e) Si se consiguen 30 h más de barnizado, ¿cuánto sube la utilidad?
+:::
+
+**Respuesta.** a) El corte y el barnizado (holgura 0). Hasta $10 \cdot 15 = 150$ M\$: el corte
+puede subir hasta 120 h sin que cambie su precio, y $z$ pasa a 1.500 M\$/semana. b) 20 h: el armado
+puede bajar hasta 60 h con precio 0. c) Desde **65 M\$** ($25 + 40$): a los precios sombra, los
+recursos de una mesa valen $15 \cdot 4 + 0 \cdot 2 + 5 \cdot 1 = 65$ M\$. JuMP informa el costo
+reducido con el signo contrario al de la fila $z$ del libro: $c_2 - y^{\mathsf T} a_2 = 25 - 65$.
+d) No: la utilidad de la silla puede bajar hasta $30 - 12{,}5 = 17{,}5$ M\$; el plan sigue siendo
+$(10, 0, 30)$ y deja $1.350 - 10 \cdot 10 = 1.250$ M\$/semana. e) Solo 100 M\$: el precio de 5 M\$/h
+vale hasta 20 h más (80 h); con 90 h el óptimo es $(18, 0, 26)$, con $z = 1.450$ M\$/semana, igual
+que con 80 h.
+
+*Código en el lado J: `eb-07-05` (JuMP, Pyomo).*
+
+## Ejercicios propuestos {#sec-b-sensibilidad-propuestos}
+
+::: {#exr-b-07-06}
+## La utilidad según las horas de llenadora
+
+Para la embotelladora del @exr-b-07-01, haga el análisis paramétrico de las horas de llenadora
+$b_1$, de 0 a 20 h: para cada tramo, la base óptima, el plan, $z$ y el precio sombra. Dibuje $z$
+como función de $b_1$ y verifique que es lineal por tramos y cóncava. ¿En qué tramo una hora extra
+vale más?
+:::
+
+::: {#exr-b-07-07}
+## Más concentrado del que el rango permite
+
+En la embotelladora del @exr-b-07-01, el proveedor ofrece 12 cientos de kg más de concentrado por
+día (42 en total).
+
+a) ¿Está el cambio dentro del rango? Escriba la tabla con $\Delta = 12$.
+b) Reoptimice con el simplex dual y compare la utilidad con la que darían los precios sombra.
+c) ¿Cuánto debería pagar la empresa, como máximo, por esos 12 cientos de kg?
+:::
+
+::: {#exr-b-07-08}
+## ¿Néctar de durazno?
+
+En la embotelladora del @exr-b-07-01 (sin el té helado), el área comercial propone un **néctar de
+durazno**: mil botellas usan 1 h de llenadora, 2 cientos de kg de concentrado y 1 ciento de cajas.
+
+a) ¿Desde qué utilidad por mil botellas conviene producirlo?
+b) Con una utilidad de 65 M\$, escriba su columna en la tabla óptima y reoptimice.
+c) ¿Qué restricción falta en el modelo antes de recomendarlo?
+:::
+
+::: {#exr-b-07-09}
+## El informe del taller de buses
+
+Para el taller de Collao Buses (@exr-b-06-06), calcule a mano los rangos de los tres lados derechos
+y de las dos tarifas, y compárelos con `lp_sensitivity_report` de JuMP. Explique las diferencias de
+forma (rango como valores o como cuánto puede bajar y subir) y de signo.
+:::
+
+::: {#exr-b-07-10}
+## Una restricción que no molesta
+
+En la embotelladora del @exr-b-07-01, la llenadora no puede producir más de 10 mil botellas de jugo
+por día. Agregue la restricción a la tabla óptima: ¿qué valor tiene su holgura? ¿Hace falta
+reoptimizar? ¿Desde qué límite de botellas de jugo empieza a costar, y cuánto?
+:::
+
+<!--
+Lado J, notebooks de este capítulo (lado B). Resolver con HiGHS, revisar el estado de término y
+mostrar precios sombra, costos reducidos y rangos: JuMP.shadow_price, JuMP.reduced_cost y
+JuMP.lp_sensitivity_report; en Pyomo, sufijos dual y rc (los rangos, calculados con B^-1 o
+re-resolviendo, como en ej-07-01).
+
+Modelo base de eb-07-01 a eb-07-04 (embotelladora, Collao Alimentos):
+  max 70 x1 + 40 x2 ; [1 1; 3 1; 1 3] x <= [12; 30; 30] ; x >= 0
+  Óptimo (9, 3), z = 750; duales (25, 15, 0); h3 = 12.
+  Tabla óptima (filas x1, x2, h3): z: 0 0 25 15 0 | 750 ; x1: 1 0 -1/2 1/2 0 | 9 ;
+  x2: 0 1 3/2 -1/2 0 | 3 ; h3: 0 0 -4 1 1 | 12.
+
+eb-07-01 · exr-b-07-01 (rangos de los lados derechos)
+  Mostrar: solver y sensibilidad; rangos b1 en [10, 15], b2 en [18, 36], b3 >= 18; con b1 = 13:
+  (8.5, 4.5), z = 775; con b1 = 16: tabla con h3 = -4 y un pivote del simplex dual (sale h3,
+  entra h1) -> (7.5, 7.5), z = 825, duales (0, 85/4, 25/4), h1 = 1. Comprobar re-resolviendo.
+
+eb-07-02 · exr-b-07-02 (rangos de las utilidades y un producto nuevo)
+  Rangos: c1 en [40, 120], c2 en [70/3, 70]. Con c1 = 130: óptimo (10, 0),
+  z = 1300 (un pivote primal: entra h1, sale x2).
+  Producto nuevo (té helado): max 70 x1 + 40 x2 + 60 x3 ; [1 1 1; 3 1 2; 1 3 2] x <= [12; 30; 30] ;
+  x >= 0. Óptimo (6, 0, 6), z = 780; duales (40, 10, 0). Costo reducido inicial de x3 = -5
+  (y'a3 = 55). Tablas: la óptima con la columna de x3 y un pivote primal (entra x3, sale x2).
+
+eb-07-03 · exr-b-07-03 (regla del 100 %)
+  a) b = [13; 33; 30] -> (10, 3), z = 820 (misma base).
+  b) b = [14; 24; 30] -> (5.25, 8.25), z = 697.5 (cambia la base; los precios darían 710).
+
+eb-07-04 · exr-b-07-04 (restricción nueva x2 >= 4)
+  max 70 x1 + 40 x2 ; [1 1; 3 1; 1 3] x <= [12; 30; 30] ; x2 >= 4 ; x >= 0
+  Óptimo (8, 4), z = 720; precio del contrato 30 (con el signo de cada herramienta; como
+  -x2 <= -4 la holgura h4 tiene precio 30 en la fila z). Un pivote del simplex dual: sale h4,
+  entra h2. Rango del contrato: de 3 a 9 mil botellas (z = 720 - 30 (r - 4)); con 9: z = 570.
+
+eb-07-05 · exr-b-07-05 (sillas, mesas y bancas, Collao Maderas)
+  max 30 x1 + 25 x2 + 35 x3 ; [1 4 2; 3 2 1; 3 1 1] x <= [70; 80; 60] ; x >= 0
+  Óptimo (10, 0, 30), z = 1350; duales (15, 0, 5); reduced_cost(x2) = -40 (JuMP).
+  lp_sensitivity_report (Δ): x1 (-12.5, 75); x2 (-Inf, 40); x3 (-18.18, 25); corte (-50, 50);
+  armado (-20, Inf); barnizado (-25, 20). Comprobar: b1 = 80 -> z = 1500; c1 = 20 -> z = 1250;
+  b3 = 90 -> (18, 0, 26), z = 1450.
+-->

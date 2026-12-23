@@ -1,0 +1,1950 @@
+# Las restricciones más frecuentes {#sec-b-capacidad}
+
+Ejercicios del capítulo 5 del lado A. Dentro de cada tipo de ejercicio se agrupan por tema:
+capacidad; demanda, relaciones entre variables, comprar y vender; procesos; proporciones y
+mezclas; y linealizaciones.
+
+## Ejercicios desarrollados {#sec-b-capacidad-desarrollados}
+
+### Capacidad y recursos {#sec-b-cap-desarrollados}
+
+::: {#exr-b-cap-dormitorio}
+## Veladores, cómodas y camarotes
+
+Collao Maderas evalúa sumar **cómodas** a la línea de dormitorio de su planta de Concepción, que
+hoy fabrica veladores y camarotes (el ejemplo del capítulo 5 del lado A). Cada mueble pasa por el **router
+CNC**, que corta las piezas, y por la **terminación** (lijado, armado y barniz), y usa tableros
+de pino. Con una nueva planificación de turnos y un nuevo pedido de tableros, los datos para la
+próxima semana son los de la @tbl-b-cap-dormitorio. Las utilidades son 25 M\$ por velador,
+60 M\$ por cómoda y 80 M\$ por camarote, y todo lo que se fabrique se vende.
+
+| Recurso | Velador | Cómoda | Camarote | Disponible |
+|:---:|---:|---:|---:|:---:|
+| Router CNC [h/mueble] | 1 | 3 | 5 | 90 h/semana |
+| Terminación [h/mueble] | 1 | 2 | 3 | 110 h/semana |
+| Tableros [tableros/mueble] | 2 | 3 | 7 | 120 tableros/semana |
+| **Utilidad [M\$/mueble]** | **25** | **60** | **80** | |
+
+: Datos del juego de dormitorio. {#tbl-b-cap-dormitorio}
+
+a) Plantee un modelo lineal para decidir qué mezcla de los tres muebles conviene fabricar.
+b) Resuélvalo, calcule las holguras e identifique los cuellos de botella.
+c) Explique por qué el mueble con mayor utilidad unitaria no se fabrica.
+:::
+
+**Solución.**
+
+Con tres productos la región factible está en el espacio de tres dimensiones. Todavía se puede
+dibujar (como en el capítulo 4 del lado A), pero ya no es práctico resolver a mano: el solver se
+vuelve la herramienta natural. El modelo, en cambio, se escribe igual que con dos: una columna
+por producto, una fila por recurso.
+
+Cuando todas las celdas de una fila de la tabla tienen la misma unidad, como en la
+@tbl-b-cap-dormitorio, se acostumbra escribirla una sola vez junto al nombre del recurso. Es una
+abreviatura, no una excusa para olvidarla.
+
+**Variables de decisión.**
+
+- $x_1$: veladores fabricados en la semana [veladores/semana];
+- $x_2$: cómodas fabricadas en la semana [cómodas/semana];
+- $x_3$: camarotes fabricados en la semana [camarotes/semana].
+
+**a) Modelo.**
+
+$$
+\begin{alignedat}{6}
+\max \quad & z ={} & 25\,x_1 & {}+{} & 60\,x_2 & {}+{} & 80\,x_3 &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.} \quad &  & 1\,x_1 & {}+{} & 3\,x_2 & {}+{} & 5\,x_3 & {}\le{} & 90 & \quad [\text{h de router/semana}]\\
+ &  & 1\,x_1 & {}+{} & 2\,x_2 & {}+{} & 3\,x_3 & {}\le{} & 110 & \quad [\text{h de terminación/semana}]\\
+ &  & 2\,x_1 & {}+{} & 3\,x_2 & {}+{} & 7\,x_3 & {}\le{} & 120 & \quad [\text{tableros/semana}]\\
+ &  & x_1 & ,\  & x_2 & ,\  & x_3 & {}\ge{} & 0 & \quad [\text{muebles/semana}]
+\end{alignedat}
+$$ {#eq-b-cap-dormitorio}
+
+Verificación dimensional de la fila del router: (h/mueble)·(muebles/semana) = h/semana en cada
+término, igual que el lado derecho.
+
+*Código en el lado J: `eb-05-01` (JuMP, Pyomo).*
+
+**b) Solución y holguras.** El solver entrega **30 veladores, 20 cómodas y ningún camarote**,
+con una utilidad de **1.950 M\$ por semana**.
+
+| Restricción | Usado | Disponible | Holgura | ¿Activa? |
+|:---:|:---:|:---:|:---:|:---:|
+| Router CNC | 90 h/semana | 90 h/semana | 0 h/semana | sí |
+| Terminación | 70 h/semana | 110 h/semana | 40 h/semana | no |
+| Tableros | 120 tableros/semana | 120 tableros/semana | 0 tableros/semana | sí |
+
+: Holguras del juego de dormitorio. {#tbl-b-cap-dormitorio-holguras}
+
+El router y los tableros son los cuellos de botella; la terminación tiene 40 horas ociosas, que
+se pierden porque es un recurso renovable.
+
+**c) ¿Por qué no se fabrican camarotes?** El camarote, el mueble con mayor utilidad unitaria, es
+el que más consume de los dos recursos escasos. Compare la utilidad por hora de router:
+
+| Mueble | Utilidad [M\$/mueble] | Router [h/mueble] | Utilidad por hora de router [M\$/h] |
+|:---:|---:|---:|---:|
+| Velador | 25 | 1 | 25 |
+| Cómoda | 60 | 3 | 20 |
+| Camarote | 80 | 5 | 16 |
+
+: Utilidad por hora del recurso escaso. {#tbl-b-cap-dormitorio-ratio}
+
+Por cada hora de router, el camarote rinde menos que los otros dos muebles, y además consume
+7 tableros. Fabricar un camarote obliga a dejar de fabricar veladores o cómodas que, en conjunto,
+dejan más utilidad con esos mismos recursos.
+
+Esta tabla ayuda a intuir el resultado, pero **no reemplaza al modelo**: con dos recursos
+escasos, el mejor producto según uno puede ser el peor según el otro (el velador rinde más por
+hora de router, pero la cómoda rinde más por tablero: 20 M\$ contra 12,5 M\$). Ordenar los
+productos por un solo cociente solo funciona cuando hay un único recurso escaso. Con varios, la
+mezcla óptima la encuentra el solver.
+
+::: {.callout-important}
+## No olvide
+
+Un producto con utilidad positiva puede valer cero en el plan óptimo. Que el solver entregue
+$x_j = 0$ no es un error: indica que ese producto usa los recursos escasos de forma menos
+rentable que los demás.
+:::
+
+::: {#exr-b-cap-pellets}
+## Alimento para salmones en Collao Acuícola
+
+La planta de Collao Acuícola en Puerto Montt fabrica alimento para salmones en tres formatos de
+pellet, según la etapa del pez: **inicial** (pellet pequeño, para alevines), **crecimiento** y
+**engorda** (pellet grande). El proceso tiene tres etapas y cada una está disponible un número
+fijo de horas por semana:
+
+- la **extrusora** da forma al pellet; procesa 3 t/h de pellet inicial, 8 t/h de crecimiento y
+  8 t/h de engorda; está disponible **120 h/semana**;
+- la **secadora** procesa 3 t/h de pellet inicial, 6 t/h de crecimiento y 12 t/h de engorda;
+  está disponible **120 h/semana**;
+- la **recubridora** agrega aceite de pescado solo a los pellets de crecimiento y engorda, a
+  8 t/h en ambos casos; está disponible **60 h/semana** (comparte personal con otra línea).
+
+La utilidad es de 360 M\$/t de pellet inicial, 260 M\$/t de crecimiento y 180 M\$/t de
+engorda, y todo lo que se fabrica se vende. ¿Cuántas toneladas de cada formato conviene fabricar
+por semana?
+:::
+
+**Solución.**
+
+Este ejercicio junta las dos ideas del capítulo 5 del lado A: varios productos que compiten por
+recursos y capacidades expresadas como tasa, ahora en unidades por hora.
+
+**Variables de decisión.**
+
+- $x_1$: pellet inicial fabricado en la semana [t/semana];
+- $x_2$: pellet de crecimiento fabricado en la semana [t/semana];
+- $x_3$: pellet de engorda fabricado en la semana [t/semana].
+
+**De tasas a coeficientes.** Si la extrusora procesa 3 toneladas por hora de pellet inicial,
+cada tonelada ocupa $\tfrac{1}{3}$ de hora. El coeficiente de cada variable en una restricción
+de tiempo es el **inverso de la tasa**:
+
+| Etapa | Inicial | Crecimiento | Engorda | Disponible |
+|:---:|:---:|:---:|:---:|:---:|
+| Extrusora [h/t] | $1/3$ | $1/8$ | $1/8$ | 120 h/semana |
+| Secadora [h/t] | $1/3$ | $1/6$ | $1/12$ | 120 h/semana |
+| Recubridora [h/t] | 0 | $1/8$ | $1/8$ | 60 h/semana |
+| **Utilidad [M\$/t]** | **360** | **260** | **180** | |
+
+: Datos de los pellets [h/t]. {#tbl-b-cap-pellets}
+
+El cero en la recubridora es un dato tan importante como los demás: el pellet inicial no pasa
+por esa etapa.
+
+**Modelo.**
+
+$$
+\begin{alignedat}{6}
+\max \quad & z ={} & 360\,x_1 & {}+{} & 260\,x_2 & {}+{} & 180\,x_3 &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.} \quad &  & \tfrac{1}{3}\,x_1 & {}+{} & \tfrac{1}{8}\,x_2 & {}+{} & \tfrac{1}{8}\,x_3 & {}\le{} & 120 & \quad [\text{h de extrusora/semana}]\\
+ &  & \tfrac{1}{3}\,x_1 & {}+{} & \tfrac{1}{6}\,x_2 & {}+{} & \tfrac{1}{12}\,x_3 & {}\le{} & 120 & \quad [\text{h de secadora/semana}]\\
+ &  &  &  & \tfrac{1}{8}\,x_2 & {}+{} & \tfrac{1}{8}\,x_3 & {}\le{} & 60 & \quad [\text{h de recubridora/semana}]\\
+ &  & x_1 & ,\  & x_2 & ,\  & x_3 & {}\ge{} & 0 & \quad [\text{t/semana}]
+\end{alignedat}
+$$ {#eq-b-cap-pellets}
+
+Verificación dimensional de la primera fila: (h/t)·(t/semana) = h/semana en cada término, igual
+que el lado derecho.
+
+::: {.callout-tip}
+## Fracciones o enteros
+
+Las fracciones son exactas y el solver las acepta sin problema. Si prefiere coeficientes enteros
+(por ejemplo, para el Solver de Excel), multiplique cada fila por el mínimo común múltiplo de sus
+denominadores: la extrusora, multiplicada por 24, queda $8x_1 + 3x_2 + 3x_3 \le 2.880$. Lo que
+**no** debe hacer es redondear $\tfrac{1}{3}$ a 0,33: ese pequeño error, multiplicado por cientos
+de toneladas, puede cambiar la solución.
+:::
+
+*Código en el lado J: `eb-05-02` (JuMP, Pyomo).*
+
+**Resultado.** La planta debe fabricar **180 t de pellet inicial, 240 t de crecimiento y 240 t
+de engorda por semana**, con una utilidad de **170.400 M\$**, es decir, unos **170,4 MM\$ por
+semana**. Las tres etapas quedan ocupadas por completo:
+
+| Etapa | Horas usadas [h/semana] | Disponible [h/semana] | Holgura [h/semana] |
+|:---:|:---:|---:|---:|
+| Extrusora | $\tfrac{180}{3} + \tfrac{240}{8} + \tfrac{240}{8} = 60 + 30 + 30 = 120$ | 120 | 0 |
+| Secadora | $\tfrac{180}{3} + \tfrac{240}{6} + \tfrac{240}{12} = 60 + 40 + 20 = 120$ | 120 | 0 |
+| Recubridora | $\tfrac{240}{8} + \tfrac{240}{8} = 30 + 30 = 60$ | 60 | 0 |
+
+: Horas usadas en los pellets. {#tbl-b-cap-pellets-holguras}
+
+**Discusión.** Tres productos y tres restricciones activas: el óptimo es el vértice donde se
+cruzan los tres planos. Fíjese en que el pellet inicial, el más rentable por tonelada, es el que
+menos se fabrica: es lento en la extrusora y en la secadora (3 t/h). El pellet de engorda, el
+menos rentable, se fabrica en cantidad porque pasa rápido por la secadora. Otra vez, la
+utilidad por unidad no basta para decidir. Y, como en todo el capítulo, supusimos que todo se
+vende: ¿habrá compradores para 240 t de pellet de engorda por semana? Si no, falta una
+restricción de demanda (vea las cotas de demanda en este mismo capítulo del lado A).
+
+### Demanda, relaciones entre variables, comprar y vender {#sec-b-dem-desarrollados}
+
+::: {#exr-b-dem-empanadas}
+## Empanadas de pino y de queso
+
+Collao Alimentos abastece de empanadas de horno a las cafeterías de Collao Servicios. Produce
+**empanadas de pino** y **empanadas de queso**, y las despacha por docena. Los datos diarios son:
+
+- el **horno** tiene capacidad para 300 docenas al día (ambos tipos ocupan el mismo espacio y
+  tiempo);
+- la cocina prepara **relleno de pino** para a lo más 200 docenas al día;
+- según los registros de venta de las cafeterías, la demanda de empanadas de queso **no supera a
+  la de pino en más de 60 docenas** diarias: si se despacha mucho más queso que pino, el queso
+  sobra;
+- además, las cafeterías no venden más de 200 docenas de queso al día.
+
+La utilidad es de **10 M\$ por docena de pino** y **12 M\$ por docena de queso**.
+
+a) Plantee un modelo lineal para decidir cuántas docenas de cada tipo hornear al día.
+b) Resuélvalo con el método gráfico e indique las holguras.
+c) ¿Cuánto "cuesta" la relación entre queso y pino?
+:::
+
+**Solución.**
+
+**Variables de decisión.**
+
+- $x_1$: docenas de empanadas de pino horneadas por día [docenas de pino/día];
+- $x_2$: docenas de empanadas de queso horneadas por día [docenas de queso/día].
+
+**La relación.** "Las de queso no superan a las de pino en más de 60" se lee: la diferencia
+$x_2 - x_1$ es a lo más 60.
+
+$$
+x_2 \le x_1 + 60 \quad\Longleftrightarrow\quad -x_1 + x_2 \le 60 \qquad [\text{docenas/día}]
+$$
+
+Verifiquemos con valores: si se hornean 100 docenas de pino, se permiten hasta 160 de queso
+($160 - 100 = 60$). Si no se hornea pino, se permiten hasta 60 de queso. Y la restricción **no**
+impide hornear más pino que queso: con $x_1 = 200$ y $x_2 = 50$, la diferencia es negativa y se
+cumple. La frase habla de cuánto puede superar el queso al pino, no al revés.
+
+Fíjese en que esta restricción **pasa por el lado derecho 60**, no por el origen: es una recta
+paralela a la diagonal $x_2 = x_1$, desplazada 60 docenas hacia arriba.
+
+**a) Modelo.**
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 10\,x_1 & {}+{} & 12\,x_2 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & 1\,x_1 & {}+{} & 1\,x_2 & {}\le{} & 300 & \quad [\text{docenas de horno/día}]\\
+ &  & 1\,x_1 &  &  & {}\le{} & 200 & \quad [\text{docenas de relleno de pino/día}]\\
+ &  & -1\,x_1 & {}+{} & 1\,x_2 & {}\le{} & 60 & \quad [\text{docenas/día}]\\
+ &  &  &  & 1\,x_2 & {}\le{} & 200 & \quad [\text{docenas de queso/día}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{docenas/día}]
+\end{alignedat}
+$$ {#eq-b-dem-empanadas}
+
+En la restricción de relación, ambos términos están en docenas por día, igual que el 60: es
+consistente. Esto exige que las dos variables estén en la misma unidad; si una estuviera en
+docenas y la otra en unidades, habría que convertir antes de restar.
+
+![Región factible de las empanadas.](../figures-b/fig-b-05-01.svg){#fig-b-05-01 width=75%}
+
+**b) Solución gráfica.** Los vértices de la región factible y su utilidad son:
+
+| Vértice $(x_1, x_2)$ | Restricciones que se cruzan | $z$ [M\$/día] |
+|:---:|:---:|---:|
+| $(0, 0)$ | no negatividad | 0 |
+| $(200, 0)$ | relleno y $x_2 = 0$ | 2.000 |
+| $(200, 100)$ | relleno y horno | 3.200 |
+| $(120, 180)$ | horno y relación | **3.360** |
+| $(0, 60)$ | $x_1 = 0$ y relación | 720 |
+
+: Vértices de las empanadas. {#tbl-b-dem-empanadas-vertices}
+
+El vértice $(120, 180)$ sale de $x_1 + x_2 = 300$ y $-x_1 + x_2 = 60$: sumando, $2x_2 = 360$,
+es decir, $x_2 = 180$ y $x_1 = 120$.
+
+*Código en el lado J: `eb-05-03` (JuMP, Pyomo).*
+
+Conviene hornear **120 docenas de pino y 180 docenas de queso por día**, con una utilidad de
+**3.360 M\$ diarios**.
+
+| Restricción | Lado izquierdo | Lado derecho | Holgura | ¿Activa? |
+|:---:|:---:|:---:|:---:|:---:|
+| Horno ($\le$) | 300 docenas/día | 300 docenas/día | 0 docenas/día | sí |
+| Relleno de pino ($\le$) | 120 docenas/día | 200 docenas/día | 80 docenas/día | no |
+| Relación queso − pino ($\le$) | 60 docenas/día | 60 docenas/día | 0 docenas/día | sí |
+| Mercado de queso ($\le$) | 180 docenas/día | 200 docenas/día | 20 docenas/día | no |
+
+: Holguras de las empanadas. {#tbl-b-dem-empanadas-holguras}
+
+**c) Costo de la relación.** El queso deja más utilidad por docena y ambos ocupan lo mismo en el
+horno, así que la empresa quiere hornear tanto queso como pueda. Lo que la frena no es el mercado
+de queso (200 docenas) sino la **relación con el pino**: por cada docena adicional de queso, la
+regla exige hornear también más pino. Si se eliminara la relación, el óptimo sería $(100, 200)$
+con 3.400 M\$: la regla "cuesta" 40 M\$ diarios. Pero esa regla no es un capricho; viene de los
+datos de venta. Eliminarla del modelo no elimina el hecho de que el queso sobrante no se vende.
+
+**Discusión.** La restricción de mercado de queso, $x_2 \le 200$, resulta **redundante**: la
+relación y el horno, juntas, ya impiden pasar de 180. No es un error escribirla; si mañana cambia
+la capacidad del horno, puede volver a importar. Y el número 60 se obtuvo de registros de venta:
+si los registros cambian (una cafetería nueva, un cambio de temporada), la relación cambia. Una
+restricción de relación es tan buena como los datos que la respaldan.
+
+
+::: {#exr-b-dem-yogur}
+## Yogures para un hospital y un supermercado
+
+La planta de lácteos de Collao Alimentos en Chillán envasa tres yogures en cajas de 24 vasos:
+**natural**, **batido de frutilla** y **sin lactosa**. Para el próximo día de producción:
+
+- hay **1.200 litros de leche** disponibles; una caja de yogur natural usa 3 L, una de batido
+  2 L (el resto es pulpa de fruta) y una de sin lactosa 3 L;
+- la **envasadora** trabaja 480 minutos; una caja de natural o de batido ocupa 1 minuto y una de
+  sin lactosa, 2 minutos (requiere limpieza de la línea antes y después);
+- el mercado compra **a lo más 300 cajas** de yogur natural al día;
+- un **contrato con un supermercado** exige **al menos 100 cajas** de batido de frutilla al día;
+- un **hospital** pide **exactamente 60 cajas** de yogur sin lactosa al día. El hospital es el
+  único comprador de este yogur: lo que se envase de más no tiene a quién venderse.
+
+La utilidad es de **8 M\$ por caja de natural**, **5 M\$ por caja de batido** y **18 M\$ por caja
+de sin lactosa**.
+
+a) Plantee y resuelva un modelo lineal para decidir cuántas cajas de cada yogur envasar.
+b) ¿Cuánto cuesta el contrato con el supermercado?
+c) ¿Qué pasaría si el pedido del hospital se escribiera como $x_3 \ge 60$? ¿Y si el hospital
+   pidiera exactamente 200 cajas?
+:::
+
+**Solución.**
+
+| Concepto | Natural | Batido | Sin lactosa | Tipo | Valor |
+|:---:|---:|---:|---:|:---:|:---:|
+| Leche [L/caja] | 3 | 2 | 3 | $\le$ | 1.200 L/día |
+| Envasadora [min/caja] | 1 | 1 | 2 | $\le$ | 480 min/día |
+| Mercado de natural | 1 | — | — | $\le$ | 300 cajas/día |
+| Contrato supermercado | — | 1 | — | $\ge$ | 100 cajas/día |
+| Pedido hospital | — | — | 1 | $=$ | 60 cajas/día |
+| **Utilidad [M\$/caja]** | **8** | **5** | **18** | | |
+
+: Datos del yogur. {#tbl-b-dem-yogur}
+
+**Variables de decisión.** $x_1$, $x_2$, $x_3$: cajas de yogur natural, de batido de frutilla y
+de sin lactosa envasadas por día [cajas/día].
+
+**a) Modelo.**
+
+$$
+\begin{alignedat}{6}
+\max \quad & z ={} & 8\,x_1 & {}+{} & 5\,x_2 & {}+{} & 18\,x_3 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & 3\,x_1 & {}+{} & 2\,x_2 & {}+{} & 3\,x_3 & {}\le{} & 1.200 & \quad [\text{L de leche/día}]\\
+ &  & 1\,x_1 & {}+{} & 1\,x_2 & {}+{} & 2\,x_3 & {}\le{} & 480 & \quad [\text{min de envasadora/día}]\\
+ &  & x_1 &  &  &  &  & {}\le{} & 300 & \quad [\text{cajas de natural/día}]\\
+ &  &  &  & x_2 &  &  & {}\ge{} & 100 & \quad [\text{cajas de batido/día}]\\
+ &  &  &  &  &  & x_3 & {}={} & 60 & \quad [\text{cajas sin lactosa/día}]\\
+ &  & x_1 & ,\  & x_2 & ,\  & x_3 & {}\ge{} & 0 & \quad [\text{cajas/día}]
+\end{alignedat}
+$$ {#eq-b-dem-yogur}
+
+*Código en el lado J: `eb-05-04` (JuMP, Pyomo).*
+
+Conviene envasar **260 cajas de natural, 100 de batido y 60 de sin lactosa por día**, con una
+utilidad de **3.660 M\$ diarios**.
+
+| Restricción | Lado izquierdo | Lado derecho | Holgura / excedente | ¿Activa? |
+|:---:|:---:|:---:|:---:|:---:|
+| Leche ($\le$) | 1.160 L/día | 1.200 L/día | holgura 40 L/día | no |
+| Envasadora ($\le$) | 480 min/día | 480 min/día | holgura 0 min/día | sí |
+| Mercado de natural ($\le$) | 260 cajas/día | 300 cajas/día | holgura 40 cajas/día | no |
+| Contrato supermercado ($\ge$) | 100 cajas/día | 100 cajas/día | excedente 0 cajas/día | sí |
+| Pedido hospital ($=$) | 60 cajas/día | 60 cajas/día | — | siempre |
+
+: Holguras y excedentes del yogur. {#tbl-b-dem-yogur-holguras}
+
+El cuello de botella es la envasadora. Por cada minuto de envasadora, el natural deja 8 M\$ y el
+batido 5 M\$: por eso el batido se envasa solo lo que exige el contrato y el resto del tiempo se
+dedica al natural. Una igualdad está siempre activa; no tiene holgura ni excedente.
+
+**b) Costo del contrato.** Sin el contrato, el óptimo sería $(300, 60, 60)$ con 3.780 M\$: el
+contrato cuesta **120 M\$ diarios**.
+
+**c) ¿Igualdad o desigualdad?** Con $x_3 \ge 60$, el solver envasaría todo el yogur sin lactosa
+que pudiera, porque es el más rentable por minuto de envasadora (9 M\$/min): el óptimo pasa a
+$(0, 100, 190)$ con 3.920 M\$. Es más utilidad... **en el papel**: 130 de esas 190 cajas no tienen
+comprador, y además se deja de atender el mercado del natural. La elección entre $=$ y $\ge$
+depende de si lo que se produce de más se puede vender; si hubiera otros compradores, lo correcto
+sería $x_3 \ge 60$ junto con una cota de mercado.
+
+Si el hospital pidiera exactamente **200 cajas**, la envasadora necesitaría 400 minutos para ellas
+y 100 más para el contrato: 500 minutos, más de los 480 disponibles. El modelo sería
+**infactible**.
+
+::: {#exr-b-mv-biblioteca}
+## Escritorios y estantes para una biblioteca: hacer o comprar
+
+Collao Maderas se adjudicó un contrato con una universidad de la región para equipar una sala de
+estudio: debe entregar **exactamente 25 escritorios y 30 estantes** la próxima semana. Su
+planta tiene 40 horas de corte y 50 de armado por semana; un escritorio usa 2 h de corte y 1 h de
+armado; un estante, 1 h de corte y 2 h de armado.
+
+Con esa capacidad no alcanza a fabricar todo el pedido, pero un **taller externo** de Coronel
+puede fabricar escritorios y estantes con el mismo diseño, entregados en la planta. Los datos
+económicos están en la @tbl-b-mv-biblioteca.
+
+a) Plantee y resuelva un modelo para decidir cuántos muebles fabricar en la planta y cuántos
+   encargar al taller externo.
+b) Muestre que el problema equivale a uno de mínimo costo.
+:::
+
+| Concepto | Escritorio | Estante |
+|:---:|:---:|:---:|
+| Precio del contrato | 90 M\$/escritorio | 70 M\$/estante |
+| Costo variable si se fabrica en la planta | 50 M\$/escritorio | 35 M\$/estante |
+| Precio del taller externo | 70 M\$/escritorio | 60 M\$/estante |
+
+: Datos de la biblioteca. {#tbl-b-mv-biblioteca}
+
+**Solución.**
+
+**Variables de decisión.**
+
+- $x_1$, $x_2$: escritorios y estantes fabricados en la planta [muebles/semana];
+- $y_1$, $y_2$: escritorios y estantes encargados al taller externo [muebles/semana].
+
+**a) Función objetivo.** Cada escritorio entregado aporta 90 M\$; si se fabrica en la planta
+cuesta 50 M\$ y si se encarga, 70 M\$. Lo mismo para los estantes:
+
+$$
+z = \underbrace{90\,(x_1 + y_1) + 70\,(x_2 + y_2)}_{\text{ingresos}}
+  - \underbrace{(50\,x_1 + 35\,x_2)}_{\text{costo de fabricar}}
+  - \underbrace{(70\,y_1 + 60\,y_2)}_{\text{costo de encargar}}
+  = 40\,x_1 + 35\,x_2 + 20\,y_1 + 10\,y_2
+$$
+
+**Modelo.**
+
+$$
+\begin{alignedat}{7}
+\max \quad & z ={} & 40\,x_1 & {}+{} & 35\,x_2 & {}+{} & 20\,y_1 & {}+{} & 10\,y_2 &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.} \quad &  & 2\,x_1 & {}+{} & 1\,x_2 &  &  &  &  & {}\le{} & 40 & \quad [\text{h de corte/semana}]\\
+ &  & 1\,x_1 & {}+{} & 2\,x_2 &  &  &  &  & {}\le{} & 50 & \quad [\text{h de armado/semana}]\\
+ &  & x_1 &  &  & {}+{} & y_1 &  &  & {}={} & 25 & \quad [\text{escritorios/semana}]\\
+ &  &  &  & x_2 &  &  & {}+{} & y_2 & {}={} & 30 & \quad [\text{estantes/semana}]\\
+ &  & x_1 & ,\  & x_2 & ,\  & y_1 & ,\  & y_2 & {}\ge{} & 0 & \quad [\text{muebles/semana}]
+\end{alignedat}
+$$ {#eq-b-mv-biblioteca}
+
+Las variables $y_1$, $y_2$ no aparecen en las restricciones de corte y armado: el taller externo
+usa su propia capacidad. Tampoco tienen cota superior, lo que supone que el taller puede fabricar
+cuanto se le pida; si no fuera así, habría que agregarla.
+
+*Código en el lado J: `eb-05-05` (JuMP, Pyomo).*
+
+Conviene fabricar en la planta **10 escritorios y 20 estantes** y encargar al taller externo
+**15 escritorios y 10 estantes**. La utilidad del contrato es de **1.500 M\$**. Corte y armado
+quedan ocupados por completo.
+
+Fabricar en la planta ahorra 20 M\$ por escritorio ($70 - 50$) y 25 M\$ por estante ($60 - 35$).
+Se encargan más escritorios que estantes aunque el ahorro por escritorio sea menor: lo que manda
+es el ahorro **por hora de los talleres escasos**, no el ahorro por mueble.
+
+**b) Un problema de mínimo disfrazado.** Como el contrato fija las cantidades, el ingreso es una
+constante: $90 \cdot 25 + 70 \cdot 30 = 4.350$ M\$. Maximizar la utilidad es lo mismo que
+**minimizar el costo total** $50\,x_1 + 35\,x_2 + 70\,y_1 + 60\,y_2$. Ambos modelos entregan la
+misma decisión; el de mínimo da un costo de 2.850 M\$, y $4.350 - 2.850 = 1.500$ M\$.
+
+::: {#exr-b-mv-pasteleria}
+## La pastelería de Collao Alimentos: dotación como variable
+
+La pastelería de Collao Alimentos en Chillán vende **tortas**, **kuchenes** y **cajas de
+alfajores** (@tbl-b-mv-pasteleria). El horno está disponible **80 horas por semana**. La
+pastelería puede contratar personas con **jornada completa** (40 horas semanales, costo para la
+empresa de 200 M\$ por semana) o con **media jornada** (20 horas semanales, 90 M\$ por semana).
+La política de recursos humanos exige **al menos 4 personas con jornada completa** y que las de
+media jornada **no sean más** que las de jornada completa.
+
+a) Plantee y resuelva un modelo para decidir cuánto producir y a cuántas personas contratar.
+b) ¿Cuánto cuesta la regla "media jornada no supera a jornada completa"?
+c) Con 90 horas de horno el óptimo pide 6,67 personas de cada tipo. ¿Qué haría?
+:::
+
+| Concepto | Torta | Kuchen | Caja de alfajores |
+|:---:|:---:|:---:|:---:|
+| Precio de venta − costo de ingredientes y envase | 20 M\$/torta | 11 M\$/kuchen | 5 M\$/caja |
+| Horno | 0,5 h/torta | 0,25 h/kuchen | 0,1 h/caja |
+| Mano de obra | 2 h-persona/torta | 1 h-persona/kuchen | 0,5 h-persona/caja |
+| Demanda máxima | 60 tortas/semana | 120 kuchenes/semana | 400 cajas/semana |
+
+: Datos de la pastelería. {#tbl-b-mv-pasteleria}
+
+**Solución.**
+
+**Variables de decisión.**
+
+- $x_1$, $x_2$, $x_3$: tortas, kuchenes y cajas de alfajores producidas [unidades/semana];
+- $w_1$, $w_2$: personas contratadas con jornada completa y con media jornada [personas].
+
+Las variables $w_1$ y $w_2$ son una dotación, no un flujo semanal; su costo y sus horas sí son
+semanales, y eso queda en los coeficientes: 200 M\$/(persona·semana) y 40 h/(persona·semana).
+
+**La restricción de mano de obra.** Las horas que exige la producción no pueden superar las que
+aportan las personas contratadas:
+
+$$
+2\,x_1 + 1\,x_2 + 0{,}5\,x_3 \le 40\,w_1 + 20\,w_2
+\quad\Longleftrightarrow\quad
+2\,x_1 + 1\,x_2 + 0{,}5\,x_3 - 40\,w_1 - 20\,w_2 \le 0
+$$
+
+en h-persona/semana. Es una restricción de capacidad cuyo lado derecho **también es una
+decisión**.
+
+**a) Modelo.**
+
+$$
+\begin{aligned}
+\max \quad & z = 20\,x_1 + 11\,x_2 + 5\,x_3 - 200\,w_1 - 90\,w_2 & & [\text{M\$/semana}] \\
+\text{s.a.} \quad & 0{,}5\,x_1 + 0{,}25\,x_2 + 0{,}1\,x_3 \le 80 & & [\text{h de horno/semana}] \\
+& 2\,x_1 + 1\,x_2 + 0{,}5\,x_3 - 40\,w_1 - 20\,w_2 \le 0 & & [\text{h-persona/semana}] \\
+& x_1 \le 60,\quad x_2 \le 120,\quad x_3 \le 400 & & [\text{unidades/semana}] \\
+& w_1 \ge 4 & & [\text{personas}] \\
+& -w_1 + w_2 \le 0 & & [\text{personas}] \\
+& x_1,\ x_2,\ x_3,\ w_1,\ w_2 \ge 0 & &
+\end{aligned}
+$$ {#eq-b-mv-pasteleria}
+
+*Código en el lado J: `eb-05-06` (JuMP, Pyomo).*
+
+La pastelería debe producir **20 tortas, 120 kuchenes y 400 cajas de alfajores por semana**, y
+contratar **6 personas con jornada completa y 6 con media jornada**. La utilidad, ya descontados
+los sueldos, es de **1.980 M\$ por semana**.
+
+| Restricción | Lado izquierdo | Lado derecho | Holgura / excedente | ¿Activa? |
+|:---:|:---:|:---:|:---:|:---:|
+| Horno ($\le$) | 80 h/semana | 80 h/semana | holgura 0 | sí |
+| Mano de obra: requerida − contratada ($\le$) | $360 - 360 = 0$ | 0 | holgura 0 | sí |
+| Demanda de tortas ($\le$) | 20 tortas | 60 tortas | holgura 40 tortas | no |
+| Demanda de kuchenes ($\le$) | 120 kuchenes | 120 kuchenes | holgura 0 | sí |
+| Demanda de alfajores ($\le$) | 400 cajas | 400 cajas | holgura 0 | sí |
+| Mínimo de jornada completa ($\ge$) | 6 personas | 4 personas | excedente 2 personas | no |
+| Media no supera completa ($\le$) | $6 - 6 = 0$ | 0 | holgura 0 | sí |
+
+: Holguras y excedentes de la pastelería. {#tbl-b-mv-pasteleria-holguras}
+
+El horno es el cuello de botella: se venden todos los kuchenes y alfajores que pide el mercado, y
+las horas de horno que quedan se usan en tortas. La dotación se ajusta exactamente a las
+360 horas-persona del plan. Como la media jornada cuesta 4,5 M\$ por hora y la completa 5 M\$, a
+la empresa le conviene tener tantas personas de media jornada como la regla permita: $w_2 = w_1$.
+
+**b) Costo de la regla.** Sin ella, el modelo contrataría las 4 personas de jornada completa
+exigidas y 10 de media jornada, con 2.020 M\$: la política de personal estable cuesta 40 M\$
+semanales, un número que recursos humanos puede comparar con lo que gana en menor rotación.
+
+**c) Personas fraccionarias.** Nadie contrata dos tercios de una persona. Redondear hacia arriba
+(7 y 7) cumple todas las restricciones pero no necesariamente es lo mejor; redondear hacia abajo
+puede dejar sin horas para el plan. Redondear no es la solución: cuando una variable representa
+algo indivisible, el modelo correcto exige que sea **entera**.
+
+
+::: {#exr-b-mv-arandanos}
+## Arándanos: fresco, congelado o jugo
+
+Collao Agro cosechó esta semana **120 toneladas de arándanos** en Ñuble. La fruta no se puede
+guardar, así que toda debe tener un destino esta semana:
+
+- **exportación en fresco**: requiere 10 horas-persona de selección por tonelada, y la línea de
+  embalaje procesa a lo más **60 t/semana**;
+- **congelado IQF**: requiere 2 horas-persona de selección por tonelada, y el túnel de congelado
+  procesa a lo más **50 t/semana**;
+- **venta a una planta de jugos**, sin seleccionar, en la cantidad que se le ofrezca.
+
+El equipo de selección dispone de **600 horas-persona** esta semana. Descontados los costos
+variables de cada destino, cada tonelada deja **2.400 M\$** en fresco, **1.200 M\$** congelada y
+**300 M\$** en la planta de jugos. ¿Cuántas toneladas enviar a cada destino?
+:::
+
+| Concepto | Fresco | IQF | Jugo | Tipo | Valor |
+|:---:|---:|---:|---:|:---:|:---:|
+| Balance de fruta [t/t] | 1 | 1 | 1 | $=$ | 120 t/semana |
+| Selección [h-persona/t] | 10 | 2 | 0 | $\le$ | 600 h-persona/semana |
+| Línea de embalaje [t/t] | 1 | — | — | $\le$ | 60 t/semana |
+| Túnel IQF [t/t] | — | 1 | — | $\le$ | 50 t/semana |
+| **Margen [M\$/t]** | **2.400** | **1.200** | **300** | | |
+
+: Datos de los arándanos. {#tbl-b-mv-arandanos}
+
+**Solución.**
+
+**Variables de decisión.** $x_1$, $x_2$, $x_3$: arándanos enviados a fresco, a IQF y a la planta
+de jugos [t/semana].
+
+**Modelo.**
+
+$$
+\begin{alignedat}{6}
+\max \quad & z ={} & 2.400\,x_1 & {}+{} & 1.200\,x_2 & {}+{} & 300\,x_3 &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.} \quad &  & x_1 & {}+{} & x_2 & {}+{} & x_3 & {}={} & 120 & \quad [\text{t/semana}]\\
+ &  & 10\,x_1 & {}+{} & 2\,x_2 &  &  & {}\le{} & 600 & \quad [\text{h-persona/semana}]\\
+ &  & x_1 &  &  &  &  & {}\le{} & 60 & \quad [\text{t/semana en embalaje}]\\
+ &  &  &  & x_2 &  &  & {}\le{} & 50 & \quad [\text{t/semana en túnel}]\\
+ &  & x_1 & ,\  & x_2 & ,\  & x_3 & {}\ge{} & 0 & \quad [\text{t/semana}]
+\end{alignedat}
+$$ {#eq-b-mv-arandanos}
+
+La primera restricción dice que **lo que entra (la cosecha) es igual a lo que sale (los tres
+destinos)**: es la forma más simple de una ecuación de balance; en la sección de procesos de este
+capítulo y en el capítulo 7 del lado A aparecen balances más elaborados. El costo de cosechar no aparece: ya está
+hundido, y la decisión es solo **a dónde enviar** la fruta.
+
+![Flujo de los arándanos.](../figures-b/fig-b-05-02.svg){#fig-b-05-02 width=90%}
+
+*Código en el lado J: `eb-05-07` (JuMP, Pyomo).*
+
+**Resultado.** Conviene exportar **50 t en fresco**, congelar **50 t** y vender **20 t a la planta
+de jugos**, con un margen de **186.000 M\$ por semana** (186 MM\$). La selección y el túnel quedan
+activos; la línea de embalaje tiene 10 t de holgura.
+
+**Interpretación.** El fresco es el destino más rentable por tonelada, pero cada tonelada usa
+10 horas-persona, las mismas que cinco de IQF. Por hora de selección, el IQF deja más ($900$ M\$
+sobre la alternativa del jugo en 2 horas, contra $2.100$ M\$ en 10 horas). Por eso se llena
+primero el túnel y las horas que quedan van al fresco. El cuello de botella no es la línea, son
+las **personas** que seleccionan.
+
+¿Y si el balance se escribiera $x_1 + x_2 + x_3 \le 120$? Con estos datos, la solución es la
+misma, porque la planta de jugos paga. Pero si la planta **cobrara** por retirar la fruta, el
+modelo con $\le$ dejaría fruta sin destino, es decir, la "botaría" gratis. Si deshacerse de la
+fruta tiene un costo, la forma honesta es una variable "fruta desechada" con su propio costo. La
+regla general: **toda salida física del sistema debe tener una variable y un costo**, aunque sea
+cero; si no, el modelo inventa salidas gratuitas.
+
+### Procesos y balance de materia {#sec-b-procesos}
+
+::: {#exr-b-proc-pellet}
+## Planta de pellet de Collao Acuícola
+
+La planta de Collao Acuícola en Puerto Montt fabrica alimento para salmones en forma de **pellet**.
+Produce dos alimentos: **engorda** (para peces en el mar) y **smolt** (para peces jóvenes). El
+proceso tiene cuatro etapas:
+
+1. **Mezcla**: se prepara una mezcla de harinas (proteínas vegetales, harina de pescado, trigo) con
+   **10 % de humedad**. Cuesta 900 M\$ por tonelada de mezcla.
+2. **Extrusión**: a la mezcla se le agrega agua y vapor, se cocina y se le da forma. El extruido sale
+   con **25 % de humedad**.
+3. **Secado**: el secador evapora agua hasta dejar el pellet con **10 % de humedad**. Evaporar agua
+   cuesta 50 M\$ por tonelada de agua evaporada (gas). El secador puede evaporar a lo más **30 t de
+   agua por día**.
+4. **Recubrimiento**: el pellet seco se impregna con aceite (de pescado y vegetal). El alimento de
+   engorda lleva 0,25 t de aceite por tonelada de pellet seco; el de smolt, 0,20 t/t. El aceite
+   cuesta 2.500 M\$/t y se dispone de **40 t de aceite por día**.
+
+El alimento de engorda se vende a 1.600 M\$/t y el de smolt, a 2.200 M\$/t. Del alimento de smolt
+se pueden vender a lo más **60 t por día**; el de engorda se vende todo.
+
+| Dato | Engorda | Smolt | Unidad |
+|:---:|---:|---:|:---:|
+| Humedad de la mezcla | 10 % | 10 % | t de agua/t de mezcla |
+| Humedad del extruido | 25 % | 25 % | t de agua/t de extruido |
+| Humedad del pellet seco | 10 % | 10 % | t de agua/t de pellet seco |
+| Aceite de recubrimiento $r_k$ | 0,25 | 0,20 | t de aceite/t de pellet seco |
+| Precio de venta $v_k$ | 1.600 | 2.200 | M\$/t de alimento |
+| Demanda máxima | — | 60 | t de alimento/día |
+| Costo de la mezcla | 900 | 900 | M\$/t de mezcla |
+| Costo de evaporar agua | 50 | 50 | M\$/t de agua evaporada |
+| Costo del aceite | 2.500 | 2.500 | M\$/t de aceite |
+
+: Datos de la planta de pellet. {#tbl-b-proc-pellet}
+
+a) Plantee un modelo con una variable por flujo y los balances de masa total y de **materia
+   seca** (todo lo que no es agua) de cada etapa.
+b) Resuélvalo e identifique el cuello de botella de la planta.
+c) ¿Qué pasa si el secador pudiera evaporar 40 t de agua por día?
+:::
+
+**Solución.**
+
+![Diagrama de flujo de la planta de pellet.](../figures-b/fig-b-05-03.svg){#fig-b-05-03 width=95%}
+
+**Balance de un componente.** En el secado el agua se evapora, pero la materia seca se conserva. Si
+un material tiene 25 % de humedad, cada tonelada contiene 0,25 t de agua y 0,75 t de materia seca.
+
+**Variables.** Sea $\mathcal{K} = \{\text{engorda}, \text{smolt}\}$, con índice $k$. Para cada
+alimento, una variable por flecha del diagrama (@fig-b-05-03), todas en [t/día]: $M_k$ mezcla que entra a la
+extrusora; $G_k$ agua y vapor agregados en la extrusora; $E_k$ extruido; $V_k$ agua evaporada en el
+secador; $S_k$ pellet seco; $O_k$ aceite agregado; $P_k$ alimento terminado.
+
+**Balances de cada etapa.**
+
+- **Extrusión** (el agua agregada no trae materia seca): $M_k + G_k = E_k$ y
+  $0{,}90\,M_k = 0{,}75\,E_k$.
+- **Secado** (el vapor no lleva materia seca): $E_k = S_k + V_k$ y $0{,}75\,E_k = 0{,}90\,S_k$.
+- **Recubrimiento**: $O_k = r_k\,S_k$ y $P_k = S_k + O_k$.
+
+Verificación dimensional del balance de materia seca: $0{,}90$ [t de materia seca/t de mezcla] por
+$M_k$ [t de mezcla/día] da [t de materia seca/día], lo mismo que $0{,}75$ [t de materia seca/t de
+extruido] por $E_k$.
+
+**a) Modelo.**
+
+$$
+\begin{aligned}
+\max \quad & z = \sum_{k \in \mathcal{K}} \big( v_k\,P_k - 900\,M_k - 2.500\,O_k - 50\,V_k \big) & & [\text{M\$/día}] \\
+\text{s.a.} \quad & M_k + G_k = E_k & \forall k \in \mathcal{K} \quad & [\text{t/día}] \\
+& 0{,}90\,M_k = 0{,}75\,E_k & \forall k \in \mathcal{K} \quad & [\text{t de materia seca/día}] \\
+& E_k = S_k + V_k & \forall k \in \mathcal{K} \quad & [\text{t/día}] \\
+& 0{,}75\,E_k = 0{,}90\,S_k & \forall k \in \mathcal{K} \quad & [\text{t de materia seca/día}] \\
+& O_k = r_k\,S_k & \forall k \in \mathcal{K} \quad & [\text{t de aceite/día}] \\
+& P_k = S_k + O_k & \forall k \in \mathcal{K} \quad & [\text{t/día}] \\
+& \textstyle\sum_{k \in \mathcal{K}} V_k \le 30 & & [\text{t de agua/día}] \quad \text{(secador)} \\
+& \textstyle\sum_{k \in \mathcal{K}} O_k \le 40 & & [\text{t de aceite/día}] \\
+& P_{\text{smolt}} \le 60 & & [\text{t/día}] \\
+& M_k,\ G_k,\ E_k,\ V_k,\ S_k,\ O_k,\ P_k \ge 0 & \forall k \in \mathcal{K} \quad & [\text{t/día}]
+\end{aligned}
+$$ {#eq-b-proc-pellet}
+
+Son 14 variables y 15 restricciones para un problema que en el fondo tiene dos decisiones. A cambio,
+cada restricción se revisa por separado contra el diagrama, y el modelo **calcula** cuánta agua hay
+que evaporar. Una cuenta a mano sirve para validar los datos: por cada tonelada de mezcla, el
+extruido pesa $0{,}90/0{,}75 = 1{,}2$ t, el pellet seco $0{,}75 \cdot 1{,}2 / 0{,}90 = 1$ t, y se
+evaporan $0{,}2$ t de agua: exactamente el agua que se agregó en la extrusora.
+
+*Código en el lado J: `eb-05-08` (JuMP, Pyomo).*
+
+**b) Solución óptima.**
+
+| Flujo [t/día] | Engorda | Smolt | Total |
+|:---:|---:|---:|:---:|
+| Mezcla $M_k$ | 100 | 50 | 150 |
+| Agua agregada $G_k$ | 20 | 10 | 30 |
+| Extruido $E_k$ | 120 | 60 | 180 |
+| Agua evaporada $V_k$ | 20 | 10 | **30** (tope) |
+| Pellet seco $S_k$ | 100 | 50 | 150 |
+| Aceite $O_k$ | 25 | 10 | 35 (de 40) |
+| Alimento $P_k$ | 125 | 60 (tope) | 185 |
+
+: Solución de la planta de pellet. {#tbl-b-proc-pellet-sol}
+
+La utilidad es de **108.000 M\$ por día** (108 MM\$). Las restricciones activas son el **secador**
+y la **demanda de smolt**; sobran 5 t de aceite por día. En la engorda, la materia seca se
+conserva hasta el pellet seco (mezcla, extruido, pellet seco):
+$0{,}9 \times 100 = 0{,}75 \times 120 = 0{,}9 \times 100 = 90$ t; luego el recubrimiento agrega
+25 t de aceite al alimento.
+
+**El cuello de botella es el secador**, no la extrusora ni el aceite: cada tonelada de mezcla
+obliga a evaporar 0,2 t de agua, así que las 30 t de agua por día limitan la planta a 150 t de
+mezcla. El smolt deja más por tonelada de mezcla (unos 1.230 M\$, contra unos 465 M\$ de la
+engorda), por eso se produce hasta su demanda máxima.
+
+**c)** Con un secador de 40 t de agua por día, el solver produce 150 t de engorda y mantiene las
+60 t de smolt, con una utilidad de 117.300 M\$/día. Ahora se agota el aceite (40 de 40 t) y el
+secador queda con holgura (34 de 40 t). Ampliar un cuello de botella suele hacer aparecer el
+siguiente.
+
+### Proporciones y mezclas {#sec-b-mezclas}
+
+::: {#exr-b-mez-arandanos}
+## Arándanos con límite de riesgo en Collao Agro
+
+Collao Agro tiene un campo de **100 ha** en Ñuble que puede sembrar con **trigo** o plantar con
+**arándanos**. Los arándanos dejan mucho más margen, pero su precio depende del mercado externo y de
+las heladas. Para no concentrar el riesgo, el directorio fijó una regla: **los arándanos no pueden
+superar el 30 % de la superficie cultivada**.
+
+El campo tiene un derecho de agua de **256 miles de m³ por temporada**. El trigo necesita 2 miles de
+m³/ha y el arándano, 6 miles de m³/ha. El margen por hectárea es de 800 M\$ para el trigo y de
+4.000 M\$ para el arándano, por temporada.
+
+| Dato | Trigo | Arándano | Disponible |
+|:---:|:---:|:---:|:---:|
+| Superficie | 1 ha/ha | 1 ha/ha | 100 ha |
+| Agua | 2 miles de m³/ha | 6 miles de m³/ha | 256 miles de m³/temporada |
+| Margen | 800 M\$/ha | 4.000 M\$/ha | |
+| Regla de riesgo | | a lo más 30 % de lo cultivado | |
+
+: Datos de los arándanos. {#tbl-b-mez-arandanos}
+
+a) Plantee el modelo lineal, con la regla de riesgo en forma lineal.
+b) Resuélvalo por el método gráfico e indique las holguras.
+c) ¿Qué recomendaría el solver si alguien escribiera la regla como "$x_2 \le 30$"?
+:::
+
+**Solución.**
+
+**Variables.** $x_1$: hectáreas de trigo en la temporada [ha]; $x_2$: hectáreas de arándano en la
+temporada [ha].
+
+**a) Modelo.**
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 800\,x_1 & {}+{} & 4.000\,x_2 &  &  & \quad [\text{M\$/temporada}]\\
+\text{s.a.} \quad &  & x_1 & {}+{} & x_2 & {}\le{} & 100 & \quad [\text{ha}]\\
+ &  & 2\,x_1 & {}+{} & 6\,x_2 & {}\le{} & 256 & \quad [\text{miles de m³/temporada}]\\
+ &  & -0{,}3\,x_1 & {}+{} & 0{,}7\,x_2 & {}\le{} & 0 & \quad [\text{ha}] \quad \text{(arándano} \le 30\,\%\text{ de lo cultivado)}\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{ha}]
+\end{alignedat}
+$$ {#eq-b-mez-arandanos}
+
+La tercera restricción viene de $x_2 \le 0{,}3\,(x_1 + x_2)$. Su unidad es la hectárea: $0{,}3$ es
+adimensional (hectáreas de arándano por hectárea cultivada) y multiplica hectáreas.
+
+![Región factible de los arándanos.](../figures-b/fig-b-05-04.svg){#fig-b-05-04 width=80%}
+
+**b)** El origen es un vértice de la región factible, y desde él sale la recta de proporción:
+
+| Vértice $(x_1, x_2)$ | Se cruzan | $z$ [M\$/temporada] |
+|:---:|:---:|---:|
+| $(0, 0)$ | eje $x_1$ y proporción | 0 |
+| $(100, 0)$ | eje $x_1$ y superficie | 80.000 |
+| $(86, 14)$ | superficie y agua | 124.800 |
+| $(56, 24)$ | agua y proporción | **140.800** |
+
+: Vértices de los arándanos. {#tbl-b-mez-arandanos-vert}
+
+*Código en el lado J: `eb-05-09` (JuMP, Pyomo).*
+
+El óptimo es sembrar **56 ha de trigo y 24 ha de arándano**, con un margen de **140.800 M\$ por
+temporada**. Activas: el agua y la regla de riesgo. La superficie tiene **20 ha de holgura**.
+¿Por qué no sembrar esas 20 ha con trigo? Porque no hay agua. ¿Por qué no más arándano? Porque la
+regla del 30 % se mide sobre **lo cultivado**: más arándano exigiría más trigo, y el agua no alcanza
+para ambos. El arándano es exactamente el 30 % de lo cultivado: $24/80 = 0{,}3$.
+
+**c)** Con "$x_2 \le 30$" (30 % *de las 100 ha*), el solver recomendaría 38 ha de trigo y 30 ha de
+arándano: un 44 % de lo cultivado, en contra de lo que pidió el directorio. Antes de linealizar un
+porcentaje, pregunte siempre *¿porcentaje de qué?*.
+
+::: {#exr-b-mez-salmon}
+## Receta de alimento de engorda en Collao Acuícola
+
+La planta de Collao Acuícola en Puerto Montt (la del @exr-b-proc-pellet) debe fijar la receta
+de su alimento de engorda para salmón. La receta dice cuántos **kilogramos de cada ingrediente**
+van en **una tonelada** de alimento. Los ingredientes disponibles, su composición y su costo están
+en la @tbl-b-mez-salmon.
+
+El alimento debe cumplir:
+
+- proteína: **al menos 37 %**;
+- lípidos (grasas): **entre 30 % y 34 %**;
+- almidón: **entre 10 % y 15 %** (el almidón es necesario para que el pellet se forme en la extrusora,
+  pero en exceso los salmones no lo digieren bien);
+- EPA + DHA (los ácidos grasos omega-3 que hacen saludable al salmón): **al menos 1,2 %**.
+
+Además, por política de sostenibilidad la harina de pescado no puede superar **150 kg/t**, y por
+razones nutricionales el concentrado proteico de soya no puede superar **300 kg/t**.
+
+| Ingrediente $j$ | Proteína | Lípidos | Almidón | EPA+DHA | Costo $c_j$ [M\$/kg] |
+|:---:|---:|---:|---:|---:|---:|
+| Harina de pescado (HP) | 68 % | 10 % | 0 % | 2 % | 1,8 |
+| Aceite de pescado (AP) | 0 % | 100 % | 0 % | 20 % | 3,0 |
+| Concentrado proteico de soya (CPS) | 62 % | 0 % | 0 % | 0 % | 1,1 |
+| Gluten de trigo (GT) | 80 % | 0 % | 10 % | 0 % | 1,4 |
+| Trigo (TR) | 12 % | 0 % | 60 % | 0 % | 0,3 |
+| Aceite de raps (AR) | 0 % | 100 % | 0 % | 0 % | 1,3 |
+
+: Composición y costo de los ingredientes. {#tbl-b-mez-salmon}
+
+a) Plantee con índices (conjuntos de ingredientes y de nutrientes) un modelo lineal para la receta
+   de mínimo costo.
+b) Resuélvalo e indique qué especificaciones quedan activas.
+c) Explique el papel de cada ingrediente en la receta.
+d) ¿Cuánto cuesta exigir al menos 50 kg/t de harina de pescado? ¿Qué pasa si el aceite de pescado
+   sube a 4,0 M\$/kg?
+:::
+
+**Solución.**
+
+::: {.callout-note}
+### Sobre los datos
+
+Las composiciones son aproximadas y simplificadas (por ejemplo, se omiten la humedad, la ceniza y los
+lípidos menores de los ingredientes vegetales) para que el ejercicio se pueda seguir a mano. Las
+composiciones, las especificaciones y los precios son **ilustrativos**, del orden de los reales:
+los rangos de proteína (en torno a 35–45 %) y de lípidos (en torno a 30 %) son los de un alimento
+de engorda de salmón, y los precios de los ingredientes cambian de un mes a otro.
+:::
+
+Aquí el objetivo natural es **minimizar**: el precio de venta del alimento está dado por el mercado
+y lo que se decide es cómo fabricarlo más barato (minimizar el costo equivale a maximizar su
+negativo, como se vio en el capítulo 3 del lado A).
+
+**Conjuntos.** $\mathcal{J} = \{\text{HP}, \text{AP}, \text{CPS}, \text{GT}, \text{TR}, \text{AR}\}$
+(ingredientes, índice $j$); $\mathcal{N} = \{\text{prot}, \text{lip}, \text{alm}, \text{omega}\}$
+(nutrientes, índice $n$).
+
+**Parámetros.**
+
+- $a_{nj}$: contenido del nutriente $n$ en el ingrediente $j$ [kg de $n$/kg de $j$]; por ejemplo,
+  $a_{\text{prot},\text{HP}} = 0{,}68$ y $a_{\text{omega},\text{AP}} = 0{,}20$ (la @tbl-b-mez-salmon
+  en fracción);
+- $c_j$: costo del ingrediente $j$ [M\$/kg];
+- $\ell_n$: contenido mínimo del nutriente $n$ en el alimento [kg de $n$/t de alimento]:
+  $\ell_{\text{prot}} = 370$, $\ell_{\text{lip}} = 300$, $\ell_{\text{alm}} = 100$,
+  $\ell_{\text{omega}} = 12$;
+- $u_n$: contenido máximo, solo para lípidos y almidón [kg de $n$/t de alimento]:
+  $u_{\text{lip}} = 340$, $u_{\text{alm}} = 150$;
+- $h_j$: inclusión máxima, solo para dos ingredientes [kg/t]: $h_{\text{HP}} = 150$,
+  $h_{\text{CPS}} = 300$.
+
+**Variables.** $x_j$: kilogramos del ingrediente $j$ por tonelada de alimento [kg/t],
+$\forall j \in \mathcal{J}$.
+
+**a) Modelo.**
+
+$$
+\begin{aligned}
+\min \quad & z = \sum_{j \in \mathcal{J}} c_j\,x_j & & [\text{M\$/t de alimento}] \\
+\text{s.a.} \quad & \sum_{j \in \mathcal{J}} x_j = 1.000 & & [\text{kg/t}] \quad \text{(base: una tonelada)} \\
+& \sum_{j \in \mathcal{J}} a_{nj}\,x_j \ge \ell_n & \forall n \in \mathcal{N} \quad & [\text{kg de } n\text{/t}] \\
+& \sum_{j \in \mathcal{J}} a_{nj}\,x_j \le u_n & \forall n \in \{\text{lip}, \text{alm}\} \quad & [\text{kg de } n\text{/t}] \\
+& x_j \le h_j & \forall j \in \{\text{HP}, \text{CPS}\} \quad & [\text{kg/t}] \\
+& x_j \ge 0 & \forall j \in \mathcal{J} \quad & [\text{kg/t}]
+\end{aligned}
+$$ {#eq-b-mez-salmon}
+
+Tres observaciones de modelamiento:
+
+1. **La base de cálculo.** Como la receta se expresa por tonelada, el total está fijo en 1.000 kg y
+   las especificaciones porcentuales se vuelven cotas simples: "al menos 37 % de proteína" es
+   "al menos 370 kg de proteína por tonelada". No hace falta la forma
+   $\sum_j (q_j - L)\,x_j \ge 0$ del capítulo 5 del lado A, que se necesita cuando el total es una
+   variable. Para producir 185 t/día, como en el @exr-b-proc-pellet, basta multiplicar la
+   receta por 185.
+2. **Rangos.** Una especificación "entre 30 % y 34 %" son **dos** restricciones, una $\ge$ y una
+   $\le$, sobre la misma expresión.
+3. **Unidades de las especificaciones.** Cada restricción de nutrientes está en kg de *ese* nutriente
+   por tonelada de alimento; la de proteína y la de lípidos no se pueden sumar entre sí. La familia
+   indexada por $n$ tiene una unidad distinta en cada fila, como se verá en el capítulo 6 del
+   lado A.
+
+*Código en el lado J: `eb-05-10` (JuMP, Pyomo).*
+
+**b) Solución óptima.**
+
+| Ingrediente | Cantidad [kg/t] | Costo [M\$/t] |
+|:---:|---:|---:|
+| Harina de pescado | 0 | 0 |
+| Aceite de pescado | 60 | 180 |
+| Concentrado proteico de soya | 300 (tope) | 330 |
+| Gluten de trigo | 200 | 280 |
+| Trigo | 200 | 60 |
+| Aceite de raps | 240 | 312 |
+| **Total** | **1.000** | **1.162** |
+
+: Receta de mínimo costo. {#tbl-b-mez-salmon-sol}
+
+| Nutriente | Contenido [kg/t] | Especificación [kg/t] | ¿Activa? |
+|:---:|---:|:---:|:---:|
+| Proteína | 370 | $\ge 370$ | sí |
+| Lípidos | 300 | entre 300 y 340 | sí (en el mínimo) |
+| Almidón | 140 | entre 100 y 150 | no (10 kg/t de holgura bajo el máximo) |
+| EPA + DHA | 12 | $\ge 12$ | sí |
+
+: Nutrientes de la receta óptima. {#tbl-b-mez-salmon-nut}
+
+El alimento cuesta **1.162 M\$ por tonelada** en ingredientes. Además de las especificaciones de
+proteína, lípidos (en su mínimo) y omega-3, está activo el tope de 300 kg/t del concentrado de soya.
+
+**c) Papel de cada ingrediente.**
+
+- El **aceite de pescado** es el único ingrediente con mucho omega-3, pero es el más caro. El solver
+  usa justo lo necesario para llegar al 1,2 % de EPA + DHA: $0{,}20 \times 60 = 12$ kg. El resto de
+  los lípidos lo pone el **aceite de raps**, más barato: $60 + 240 = 300$ kg de lípidos.
+- La **proteína** la aportan la soya (hasta su tope de 300 kg), el gluten y el trigo:
+  $0{,}62 \cdot 300 + 0{,}80 \cdot 200 + 0{,}12 \cdot 200 = 186 + 160 + 24 = 370$ kg. El gluten es
+  caro, pero tiene 80 % de proteína: el solver usa la combinación de gluten y trigo que cumple la
+  proteína al menor costo.
+- La **harina de pescado no entra** en la receta: con estos precios, su proteína y su omega-3 salen
+  más baratos por otras vías.
+
+**d) Qué pasa si...**
+
+- **...se exige un mínimo de harina de pescado?** Algunos clientes piden al menos 50 kg/t de harina de
+  pescado. Al agregar $x_{\text{HP}} \ge 50$, la receta se reacomoda (baja el gluten y un poco el
+  aceite de pescado, a 55 kg/t, porque la harina trae algo de omega-3) y el costo sube a unos
+  1.177 M\$/t: **unos 15 M\$ más por tonelada**. Para 125 t diarias de engorda, son cerca de
+  1,9 MM\$ por día. Ese es el precio de la exigencia, y el área comercial puede compararlo con lo que
+  el cliente está dispuesto a pagar.
+- **...sube el aceite de pescado a 4,0 M\$/kg?** La receta **no cambia** (sigue usando 60 kg) y el
+  costo sube a 1.222 M\$/t. El aceite de pescado es imprescindible para el omega-3: no hay otro
+  ingrediente que lo reemplace en esta lista. Cuando un ingrediente no tiene sustituto, el modelo no
+  puede protegernos de su precio.
+
+**Discusión.** Compare este ejercicio con la mezcla de concentrados de cobre del capítulo 5 del
+lado A. Allí se maximiza el margen y el total a mezclar es una decisión, por lo que la ley se
+linealiza con la forma $\sum_i (q_i - L)\,x_i \ge 0$. Aquí el total está fijo en una tonelada y el
+ingreso también, de modo que maximizar el margen y minimizar el costo dan la misma receta, y cada
+especificación es una cota simple. En ambos casos varias especificaciones quedan justo en su
+límite, lo que aconseja trabajar con un margen de seguridad sobre las mediciones de composición.
+
+### Linealizaciones {#sec-b-linealizaciones}
+
+Estos ejercicios aplican la sección "Linealizaciones útiles" del capítulo 5 del lado A: el valor
+absoluto, los objetivos min-max y max-min, y las restricciones blandas.
+
+::: {#exr-b-lin-ruta5}
+## Un centro de distribución sobre la Ruta 5
+
+Collao Alimentos quiere instalar un centro de distribución de productos refrigerados sobre la
+Ruta 5, entre Parral y Los Ángeles. Desde ese centro saldrán los camiones que abastecen a cinco
+ciudades. El área de investigación operativa midió las posiciones de las ciudades sobre la ruta,
+en kilómetros desde Parral, y los camiones que cada ciudad recibe por semana:
+
+| Ciudad | Posición $a_i$ [km] | Camiones $w_i$ [camiones/semana] |
+|:---:|---:|---:|
+| Parral | 0 | 4 |
+| San Carlos | 35 | 6 |
+| Chillán | 60 | 20 |
+| Bulnes | 85 | 5 |
+| Los Ángeles | 170 | 15 |
+| **Total** | | **50** |
+
+: Datos de la Ruta 5. {#tbl-b-lin-ruta5}
+
+Cada camión va y vuelve, de modo que el costo del transporte es proporcional a la suma de
+"camiones por kilómetros de distancia". ¿En qué kilómetro de la ruta conviene ubicar el centro?
+:::
+
+**Solución.**
+
+**Variables.**
+
+- $x$: posición del centro de distribución [km desde Parral];
+- $d_i$: distancia entre el centro y la ciudad $i$ [km], para $i = 1, \dots, 5$.
+
+**Modelo (forma 1).** Se usan las dos formas de linealizar el valor absoluto de la sección
+"Linealizaciones útiles" del capítulo 5 del lado A. La distancia a la ciudad $i$ es $|x - a_i|$, y el objetivo es minimizar la
+suma de distancias ponderadas por los camiones. Es un problema de mínimo porque mide un costo:
+
+$$
+\begin{aligned}
+\min \quad & z = \sum_{i=1}^{5} w_i\, d_i & & [\text{camión·km/semana}] \\
+\text{s.a.} \quad & d_i \ge x - a_i & \forall i & \quad [\text{km}] \\
+& d_i \ge a_i - x & \forall i & \quad [\text{km}] \\
+& 0 \le x \le 170 & & [\text{km}] \\
+& d_i \ge 0 & \forall i & \quad [\text{km}]
+\end{aligned}
+$$ {#eq-b-lin-ruta5}
+
+La cota $0 \le x \le 170$ dice que el centro queda entre Parral y Los Ángeles. Las unidades
+cuadran: $w_i$ [camiones/semana] por $d_i$ [km] da camión·km por semana. $z$ mide solo la ida;
+como cada camión va y vuelve, el recorrido es $2z$. Si cada camión·km cuesta, por ejemplo, 1,2 M\$,
+el costo es $2 \cdot 1{,}2 \cdot z = 2{,}4\,z$ M\$/semana; el óptimo no cambia.
+
+**Modelo (forma 2).** Con la descomposición, se reemplaza cada par de restricciones por una
+igualdad:
+
+$$
+\begin{aligned}
+\min \quad & z = \sum_{i=1}^{5} w_i\, (u_i + v_i) & & [\text{camión·km/semana}] \\
+\text{s.a.} \quad & x - a_i = u_i - v_i & \forall i & \quad [\text{km}] \\
+& 0 \le x \le 170 & & [\text{km}] \\
+& u_i,\ v_i \ge 0 & \forall i & \quad [\text{km}]
+\end{aligned}
+$$ {#eq-b-lin-ruta5-pm}
+
+*Código en el lado J: `eb-05-11` (JuMP, Pyomo).*
+
+**Solución.** El solver entrega $x = 60$: el centro queda **en Chillán**, con
+$z = 2.165$ camión·km por semana de ida: 4.330 de ida y vuelta, que a 1,2 M\$/camión·km son
+5.196 M\$/semana.
+
+| Ciudad | Distancia $d_i$ [km] | $u_i$ (centro más allá) | $v_i$ (centro más acá) | $w_i\,d_i$ [camión·km/semana] |
+|:---:|---:|---:|---:|---:|
+| Parral | 60 | 60 | 0 | 240 |
+| San Carlos | 25 | 25 | 0 | 150 |
+| Chillán | 0 | 0 | 0 | 0 |
+| Bulnes | 25 | 0 | 25 | 125 |
+| Los Ángeles | 110 | 0 | 110 | 1.650 |
+| **Total** | | | | **2.165** |
+
+: Solución de la Ruta 5. {#tbl-b-lin-ruta5-sol}
+
+Observe que en cada fila $u_i$ o $v_i$ es cero: el solver nunca "infla" las dos a la vez, porque
+eso aumentaría el costo.
+
+**¿Por qué Chillán?** Imagine que el centro está en Chillán y lo mueve 1 km hacia Los Ángeles. Se
+acerca a Bulnes y Los Ángeles (5 + 15 = 20 camiones ahorran 1 km cada uno) y se aleja de Parral,
+San Carlos y Chillán (4 + 6 + 20 = 30 camiones recorren 1 km más). Pierde. Si lo mueve hacia
+Parral, pierde todavía más. El óptimo está en la ciudad donde los camiones acumulados "de un lado"
+superan por primera vez la mitad del total; a ese punto se le llama **mediana ponderada**.
+
+**Qué pasa si Los Ángeles crece.** Si Los Ángeles pasa de 15 a 30 camiones por semana y se vuelve
+a resolver, el centro salta a **Bulnes** ($x = 85$), con $z = 3.690$ camión·km por semana.
+Dejarlo en Chillán costaría $3.815$. El salto es discreto: el óptimo pasa de una ciudad a otra, y
+no a un punto intermedio, porque la función objetivo está hecha de tramos rectos (@fig-b-05-05).
+
+![Objetivo según la posición del centro.](../figures-b/fig-b-05-05.svg){#fig-b-05-05 width=80%}
+
+::: {#exr-b-lin-riego}
+## Repartir agua de riego con equidad
+
+En un día de sequía, el canal que abastece a tres sectores de Collao Agro en Ñuble entrega
+**1.200 m³/día**. Cada sector tiene un requerimiento y el ramal que llega al sector del maíz es
+angosto:
+
+| Sector | Cultivo | Requerimiento $D_i$ [m³/día] | Capacidad del ramal [m³/día] |
+|:---:|:---:|---:|:---:|
+| Norte | Arándanos | 400 | sin límite |
+| Centro | Maíz | 600 | 420 |
+| Sur | Trigo | 500 | sin límite |
+
+: Datos del riego. {#tbl-b-lin-riego}
+
+Como el agua no alcanza (se piden 1.500 m³/día), el administrador quiere que **el sector peor
+atendido reciba la mayor fracción posible de su requerimiento**.
+:::
+
+**Solución.**
+
+**Variables.** $w_i$: agua entregada al sector $i$ [m³/día]; $F$: fracción del requerimiento que
+recibe el sector peor atendido [adimensional].
+
+**Modelo (max-min).**
+
+$$
+\begin{aligned}
+\max \quad & F & & [\text{adimensional}] \\
+\text{s.a.} \quad & w_i \ge F\, D_i & \forall i & \quad [\text{m³/día}] \\
+& w_1 + w_2 + w_3 \le 1.200 & & [\text{m³/día}] \\
+& w_i \le D_i & \forall i & \quad [\text{m³/día}] \\
+& w_2 \le 420 & & [\text{m³/día}] \\
+& w_i \ge 0,\ F \ge 0 & &
+\end{aligned}
+$$ {#eq-b-lin-riego}
+
+La restricción $w_i \ge F\,D_i$ es lineal porque $D_i$ es un dato. El requerimiento es lo máximo
+que le sirve a cada sector (regar por encima no aporta), de ahí $w_i \le D_i$. Las unidades
+cuadran: $F$ no tiene unidad y $D_i$ está en m³/día.
+
+**Solución.** El solver entrega $F = 0{,}7$. El maíz no puede recibir más de 420 m³/día, que son
+el 70 % de sus 600; ese ramal es el cuello de botella de la equidad. Sin el ramal angosto, la
+respuesta sería $F = 1.200/1.500 = 0{,}8$ para todos.
+
+Pero $F = 0{,}7$ no fija el reparto: $w = (280, 420, 350)$ m³/día, exactamente el 70 % para cada
+sector, también es óptima, **y deja sin usar 150 m³/día**. El modelo max-min solo se preocupa del
+peor sector; una vez que este queda al 70 %, le da lo mismo qué pasa con el resto del agua, y el
+solver puede entregar cualquiera de esos repartos (según la versión, HiGHS puede devolver uno que
+usa toda el agua y otro que no). Es una falla típica de
+los objetivos min-max y max-min: la solución que entrega el solver puede ser una de muchas, y no
+necesariamente la más sensata.
+
+La corrección es resolver **en dos etapas**: primero se obtiene $F^* = 0{,}7$; después se fija
+$F \ge 0{,}7$ y se maximiza el agua total entregada $w_1 + w_2 + w_3$. Como los topes suman
+$400 + 420 + 500 = 1.320 \ge 1.200$ m³/día, el canal se puede usar completo. La segunda etapa
+entrega, por ejemplo, $w = (280, 420, 500)$ o $w = (400, 420, 380)$: los 1.200 m³/día se usan
+completos, ningún sector recibe más que su requerimiento y el peor sigue al 70 %. Los 150 m³/día
+sobre el 70 % se pueden repartir entre Norte y Sur de muchas formas, así que Julia y Python pueden
+entregar repartos distintos con el mismo total.
+
+*Código en el lado J: `eb-05-12` (JuMP, Pyomo).*
+
+::: {#exr-b-lin-yogur}
+## Pedidos de yogur que no caben en la planta
+
+La planta de yogur de Collao Alimentos envasa a lo más **1.000 cajas por semana**. Esta semana
+llegaron pedidos de tres supermercados que suman 1.200 cajas. Cada contrato fija un margen y una
+**multa por caja no entregada**:
+
+| Cliente | Pedido $q_i$ [cajas/semana] | Margen $m_i$ [M\$/caja] | Multa $p_i$ [M\$/caja no entregada] |
+|:---:|---:|---:|---:|
+| Supermercado A | 500 | 3 | 5 |
+| Supermercado B | 400 | 4 | 1 |
+| Supermercado C | 300 | 5 | 1 |
+
+: Datos de los pedidos de yogur. {#tbl-b-lin-yogur}
+
+¿Cuánto entregar a cada cliente?
+:::
+
+**Solución.**
+
+**Variables.** $v_i$: cajas entregadas al cliente $i$ [cajas/semana]; $f_i$: cajas que faltan
+del pedido del cliente $i$ [cajas/semana].
+
+**Como restricción dura.** Si se exige entregar cada pedido completo ($v_i = q_i$), el modelo es
+**infactible**: 1.200 cajas no caben en 1.000. El solver no dice qué hacer; solo dice "no se
+puede".
+
+**Como restricción blanda.**
+
+$$
+\begin{aligned}
+\max \quad & z = \sum_{i} m_i\, v_i - \sum_{i} p_i\, f_i & & [\text{M\$/semana}] \\
+\text{s.a.} \quad & v_i + f_i = q_i & \forall i & \quad [\text{cajas/semana}] \\
+& v_1 + v_2 + v_3 \le 1.000 & & [\text{cajas/semana}] \\
+& v_i,\ f_i \ge 0 & \forall i &
+\end{aligned}
+$$ {#eq-b-lin-yogur}
+
+La capacidad de envasado sigue siendo dura: es física. Los pedidos se volvieron blandos.
+
+**Solución.** El solver entrega $v = (500, 200, 300)$: se cumplen completos los pedidos de A y C
+y **al supermercado B le faltan 200 cajas**. La utilidad es
+$z = 3 \cdot 500 + 4 \cdot 200 + 5 \cdot 300 - 1 \cdot 200 = 3.600$ M\$/semana.
+
+¿Por qué B? Entregar una caja a un cliente vale su margen **más la multa que se evita**:
+$3 + 5 = 8$ M\$ para A, $4 + 1 = 5$ M\$ para B y $5 + 1 = 6$ M\$ para C. B es el que menos vale.
+
+Compare con lo que haría alguien que mira solo los márgenes: atender primero a C (5 M\$), después a
+B (4 M\$) y dejar corto a A (3 M\$). Ese plan, $v = (300, 400, 300)$, parece mejor si se olvidan
+las multas ($z = 4.000$), pero su utilidad **real** es
+$3 \cdot 300 + 4 \cdot 400 + 5 \cdot 300 - 5 \cdot 200 = 3.000$ M\$/semana: **600 M\$ menos** que
+el plan del modelo. Ignorar el costo de violar una restricción blanda es tan grave como olvidar la
+restricción.
+
+*Código en el lado J: `eb-05-13` (JuMP, Pyomo).*
+
+::: {#exr-b-lin-diagnostico}
+## Un plan infactible: dónde está el problema
+
+El taller de Collao Maderas fabrica **veladores** ($x_1$, utilidad 20 M\$/velador) y
+**camarotes** ($x_2$, utilidad 50 M\$/camarote). Esta semana firmó contratos por **al menos 40
+veladores y 30 camarotes**. Los recursos semanales son:
+
+| Recurso | Velador | Camarote | Disponible |
+|:---:|---:|---:|---:|
+| Corte [h/mueble] | 1 | 2 | 100 h/semana |
+| Armado [h/mueble] | 2 | 5 | 220 h/semana |
+| Tableros [tableros/mueble] | 2 | 4 | 200 tableros/semana |
+
+: Recursos del taller. {#tbl-b-lin-diagnostico}
+
+a) Plantee el modelo con todas las restricciones como duras y resuélvalo.
+b) Agregue una holgura a **cada** restricción, con una penalización de 1.000 por unidad de
+   violación, para que el solver indique dónde está el problema. Interprete la respuesta.
+c) El jefe de planta informa los costos reales: el armado puede hacer hasta 20 horas extra a
+   15 M\$/h, y los contratos cobran una multa de 30 M\$ por velador y 80 M\$ por camarote no
+   entregado; el corte y los tableros no se pueden ampliar esta semana. Plantee el modelo con
+   esas restricciones blandas y resuélvalo.
+:::
+
+**Solución.**
+
+**a) Versión dura.** Con $x_1 \ge 40$ y $x_2 \ge 30$, el armado necesita al menos
+$2 \cdot 40 + 5 \cdot 30 = 230$ h, y hay 220: el solver responde **infactible**. Aquí el
+diagnóstico se hace a mano porque el modelo es chico; con cien restricciones, no.
+
+**b) Diagnóstico con holguras.** Se agrega una variable $s_k \ge 0$ a cada restricción $k$, en el
+sentido que la "ablanda", y se resta $1.000 \sum_k s_k$ en el objetivo:
+
+$$
+\begin{aligned}
+\max \quad & z = 20\,x_1 + 50\,x_2 - 1.000\,(s_1 + s_2 + s_3 + s_4 + s_5) & & \\
+\text{s.a.} \quad & x_1 + 2\,x_2 \le 100 + s_1 & & [\text{h de corte/semana}] \\
+& 2\,x_1 + 5\,x_2 \le 220 + s_2 & & [\text{h de armado/semana}] \\
+& 2\,x_1 + 4\,x_2 \le 200 + s_3 & & [\text{tableros/semana}] \\
+& x_1 + s_4 \ge 40 & & [\text{veladores/semana}] \\
+& x_2 + s_5 \ge 30 & & [\text{camarotes/semana}] \\
+& x_1,\ x_2,\ s_1, \dots, s_5 \ge 0 & &
+\end{aligned}
+$$ {#eq-b-lin-diagnostico}
+
+El objetivo no tiene unidad única, porque las holguras se miden en horas, tableros y muebles: es
+una herramienta de diagnóstico, no un plan. El solver entrega $x = (40, 28)$ con $s_5 = 2$ y las
+demás holguras en cero: **el sistema es infactible por 2 camarotes**. Que haya elegido el
+contrato de camarotes y no el armado se debe a las unidades: dejar de hacer un camarote libera
+5 h de armado, así que basta violar ese contrato en 2 unidades, mientras que violar el armado
+exige 10 unidades (horas). Con la misma penalización por unidad, el solver viola la restricción
+que se mide en "unidades más grandes". El diagnóstico dice **qué restricciones están en
+conflicto** (armado y contratos), no cuál conviene violar.
+
+*Código en el lado J: `eb-05-14` (JuMP, Pyomo).*
+
+**c) Con costos reales.** Sean $h$ las horas extra de armado [h/semana] y $f_1$, $f_2$ los
+veladores y camarotes no entregados [muebles/semana]:
+
+$$
+\begin{aligned}
+\max \quad & z = 20\,x_1 + 50\,x_2 - 15\,h - 30\,f_1 - 80\,f_2 & & [\text{M\$/semana}] \\
+\text{s.a.} \quad & x_1 + 2\,x_2 \le 100 & & [\text{h de corte/semana}] \\
+& 2\,x_1 + 5\,x_2 \le 220 + h & & [\text{h de armado/semana}] \\
+& 2\,x_1 + 4\,x_2 \le 200 & & [\text{tableros/semana}] \\
+& x_1 + f_1 \ge 40, \quad x_2 + f_2 \ge 30 & & [\text{muebles/semana}] \\
+& 0 \le h \le 20 & & [\text{h/semana}] \\
+& x_1,\ x_2,\ f_1,\ f_2 \ge 0 & &
+\end{aligned}
+$$ {#eq-b-lin-diagnostico-real}
+
+El solver entrega $x = (40, 30)$ con $h = 10$ horas extra y sin multas: utilidad de
+**2.150 M\$/semana**. Con precios reales la respuesta es otra que en b): diez horas extra cuestan
+150 M\$, mientras que dejar 2 camarotes sin entregar costaría $2 \cdot (50 + 80) = 260$ M\$ entre
+utilidad perdida y multa. El corte y los tableros quedan justos (100 h y 200 tableros): si
+hubiera que fabricar más, esos serían los siguientes cuellos de botella.
+
+
+## Ejercicios resueltos {#sec-b-capacidad-resueltos}
+
+### Capacidad y recursos
+
+::: {#exr-b-cap-repisas}
+## Repisas y zapateros
+
+El taller pequeño de Collao Maderas fabrica **repisas** y **zapateros** de pino. Cada mueble pasa
+por el **corte**, la **pintura** y el **lijado**, con los datos semanales de la
+@tbl-b-cap-repisas. Todo lo que se fabrica se vende.
+
+| Recurso | Repisa | Zapatero | Disponible |
+|:---:|---:|---:|:---:|
+| Corte [h/mueble] | 1 | 2 | 80 h/semana |
+| Pintura [h/mueble] | 3 | 2 | 120 h/semana |
+| Lijado [h/mueble] | 1 | 1 | 60 h/semana |
+| **Utilidad [M\$/mueble]** | **15** | **20** | |
+
+: Datos de las repisas y los zapateros. {#tbl-b-cap-repisas}
+
+a) Plantee el modelo lineal y resuélvalo con el método gráfico.
+b) Indique qué recursos son cuellos de botella y cuánta holgura tiene cada uno.
+:::
+
+**Respuesta.** 20 repisas y 30 zapateros por semana, con una utilidad de 900 M\$/semana. El corte
+(80 h) y la pintura (120 h) quedan ocupados por completo; el lijado usa 50 h y tiene una holgura
+de 10 h/semana.
+
+::: {#exr-b-cap-poleras}
+## Poleras y polerones estampados
+
+Empresas Nonguén tiene un taller que estampa **poleras** y **polerones** para centros de
+estudiantes. Cada prenda pasa por dos máquinas, cada una disponible **8 horas al día**:
+
+- la **estampadora** procesa 30 poleras por hora, o bien 20 polerones por hora;
+- la **planchadora y empaque** procesa 40 poleras por hora, o bien 10 polerones por hora (el
+  polerón es grueso y se plancha por partes).
+
+La utilidad es de 3 M\$ por polera y 5 M\$ por polerón, y todo lo que se estampa se vende.
+
+a) Escriba los coeficientes de cada restricción en horas por prenda y plantee el modelo.
+b) Multiplique cada restricción por un número que deje coeficientes enteros y resuelva con el
+   método gráfico.
+:::
+
+**Respuesta.** 192 poleras y 32 polerones al día, con una utilidad de 736 M\$/día. Las dos
+máquinas trabajan las 8 horas (holgura cero). Con coeficientes enteros, las restricciones quedan
+$2x_1 + 3x_2 \le 480$ (estampadora, multiplicada por 60) y $x_1 + 4x_2 \le 320$ (planchadora,
+multiplicada por 40).
+
+::: {#exr-b-cap-bicicletas}
+## Bicicletas urbanas, de montaña y eléctricas
+
+Empresas Los Lirios arma **bicicletas urbanas**, **de montaña** y **eléctricas** en un galpón de
+Talcahuano. Cada bicicleta pasa por **soldadura** del marco, **pintura** y **armado**; los datos
+semanales son los de la @tbl-b-cap-bicicletas. Todo lo que se arma se vende.
+
+| Recurso | Urbana | Montaña | Eléctrica | Disponible |
+|:---:|---:|---:|---:|:---:|
+| Soldadura [h/bicicleta] | 2 | 3 | 3 | 125 h/semana |
+| Pintura [h/bicicleta] | 1 | 1 | 2 | 60 h/semana |
+| Armado [h/bicicleta] | 2 | 3 | 6 | 170 h/semana |
+| **Utilidad [M\$/bicicleta]** | **40** | **55** | **80** | |
+
+: Datos de las bicicletas. {#tbl-b-cap-bicicletas}
+
+Plantee el modelo lineal y resuélvalo con un solver. ¿Qué recursos quedan ocupados por completo?
+:::
+
+**Respuesta.** 10 bicicletas urbanas, 20 de montaña y 15 eléctricas por semana, con una utilidad
+de 2.700 M\$/semana. Los tres recursos quedan ocupados por completo (125 h de soldadura, 60 h de
+pintura y 170 h de armado; holgura cero en los tres).
+
+::: {#exr-b-cap-casino}
+## Almuerzos y sándwiches en el casino
+
+La cocina del casino de Collao Servicios prepara **almuerzos** y **sándwiches** para llevar. Los
+cocineros dicen que en una jornada la **cocina** alcanza a preparar 600 almuerzos si solo hace
+almuerzos, o 900 sándwiches si solo hace sándwiches. El **empaque** alcanza a envasar 800
+almuerzos o 600 sándwiches en la jornada. Cualquier combinación intermedia es posible, repartiendo
+el tiempo de cada área. La utilidad es de 2 M\$ por almuerzo y 1,5 M\$ por sándwich, y todo se
+vende.
+
+a) Plantee el modelo usando la **fracción de la jornada** que ocupa cada producto en cada área.
+b) Un practicante propone las restricciones $x_1 \le 600$, $x_2 \le 900$, $x_1 \le 800$ y
+   $x_2 \le 600$. Resuelva su modelo y explique por qué su plan no se puede cumplir.
+:::
+
+**Respuesta.** a) 400 almuerzos y 300 sándwiches por jornada, con una utilidad de
+1.250 M\$/jornada; la cocina y el empaque ocupan la jornada completa
+($\tfrac{400}{600} + \tfrac{300}{900} = 1$ y $\tfrac{400}{800} + \tfrac{300}{600} = 1$).
+b) El modelo del practicante entrega 600 almuerzos y 600 sándwiches, con 2.100 M\$/jornada; ese
+plan necesitaría $\tfrac{600}{600} + \tfrac{600}{900} = 1\tfrac{2}{3}$ jornadas de cocina y
+$\tfrac{600}{800} + \tfrac{600}{600} = 1\tfrac{3}{4}$ jornadas de empaque: trata cada producto
+como si tuviera la cocina y el empaque solo para él.
+
+
+### Demanda, relaciones entre variables, comprar y vender
+
+::: {#exr-b-dem-helados}
+## Helados con contrato
+
+La heladería artesanal de Empresas Los Lirios, en Concepción, produce helado de **chocolate** y
+de **frutilla**, que vende en envases de 1 litro. Los datos diarios son:
+
+- la **mezcladora** trabaja 600 minutos al día; un litro de chocolate ocupa 2 minutos y uno de
+  frutilla, 3 minutos;
+- el proveedor entrega **250 envases** al día;
+- el mercado compra **a lo más 200 litros** de chocolate al día;
+- un **contrato con Collao Servicios** (para sus cafeterías) obliga a entregar **al menos
+  80 litros** de frutilla al día.
+
+La utilidad es de 5 M\$ por litro de chocolate y 4 M\$ por litro de frutilla.
+
+a) Plantee el modelo y resuélvalo con el método gráfico. Indique las holguras y el excedente del
+   contrato.
+b) ¿Cuánto le "cuesta" el contrato a la heladería?
+:::
+
+**Respuesta.** a) 170 L de chocolate y 80 L de frutilla al día, con una utilidad de
+1.170 M\$/día. Los envases (250) y el contrato (80 L, excedente cero) son activos; la mezcladora
+tiene una holgura de 20 min/día y el mercado de chocolate, 30 L/día. b) Sin el contrato, el óptimo
+sería 200 L de chocolate y 50 L de frutilla, con 1.200 M\$/día: el contrato cuesta 30 M\$/día.
+
+::: {#exr-b-dem-papas}
+## Papas y porotos con rotación
+
+Un campo de Collao Agro en Ñuble tiene **120 ha** disponibles para la próxima temporada y
+derechos de riego por **360 mil m³** de agua. Se puede sembrar **papas**, que necesitan 4 mil m³
+de agua por hectárea, y **porotos**, que necesitan 2 mil m³ por hectárea. Para cuidar el suelo
+(rotación de cultivos), el agrónomo exige que la **superficie de papas no supere el doble** de la
+de porotos. La utilidad es de 5 MM\$/ha de papas y 2 MM\$/ha de porotos en la temporada.
+
+a) Plantee el modelo, con la relación entre cultivos escrita con todas las variables a la
+   izquierda, y resuélvalo con el método gráfico.
+b) ¿Cuánto cuesta la regla de rotación en esta temporada?
+:::
+
+**Respuesta.** a) 72 ha de papas y 36 ha de porotos, con una utilidad de 432 MM\$/temporada. El
+agua (360 mil m³) y la rotación ($x_1 - 2x_2 \le 0$) son activas; quedan 12 ha sin sembrar.
+b) Sin la regla, el óptimo sería 90 ha de papas y nada de porotos, con 450 MM\$/temporada: la
+rotación cuesta 18 MM\$ en la temporada (a cambio de cuidar el suelo para las siguientes).
+
+::: {#exr-b-dem-harina}
+## Pan amasado, hallullas y harina adicional
+
+La panadería de Collao Alimentos en Chillán hornea **pan amasado** y **hallullas** en bandejas.
+Para mañana tiene **300 kg de harina** en bodega, ya pagados. Si le conviene, puede comprar hasta
+**120 kg** más a un molino vecino, a 1 M\$/kg. Los demás datos diarios son:
+
+| Concepto | Pan amasado | Hallulla | Disponible |
+|:---:|---:|---:|:---:|
+| Harina [kg/bandeja] | 2 | 3 | 300 kg/día en bodega + lo que se compre |
+| Horno [bandejas] | 1 | 1 | 140 bandejas/día |
+| Amasadora [min/bandeja] | 3 | 2 | 360 min/día |
+| **Utilidad sin contar la harina [M\$/bandeja]** | **6** | **7** | |
+
+: Datos de la panadería. {#tbl-b-dem-harina}
+
+a) Defina una variable para la harina comprada, plantee el modelo y resuélvalo con un solver.
+b) ¿Cuánto vale para la panadería tener la opción de comprar harina?
+:::
+
+**Respuesta.** a) 80 bandejas de pan amasado y 60 de hallullas al día, comprando 40 kg de harina,
+con una utilidad de 860 M\$/día. Se usan 340 kg de harina (los 300 de bodega y los 40
+comprados); el horno y la amasadora quedan ocupados por completo; la cota de compra tiene una
+holgura de 80 kg. b) Sin comprar harina, el óptimo es 96 bandejas de pan amasado y 36 de
+hallullas, con 828 M\$/día: la opción de compra vale 32 M\$/día.
+
+::: {#exr-b-dem-terraza}
+## Mesas y bancas para la tienda y para Los Lirios
+
+Collao Maderas fabrica **mesas** y **bancas** de terraza. Las vende en su **tienda propia** de
+Concepción o a la cadena de tiendas de Empresas Los Lirios. Los datos semanales son:
+
+- el **taller** dispone de 400 h; una mesa toma 5 h y una banca, 3 h;
+- hay **460 tableros** en bodega, ya pagados; una mesa usa 6 y una banca, 4;
+- la tienda propia vende **a lo más 30 mesas y 40 bancas**, a 120 M\$ y 70 M\$ por unidad;
+- Los Lirios compra todo lo que se le ofrezca, a 90 M\$ por mesa y 50 M\$ por banca, pero su
+  contrato exige recibir **al menos 10 mesas**;
+- el costo variable de fabricación (barniz, herrajes y mano de obra por pieza, sin contar los
+  tableros) es de 50 M\$ por mesa y 30 M\$ por banca;
+- el arriendo de la tienda es de 800 M\$ semanales.
+
+a) Defina variables de venta por producto y destino, escriba el balance entre lo fabricado y lo
+   vendido, y plantee el modelo. ¿Qué costos entran en la función objetivo?
+b) Resuélvalo con un solver.
+:::
+
+**Respuesta.** Se fabrican 50 mesas y 40 bancas por semana; la tienda vende 30 mesas y
+40 bancas, y Los Lirios recibe 20 mesas y ninguna banca. La función objetivo (ingresos menos
+costos variables; sin los tableros, que son un costo hundido, ni el arriendo, que es fijo) vale
+4.500 M\$/semana; descontado el arriendo, la utilidad neta es de 3.700 M\$/semana. Los tableros
+son el recurso activo (460 usados); el taller usa 370 h y tiene una holgura de 30 h/semana.
+
+
+### Procesos y balance de materia
+
+::: {#exr-b-proc-jugo}
+## Jugo, orujo y compota de manzana
+
+La planta de Collao Alimentos en Curicó procesa manzanas. Cada día puede comprar hasta **100 t de
+manzanas** a 200 M\$/t. En la **selección** se descarta el 20 % de la fruta (golpeada o
+podrida), sin valor. La fruta seleccionada va a una de dos líneas:
+
+- la **prensa**, que procesa a lo más 60 t de fruta por día: cada tonelada de fruta entrega
+  0,6 t de **jugo** y 0,4 t de **orujo** (la pulpa y la piel que quedan), que se vende como
+  alimento para animales;
+- la **línea de compota**, que procesa a lo más 30 t de fruta por día: cada tonelada de fruta
+  entrega 0,8 t de **compota** (el resto es agua evaporada y cáscara).
+
+| Producto | Rendimiento [t/t de fruta seleccionada] | Precio [M\$/t] | Venta máxima [t/día] |
+|:---:|---:|---:|---:|
+| Jugo | 0,6 (prensa) | 600 | sin límite |
+| Orujo | 0,4 (prensa) | 50 | sin límite |
+| Compota | 0,8 (línea de compota) | 900 | 20 |
+
+: Datos de la planta de manzanas. {#tbl-b-proc-jugo}
+
+Plantee un modelo con una variable por flujo (manzanas compradas, fruta seleccionada, fruta a
+cada línea y cada producto) y encuentre el plan diario de mayor utilidad.
+:::
+
+**Respuesta.** Comprar las 100 t de manzanas; de las 80 t seleccionadas, 25 t van a la línea de
+compota (20 t de compota, el máximo que se vende) y 55 t a la prensa (33 t de jugo y 22 t de
+orujo). La utilidad es de **18.900 M\$/día**. Limitan la fruta disponible y la venta de compota;
+la prensa queda con una holgura de 5 t de fruta por día.
+
+::: {#exr-b-proc-aserradero}
+## Tablas, astillas y pellet en un aserradero
+
+El aserradero de Collao Maderas en Concepción compra hasta **200 m³ de trozos** de pino por día,
+a 40 M\$/m³, y los procesa todos en la sierra. Cada metro cúbico de trozo entrega 0,5 m³ de
+**tablas verdes**, 0,3 m³ de **astillas** y 0,2 m³ de **aserrín**.
+
+- Las tablas verdes se venden a 150 M\$/m³ (a lo más 80 m³/día) o pasan por el **horno de
+  secado**, que recibe hasta 40 m³ de tablas verdes por día, cuesta 20 M\$ por m³ que entra y
+  entrega 0,9 m³ de **tabla seca** por m³ verde (la madera se contrae al secarse). La tabla seca
+  se vende a 220 M\$/m³, sin límite.
+- Las astillas se venden a una planta de celulosa a 30 M\$/m³, sin límite.
+- El aserrín puede ir a una **peletizadora**, que entrega 0,25 t de **pellet** por m³ de aserrín
+  y produce a lo más 8 t de pellet por día; el pellet se vende a 200 M\$/t. El aserrín que no se
+  peletiza se quema en la caldera de la planta, sin costo ni ingreso.
+
+Plantee el modelo con los balances de cada etapa (incluido el destino del aserrín) y encuentre el
+plan de mayor utilidad.
+:::
+
+**Respuesta.** Comprar y aserrar los 200 m³ de trozos. De los 100 m³ de tablas verdes, 40 m³ van
+al horno (36 m³ de tabla seca) y 60 m³ se venden verdes; se venden 60 m³ de astillas; de los
+40 m³ de aserrín, 32 m³ se peletizan (8 t de pellet, el tope) y **8 m³ se queman**. La utilidad
+es de **11.520 M\$/día**. Sin la variable "aserrín quemado", el balance obligaría a peletizar
+todo el aserrín: el aserradero no podría pasar de 160 m³ de trozos y la utilidad bajaría a
+9.760 M\$/día.
+
+
+### Proporciones y mezclas
+
+::: {#exr-b-mez-cafe}
+## La mezcla de café de las cafeterías Collao
+
+Collao Servicios tuesta cada semana **1.000 kg** de la mezcla de café que sirve en sus
+cafeterías. Dispone de tres cafés verdes, con un puntaje de **sabor** y un índice de **acidez**
+que mide el panel de catadores (escalas de 1 a 10):
+
+| Café | Sabor [puntos] | Acidez [puntos] | Costo [M\$/kg] |
+|:---:|---:|---:|---:|
+| Colombiano | 9 | 8 | 8 |
+| Brasileño | 7 | 5 | 6 |
+| Robusta | 4 | 3 | 4 |
+
+: Datos de los cafés. {#tbl-b-mez-cafe}
+
+La mezcla debe tener un sabor promedio (ponderado por kilogramos) de **al menos 7 puntos**, una
+acidez promedio de **a lo más 6 puntos**, y, porque la carta dice "con café colombiano", **al
+menos 30 %** de café colombiano. Como la cantidad de mezcla está fija y lo que se decide es la
+receta, el objetivo es **minimizar el costo**. Escriba las especificaciones como restricciones
+lineales y resuelva.
+:::
+
+**Respuesta.** 300 kg de café colombiano, 500 kg de brasileño y 200 kg de robusta, con un costo
+de **6.200 M\$/semana** (6,2 M\$/kg). El mínimo de café colombiano y el sabor (exactamente 7
+puntos) quedan activos; la acidez promedio es 5,5 puntos, con holgura.
+
+::: {#exr-b-mez-frutos-secos}
+## Dos mezclas de frutos secos
+
+Collao Alimentos envasa dos mezclas de frutos secos, la **premium** (14 M\$/kg) y la
+**económica** (7 M\$/kg), con los ingredientes de la @tbl-b-mez-frutos-secos. No hay costos
+de envasado relevantes y la cantidad de cada mezcla es una decisión.
+
+| Ingrediente | Disponible [kg/semana] | Costo [M\$/kg] |
+|:---:|---:|---:|
+| Maní | 600 | 3 |
+| Almendra | 300 | 10 |
+| Nuez | 200 | 9 |
+| Pasas | 400 | 4 |
+
+: Ingredientes de las mezclas de frutos secos. {#tbl-b-mez-frutos-secos}
+
+- Premium: a lo más 20 % de maní y al menos 60 % de almendra y nuez (juntas); se venden a lo más
+  800 kg por semana.
+- Económica: a lo más 50 % de maní y al menos 25 % de pasas; se vende todo lo que se produce.
+
+Plantee el modelo con variables $x_{ij}$ [kg de ingrediente $i$ en la mezcla $j$/semana], con los
+porcentajes escritos respecto del **total de cada mezcla**, que también es variable, y
+resuélvalo.
+:::
+
+**Respuesta.** Utilidad de **7.180 M\$/semana**, con 800 kg de mezcla premium (el máximo) y 520 kg
+de económica. El maní queda en su tope en ambas mezclas: 160 kg en la premium (20 %) y 260 kg en
+la económica (50 %); sobran 180 kg de maní. La almendra, la nuez y las pasas se usan completas.
+El reparto de almendra, nuez y pasas entre las dos mezclas **no es único**: el solver puede
+entregar, por ejemplo, 280 kg de almendra y 200 kg de nuez en la premium, o 300 kg y 180 kg, con
+la misma utilidad.
+
+
+### Linealizaciones
+
+::: {#exr-b-lin-bodega}
+## Una bodega para cuatro cafeterías
+
+Collao Servicios quiere ubicar una bodega que abastezca a cuatro cafeterías en Concepción. Como
+las calles forman una cuadrícula, la distancia entre dos puntos es **rectilínea**:
+$|X - a_i| + |Y - b_i|$, donde $(X, Y)$ es la ubicación de la bodega.
+
+| Cafetería | Este $a_i$ [km] | Norte $b_i$ [km] | Despachos $w_i$ [despachos/semana] |
+|:---:|---:|---:|---:|
+| 1 | 2 | 1 | 30 |
+| 2 | 6 | 3 | 10 |
+| 3 | 9 | 8 | 25 |
+| 4 | 4 | 7 | 20 |
+
+: Cafeterías de Collao Servicios. {#tbl-b-lin-bodega}
+
+Linealice el modelo que minimiza la distancia total recorrida por semana,
+$\sum_i w_i\,(|X - a_i| + |Y - b_i|)$, y resuélvalo.
+:::
+
+**Respuesta.** La bodega queda en $(X, Y) = (4, 7)$ km, junto a la cafetería 4, con
+**450 despacho·km por semana**. El problema se separa en dos medianas ponderadas, una por eje:
+en cada eje, el óptimo es el punto donde los despachos acumulados superan por primera vez la
+mitad del total (42,5 de 85).
+
+::: {#exr-b-lin-horas-extra}
+## Horas extra: una capacidad blanda
+
+La planta de empanadas de Collao Alimentos fabrica lotes de **pino** (12 M\$/lote) y de **queso**
+(8 M\$/lote), con demanda máxima de 160 y 150 lotes por semana. El horno usa 0,5 h por lote de
+pino y 0,4 h por lote de queso, con 120 h normales por semana; el armado usa 0,2 h y 0,3 h por
+lote, con 80 h por semana. El horno puede trabajar hasta **30 horas extra** a 10 M\$/h.
+
+a) Escriba la capacidad del horno como restricción blanda y encuentre el plan de mayor utilidad.
+b) Compare con el plan sin horas extra (capacidad dura).
+:::
+
+**Respuesta.** a) 160 lotes de pino y 150 de queso, con **20 horas extra**: utilidad de
+**2.920 M\$/semana**. Solo se usan 20 de las 30 horas extra posibles porque la demanda se cumple
+completa; el armado usa 77 de sus 80 h. b) Sin horas extra, 160 de pino y 100 de queso, con
+2.720 M\$/semana: las horas extra valen 200 M\$/semana netos.
+
+
+## Ejercicios propuestos {#sec-b-capacidad-propuestos}
+
+### Capacidad y recursos
+
+::: {#exr-b-cap-prop-mesas}
+## Mesas de centro y bancas
+
+Collao Maderas fabrica **mesas de centro** y **bancas**. Una mesa de centro requiere 2 h de lijado
+y 1 h de barniz; una banca, 1 h de lijado y 2 h de barniz. Cada semana hay 40 h de lijado y 50 h
+de barniz. La utilidad es de 30 M\$ por mesa y 25 M\$ por banca, y todo se vende. Defina las
+variables con su unidad, plantee el modelo, resuélvalo con el método gráfico e indique las
+holguras.
+:::
+
+::: {#exr-b-cap-prop-cerezas}
+## Cajas y bolsas de cerezas
+
+La central frutícola de Collao Agro embala cerezas en **cajas de 5 kg** para exportación y en
+**bolsas de 1 kg** para supermercados. La **calibradora**, disponible 10 h al día, procesa 20 cajas
+por hora o 100 bolsas por hora. La **empacadora**, disponible 12 h al día, procesa 15 cajas por
+hora o 60 bolsas por hora. La utilidad es de 12 M\$ por caja y 2 M\$ por bolsa.
+
+a) Escriba cada restricción con coeficientes en horas por unidad y verifique sus unidades.
+b) Resuelva con el método gráfico. ¿Le parece razonable el plan que obtiene? ¿Qué dato faltaría
+   para que el modelo represente mejor la realidad de la temporada de cerezas?
+:::
+
+::: {#exr-b-cap-prop-imprenta}
+## Libros, cuadernos y agendas
+
+La imprenta de Empresas Nonguén produce, por lotes de 100 unidades, **libros**, **cuadernos** y
+**agendas**. Los cuadernos usan hojas que se compran ya rayadas, así que no pasan por la
+impresora. Los datos semanales son:
+
+| Recurso | Libros | Cuadernos | Agendas | Disponible |
+|:---:|---:|---:|---:|:---:|
+| Impresora [h/lote] | 3 | 0 | 3 | 60 h/semana |
+| Encuadernadora [h/lote] | 2 | 1 | 3 | 80 h/semana |
+| Papel [resmas/lote] | 10 | 8 | 6 | 400 resmas/semana |
+| **Utilidad [M\$/lote]** | **150** | **60** | **120** | |
+
+: Datos de la imprenta. {#tbl-b-cap-prop-imprenta}
+
+a) Plantee el modelo lineal. ¿Qué significa el cero de la tabla en la restricción de la impresora?
+b) Resuélvalo con un solver, calcule las holguras e indique cuáles recursos son renovables y
+   cuáles no.
+c) Si pudiera arrendar 10 h más de un solo recurso, ¿cuál elegiría? Justifique re-resolviendo.
+:::
+
+::: {#exr-b-cap-prop-lavanderia}
+## La lavandería industrial
+
+La lavandería de Collao Servicios atiende hoteles y clínicas de Concepción. Lava **sábanas**,
+**toallas** y **uniformes**, y planifica en kilogramos por semana. Trabaja 2 turnos de 8 horas,
+6 días a la semana. Los datos son:
+
+- el **lavado** (tres lavadoras que trabajan en paralelo) procesa en conjunto 120 kg/h de
+  cualquier tipo de ropa;
+- la **secadora** procesa 150 kg/h de sábanas, 90 kg/h de toallas (absorben más agua) y
+  120 kg/h de uniformes;
+- la **calandra** plancha solo sábanas, a 100 kg/h;
+- los uniformes se planchan a mano: cada kilogramo toma 4 minutos, y hay 3 personas para esa
+  tarea, cada una con 40 h a la semana;
+- el **detergente** disponible es de 300 L/semana; las sábanas y las toallas usan 0,02 L/kg y
+  los uniformes, 0,03 L/kg (se lavan dos veces).
+
+La utilidad es de 0,8 M\$/kg de sábanas, 0,6 M\$/kg de toallas y 1,5 M\$/kg de uniformes, y los
+clientes entregan toda la ropa que la lavandería sea capaz de procesar.
+
+a) Calcule la disponibilidad de cada recurso en una unidad semanal y escriba los coeficientes de
+   cada restricción. Cuide que cada fila quede en una sola unidad (horas, minutos o litros).
+b) Plantee el modelo completo, con la verificación dimensional de cada restricción.
+c) Resuélvalo con un solver e indique los cuellos de botella.
+d) Discuta el supuesto "los clientes entregan toda la ropa que se pueda procesar". ¿Qué
+   restricciones agregaría si los hoteles entregan a lo más cierta cantidad de toallas?
+:::
+
+### Demanda, relaciones entre variables, comprar y vender
+
+::: {#exr-b-dem-prop-cafeteria}
+## Sándwiches y ensaladas
+
+Una cafetería de Collao Servicios prepara cada mañana **sándwiches** y **ensaladas** para la
+venta del día. La cocina tiene 600 minutos de trabajo disponibles; un sándwich toma 4 minutos y
+una ensalada, 6. La vitrina refrigerada tiene espacio para 120 productos en total. En el mesón se
+venden a lo más 50 ensaladas al día, y una oficina vecina encargó **al menos 30 ensaladas** diarias
+(que se cuentan dentro de esas 50). La utilidad es de 1,5 M\$ por sándwich y 2,5 M\$ por ensalada.
+
+a) Plantee el modelo y resuélvalo con el método gráfico.
+b) ¿Qué ocurre si la oficina pasa a pedir al menos 60 ensaladas diarias y el máximo de 50 no
+   cambia? Explique qué le diría a la administradora de la cafetería.
+:::
+
+::: {#exr-b-dem-prop-cultivos}
+## Trigo, avena y raps
+
+Un campo de Collao Agro tiene 200 ha para sembrar **trigo**, **avena** y **raps**. La
+maquinaria está disponible 600 h en la temporada; una hectárea de trigo requiere 3 h, una de
+avena 2 h y una de raps 4 h. Por rotación de cultivos, la avena debe ocupar **al menos el 25 %**
+de la superficie sembrada, y **por cada 2 ha de trigo se puede sembrar a lo más 1 ha de raps**.
+La utilidad es de 1,2 MM\$/ha de trigo, 0,8 MM\$/ha de avena y 1,5 MM\$/ha de raps.
+
+a) Escriba las dos relaciones con todas las variables a la izquierda y pruébelas con números.
+b) Plantee el modelo completo y resuélvalo con un solver.
+c) ¿Es lo mismo "al menos el 25 % de la superficie sembrada" que "al menos el 25 % de las
+   200 ha"? Escriba ambas versiones y compare sus soluciones.
+:::
+
+::: {#exr-b-dem-prop-mermeladas}
+## Mermeladas con fruta comprada y temporeros
+
+La planta de conservas de Collao Alimentos prepara **mermelada de frutilla** y **mermelada de
+mora**, en cajas de 12 frascos. Para la próxima semana:
+
+- hay 800 kg de frutilla en bodega, ya pagados; se pueden comprar hasta 400 kg más a 1,5 M\$/kg;
+  una caja de mermelada de frutilla usa 4 kg;
+- hay 600 kg de mora en bodega, ya pagados, sin posibilidad de comprar más; una caja usa 3 kg;
+- cada caja, de cualquiera de las dos, requiere 0,5 h de mano de obra; la planta tiene
+  2 trabajadores permanentes con 45 h semanales cada uno, cuyo sueldo se paga igual;
+- se pueden contratar hasta 4 **temporeros** de media jornada (20 h/semana cada uno), a 180 M\$
+  semanales por persona;
+- la utilidad por caja, sin contar la fruta ni la mano de obra, es de 12 M\$ (frutilla) y 10 M\$
+  (mora).
+
+a) Defina las variables de producción, de compra de frutilla y de dotación, con sus unidades.
+b) Plantee el modelo. ¿Qué costos entran en la función objetivo y cuáles no?
+c) Resuélvalo con un solver. ¿El número de temporeros que entrega es un número entero? Si no lo
+   fuera, ¿bastaría con redondearlo?
+:::
+
+::: {#exr-b-dem-prop-pellets}
+## Hacer, comprar y vender pellet
+
+La planta de alimento para salmones de Collao Acuícola, en Puerto Montt, planifica una semana.
+Cada tonelada de pellet fabricada en la planta usa 0,4 t de **harina de pescado** y pasa por la
+**extrusora**, que procesa 8 t/h y está disponible 120 h/semana. Además:
+
+- hay 200 t de harina de pescado en bodega, pagadas a 1.300 M\$/t; se puede comprar más a
+  1.500 M\$/t;
+- el resto de los costos variables de fabricar en la planta es de 300 M\$ por tonelada;
+- Empresas Nonguén ofrece fabricar el mismo pellet (**maquila**), con su propia harina, hasta
+  200 t/semana, a 1.100 M\$/t;
+- el pellet se entrega a los **centros de cultivo** de Collao Acuícola, que reciben a lo más
+  600 t/semana y pagan un precio interno de 1.500 M\$/t, o se vende a Empresas Los Lirios, a
+  1.350 M\$/t, con un contrato que exige al menos 100 t/semana;
+- el arriendo de la planta es de 2.000 M\$ semanales.
+
+a) Defina las variables (fabricar, encargar a Nonguén, comprar harina y vender a cada destino),
+   con sus unidades.
+b) Escriba el balance del pellet y el de la harina de pescado.
+c) Clasifique cada costo del enunciado en variable, fijo u hundido, y escriba la función
+   objetivo.
+d) Resuelva con un solver e interprete: ¿conviene encargar maquila? ¿se compra harina?
+e) ¿Qué cota falta si Los Lirios no puede recibir más de 300 t/semana? Agréguela y compare.
+:::
+
+### Procesos y balance de materia
+
+::: {#exr-b-proc-queseria}
+## Queso y suero en una quesería
+
+Una quesería de Collao Alimentos recibe hasta **10.000 L de leche por día**, a 0,4 M\$/L. Con
+10 L de leche se obtiene 1 kg de **queso** y 9 L de **suero**. El queso se vende a 7 M\$/kg, con
+una venta máxima de 800 kg/día. El suero se vende como alimento para cerdos a 0,02 M\$/L o se
+procesa en una **línea de bebida proteica**: la línea recibe hasta 3.000 L de suero por día,
+cuesta 0,1 M\$ por litro de suero procesado y entrega 0,5 L de bebida por litro de suero; la
+bebida se vende a 1,5 M\$/L.
+
+a) Dibuje el diagrama de flujo, con una flecha por cada flujo y su unidad.
+b) Plantee el modelo con una variable por flujo y resuélvalo.
+c) ¿Qué recurso limita la utilidad? ¿Conviene comprar toda la leche disponible?
+:::
+
+::: {#exr-b-proc-reproceso}
+## Tableros con reproceso y material recuperado
+
+La planta de tableros aglomerados de Collao Maderas compra **partículas de madera** (hasta
+120 t/día, a 60 M\$/t) y las prensa con **resina**: cada tonelada de tablero prensado usa 1 t de
+partículas y 0,1 t de resina (800 M\$/t). La prensa produce a lo más 100 t de tablero por día.
+
+En la inspección, el 85 % de lo prensado sale como **tablero de primera** (400 M\$/t, venta
+máxima de 80 t/día) y el 15 % sale **defectuoso**. Los defectuosos pueden **lijarse** (hasta
+10 t/día, a 30 M\$/t): el 60 % de lo lijado queda como **tablero de segunda** (250 M\$/t, sin
+límite de venta) y el 40 % no se salva. Todo defectuoso que no se lija y todo lo que no se salva
+se **muele** (10 M\$/t) y vuelve al proceso como partículas recuperadas, con un rendimiento de
+0,9 t de partículas por tonelada molida.
+
+a) Dibuje el diagrama de flujo. Observe que hay un **ciclo**: parte del producto vuelve al
+   inicio.
+b) Plantee el modelo con una variable por flujo. ¿Por qué el ciclo no genera material de la
+   nada?
+c) Resuélvalo. ¿Cuántas partículas recuperadas entran a la prensa cada día?
+d) ¿Qué pasa con la compra de partículas si el rendimiento de la molienda baja a 0,5 t/t?
+:::
+
+
+### Proporciones y mezclas
+
+::: {#exr-b-mez-hormigon}
+## Dosificación de un hormigón
+
+Empresas Nonguén, una constructora, prepara su propio hormigón. Un metro cúbico pesa
+**2.400 kg** y se forma con cemento (0,15 M\$/kg), agua (0,001 M\$/kg), arena (0,015 M\$/kg) y
+grava (0,02 M\$/kg). La receta debe cumplir:
+
+- al menos 300 kg de cemento y al menos 160 kg de agua por metro cúbico;
+- razón agua/cemento de **a lo más 0,5** (más agua da un hormigón más débil);
+- la arena debe ser entre el 35 % y el 45 % de los áridos (arena más grava).
+
+a) Escriba la razón agua/cemento como una restricción lineal. ¿Por qué se puede multiplicar por
+   la cantidad de cemento sin cambiar el sentido de la desigualdad?
+b) Encuentre la receta de menor costo por metro cúbico.
+c) ¿Qué restricciones están activas? Explique en palabras por qué el agua queda en su mínimo.
+:::
+
+::: {#exr-b-mez-vinos}
+## Reserva y ensamblaje en la viña Los Lirios
+
+La viña Los Lirios tiene en sus cubas los vinos de cuatro cepas de la última vendimia:
+
+| Cepa | Disponible [miles de L] | Grado alcohólico [%] | Costo [M\$/L] |
+|:---:|---:|---:|---:|
+| Cabernet Sauvignon | 40 | 13,5 | 1,2 |
+| Carménère | 60 | 14,0 | 1,5 |
+| Merlot | 30 | 13,0 | 1,0 |
+| Syrah | 20 | 14,5 | 1,8 |
+
+: Vinos disponibles en la viña. {#tbl-b-mez-vinos}
+
+Con ellos prepara dos vinos: el **Reserva Carménère** (4 M\$/L, se venden a lo más 50 mil L) y el
+**Ensamblaje** (3 M\$/L, a lo más 80 mil L). Por política de la viña, el Reserva lleva al menos
+75 % de Carménère y su grado no puede pasar de 14 %; en el Ensamblaje ninguna cepa puede superar
+el 40 % y el grado debe quedar entre 13,5 % y 14 %. El grado de la mezcla es el promedio
+ponderado por volumen.
+
+a) Plantee el modelo con variables $x_{ij}$ [miles de L de la cepa $i$ en el vino $j$]. ¿En qué
+   unidad queda la función objetivo?
+b) Resuélvalo. ¿Qué cepa sobra y cuál limita la producción?
+c) ¿Cuánto cambia la utilidad si la viña acepta un Ensamblaje con grado de hasta 14,5 %?
+:::
+
+
+### Linealizaciones
+
+::: {#exr-b-lin-se-puede}
+## ¿Se puede linealizar?
+
+Para cada caso, diga si se puede escribir como un modelo lineal continuo equivalente. Si se
+puede, escríbalo; si no, explique por qué (las variables son continuas y no negativas).
+
+a) $\min\ 3\,|x - 10| + 2\,|y - 4|$ sujeto a $x + y \ge 20$.
+b) $\max\ 5\,x + 2\,y - 4\,|x - y|$ sujeto a $x + y \le 10$.
+c) $\max\ |x - 5|$ sujeto a $x \le 8$.
+d) La restricción $|x - y| \ge 3$.
+e) $\min\ \max\{x, y, w\}$ sujeto a $x + y + w = 30$.
+f) La restricción $\max\{x, y\} \ge 10$.
+g) La restricción $\min\{x, y\} \ge 10$.
+:::
+
+::: {#exr-b-lin-regresion}
+## Ajustar una recta sin que manden los datos raros
+
+Collao Servicios registró las ventas de café de una cafetería nueva en sus cinco primeras semanas:
+12, 15, 21, 22 y 30 miles de tazas. Quiere ajustar una recta $\hat{y} = a + b\,t$ (con $t$ la
+semana) que **minimice la suma de los errores absolutos** $\sum_t |y_t - a - b\,t|$.
+
+a) Linealice el modelo. Observe que $a$ y $b$ son variables **libres** (pueden ser negativas):
+   ¿cómo se declara eso en el modelo y en el código?
+b) Resuélvalo y compare con la recta de mínimos cuadrados que calcula una hoja de cálculo.
+c) Cambie el dato de la semana 5 por 60 (un error de digitación) y repita. ¿Qué recta cambia
+   más? ¿Por qué?
+:::
+
+::: {#exr-b-lin-caminos}
+## Reparar caminos rurales con equidad
+
+La municipalidad de una comuna rural contrata a Empresas Nonguén para reparar caminos de cuatro
+sectores. El presupuesto es de 600 MM\$:
+
+| Sector | Km por reparar | Costo [MM\$/km] |
+|:---:|---:|---:|
+| 1 | 40 | 5 |
+| 2 | 60 | 4 |
+| 3 | 30 | 8 |
+| 4 | 50 | 6 |
+
+: Caminos por reparar. {#tbl-b-lin-caminos}
+
+En el sector 3 solo hay maquinaria para reparar 15 km este año. La municipalidad quiere que el
+sector con **menor fracción reparada** quede lo mejor posible.
+
+a) Plantee el modelo max-min y resuélvalo. ¿Qué limita la fracción del peor sector?
+b) ¿Se gasta todo el presupuesto? Plantee una segunda etapa que, sin empeorar al peor sector,
+   repare la mayor cantidad de kilómetros posible.
+c) ¿Qué cambia si el objetivo fuera simplemente maximizar los kilómetros reparados? Discuta cuál
+   objetivo es más defendible ante los vecinos.
+:::

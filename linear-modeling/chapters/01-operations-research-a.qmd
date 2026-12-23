@@ -1,0 +1,422 @@
+# ¿Qué es la investigación operativa? {#sec-io}
+
+<!-- Archivo de origen común: lado A (libro) y lado P (slides, perfil "p"). Bloques content-hidden when-profile="p" = solo libro; content-visible when-profile="p" = solo slides; lo que está fuera de ambos aparece en los dos. -->
+
+::: {.content-hidden when-profile="p"}
+
+Todos los días se toman decisiones que involucran recursos escasos: cuántas empanadas hornear
+para el fin de semana, qué buses cargar primero durante la noche, cuánto concentrado de cobre de
+cada faena mezclar en un embarque, a qué hora poner más cajeros en un supermercado. Muchas de
+estas decisiones se toman "a ojo", con la experiencia de quien lleva años en el puesto. Funciona
+bien mientras el problema es pequeño; cuando hay decenas de productos, cientos de camiones o miles
+de clientes, la intuición deja de alcanzar.
+
+La **investigación operativa** (IO) es la disciplina que ayuda a tomar ese tipo de decisiones con
+**modelos cuantitativos**: representaciones matemáticas del problema que un computador puede
+analizar para encontrar la mejor alternativa, o al menos una muy buena. Este capítulo presenta qué
+estudia la IO, de dónde viene, quiénes la cultivan y dónde se usa.
+
+Al terminar este capítulo usted será capaz de:
+
+- explicar con sus palabras qué estudia la investigación operativa y en qué se diferencia de la
+  analítica descriptiva y de la ciencia de datos;
+- describir a grandes rasgos el origen de la IO y de la programación lineal;
+- nombrar las principales asociaciones de IO (IFORS y sus agrupaciones regionales, ICHIO en
+  Chile y ASOCIO en Colombia) y dos premios a la IO aplicada;
+- reconocer aplicaciones de la IO en distintos sectores, incluidos casos chilenos publicados;
+- identificar, en una empresa, decisiones que podrían apoyarse con un modelo de optimización.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Decisiones con recursos escasos
+
+::: {.nonincremental}
+- ¿Cuántas **empanadas** hornear para el fin de semana?
+- ¿Qué **buses** cargar primero durante la noche?
+- ¿Cuánto concentrado de **cobre** de cada faena mezclar?
+- ¿A qué hora poner más **cajeros** en un supermercado?
+:::
+
+. . .
+
+"A ojo" funciona con problemas pequeños; con **cientos** de camiones o **miles** de clientes,
+la intuición deja de alcanzar.
+:::
+
+::: {.content-hidden when-profile="p"}
+
+## Qué estudia la investigación operativa {#sec-io-que-estudia}
+
+La investigación operativa estudia **cómo decidir bien** cuando las decisiones están conectadas
+entre sí y compiten por recursos limitados. Su herramienta es el **modelo**: una versión
+simplificada del problema real, escrita en un lenguaje preciso (casi siempre matemático), en la
+que se pueden probar alternativas sin el costo ni el riesgo de probarlas en la realidad.
+
+Un problema típico de IO tiene tres ingredientes:
+
+1. **Decisiones** que se pueden controlar: cuánto producir, qué ruta seguir, a quién asignar
+   cada tarea.
+2. **Restricciones** que limitan esas decisiones: horas de máquina, presupuesto, capacidad de los
+   camiones, normas laborales, demanda de los clientes.
+3. **Un criterio** para comparar alternativas: maximizar la utilidad, minimizar el costo,
+   atender a más pacientes, reducir el tiempo de espera.
+
+Cuando el criterio y las restricciones se escriben como ecuaciones y desigualdades, se obtiene un
+**modelo de optimización**. Este libro trata de una familia particular de ellos, los modelos de
+**programación lineal**, que son los más usados en la práctica y la puerta de entrada a todos los
+demás. En el @sec-anatomia se presentan sus piezas con detalle.
+
+La IO no se limita a la optimización: también incluye la **simulación**, la **teoría de colas**,
+los **modelos de inventario** y la **teoría de decisiones**, entre otros. Lo que las une es el
+propósito: **apoyar una decisión con un modelo**.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## ¿Qué es la investigación operativa?
+
+La disciplina que apoya decisiones con **modelos cuantitativos**: decidir bien cuando las
+decisiones están **conectadas** y compiten por **recursos limitados**.
+
+. . .
+
+Un problema típico tiene tres ingredientes:
+
+1. **Decisiones** que se controlan: cuánto producir, qué ruta seguir
+2. **Restricciones**: horas de máquina, presupuesto, demanda
+3. **Un criterio**: máx. utilidad, mín. costo, menos espera
+
+## Del problema al modelo de optimización
+
+- Criterio y restricciones como **ecuaciones** y **desigualdades** → **modelo de optimización**
+- Este curso: **programación lineal**, la más usada y la puerta de entrada a las demás
+- La IO también incluye **simulación**, **colas**, **inventarios** y **teoría de decisiones**
+
+. . .
+
+[Lo que une a la IO: **apoyar una decisión con un modelo**.]{.alerta}
+:::
+
+::: {.content-hidden when-profile="p"}
+
+### Investigación operativa, analítica y ciencia de datos
+
+Conviene ubicar a la IO en el mapa de la *analítica* (*analytics*) y la *ciencia de datos*. La
+analítica **descriptiva** responde "¿qué pasó?" (reportes, tableros); la **predictiva**, "¿qué va a
+pasar?" (pronósticos, aprendizaje automático), y la **prescriptiva**, "¿qué conviene hacer?"
+(optimización, simulación). En una cadena de cafeterías: las ventas del último mes, la demanda
+esperada del próximo lunes y cuántos baristas programar en cada turno.
+
+La investigación operativa es, sobre todo, **analítica prescriptiva**: no se queda en describir o
+predecir, sino que recomienda una acción. En la práctica las tres se combinan: el pronóstico de
+demanda (predictiva) es un **dato de entrada** del modelo de turnos (IO), y el resultado del
+modelo se revisa con reportes (descriptiva).
+
+::: {.callout-note}
+## Una profesión con varios nombres
+
+En inglés la disciplina se llama **operations research** (Estados Unidos) u **operational
+research** (Reino Unido y Europa); también se usan *management science* y *analytics*. En español
+conviven **investigación operativa** e **investigación de operaciones**: es la misma disciplina
+con dos nombres. La segunda es la traducción literal del inglés y es habitual en libros
+traducidos y en muchos programas de ingeniería; la primera es la que usan las sociedades
+científicas de habla hispana, como ALIO e ICHIO (@sec-io-comunidad). En esta serie usamos
+siempre **investigación operativa** (IO). Si su curso se llama "Investigación de Operaciones",
+está estudiando exactamente lo mismo; al buscar bibliografía, pruebe todos los nombres.
+:::
+
+:::
+
+::: {.content-visible when-profile="p"}
+## IO, analítica y ciencia de datos
+
+| Analítica | Pregunta | En una cadena de cafeterías |
+|:---:|:---:|:---:|
+| Descriptiva | ¿Qué pasó? | Ventas del último mes |
+| Predictiva | ¿Qué va a pasar? | Demanda del próximo lunes |
+| **Prescriptiva** | **¿Qué conviene hacer?** | **Baristas en cada turno** |
+
+- La IO es, sobre todo, **analítica prescriptiva**: recomienda una acción
+- El pronóstico (predictiva) es un **dato de entrada** del modelo
+
+## Una profesión con varios nombres
+
+- Inglés: *operations research* (EE. UU.), *operational research* (Europa)
+- También: *management science*, *analytics*
+- Español: investigación **operativa** o investigación **de operaciones**: la misma disciplina
+- En esta serie: siempre **investigación operativa** (IO)
+
+. . .
+
+[Al buscar bibliografía, pruebe todos los nombres.]{.alerta}
+:::
+
+::: {.content-hidden when-profile="p"}
+
+## Un poco de historia {#sec-io-historia}
+
+El nombre "investigación operativa" viene de la investigación **de las operaciones militares**.
+Durante la Segunda Guerra Mundial, el Reino Unido y luego Estados Unidos formaron equipos de
+científicos —físicos, matemáticos, estadísticos— para estudiar con métodos cuantitativos
+problemas como el uso del radar, el tamaño de los convoyes o la búsqueda de
+submarinos. No diseñaban armas: estudiaban **cómo usar mejor** los recursos que ya existían
+[@morse1946, pp. vii, 1–3 y 46–48]. Esa
+es, hasta hoy, la esencia de la disciplina.
+
+Terminada la guerra, muchos de esos científicos pasaron a la industria y a la universidad, donde
+los mismos métodos sirvieron para planificar la producción de una fábrica o el transporte de una
+empresa. Aparecieron las primeras sociedades profesionales, revistas y cursos universitarios.
+
+En esos años, **George B. Dantzig**, que trabajaba en la planificación de la Fuerza Aérea de
+Estados Unidos, propuso escribir este tipo de problemas como **modelos lineales** y, en 1947, el
+**método simplex** para resolverlos: con él comenzó la **programación lineal** moderna
+[@io-dantzig-ieee; @io-dantzig1963, pp. 14–15]. Hubo antecedentes aislados, como el trabajo de Leonid
+Kantorovich en la Unión Soviética (1939), que tuvieron poca difusión en su momento
+[@kantorovich1960; @io-dantzig1963, p. 12].
+
+::: {.callout-note}
+## "Programación" no es programar computadores
+
+En "programación lineal", *programación* significa **planificación** (como en "la programación
+de un canal de televisión"), no escribir código: el nombre viene de los *programas* de
+actividades que planificaba la Fuerza Aérea [@io-dantzig1963, pp. 2 y 14].
+:::
+
+Con la llegada de los computadores, y gracias a algoritmos de solución cada vez mejores, hoy se
+resuelven sin dificultad modelos lineales con cientos de miles de restricciones y variables
+[@bixby2012, pp. 114–115]. Por eso, en este libro, la
+parte difícil no es *resolver* el modelo —eso lo hace un programa llamado **solver**— sino
+**plantearlo bien**. Cómo funcionan por dentro los algoritmos de solución es tema de otro
+libro de la serie.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Un poco de historia
+
+- **Segunda Guerra Mundial**: equipos de científicos estudian las **operaciones militares**
+- Radares, tamaño de los convoyes, búsqueda de submarinos
+- No diseñaban armas: estudiaban **cómo usar mejor** los recursos existentes
+- Después de la guerra: **industria** y **universidad**, sociedades, revistas y cursos
+
+## Dantzig y la programación lineal
+
+- **George B. Dantzig**, planificación de la Fuerza Aérea de EE. UU.
+- Propuso escribir esos problemas como **modelos lineales** y un **algoritmo** para resolverlos
+
+. . .
+
+[*Programación* = **planificación** (como la programación de un canal de TV), no escribir código.]{.alerta}
+
+## Hoy: resolver es fácil, plantear es lo difícil
+
+- Un **solver** resuelve en segundos modelos con **millones** de variables
+- La parte difícil es **plantear bien** el modelo
+- Cómo funcionan los algoritmos por dentro: otro libro de la serie
+
+# La comunidad de la IO {background-color="#17354A"}
+
+## IFORS: la federación mundial
+
+- **IFORS**: federación mundial de sociedades nacionales de IO
+- Conferencia internacional **cada tres años**
+- Sus sociedades miembro se organizan en **cuatro agrupaciones regionales**
+
+## Las cuatro agrupaciones regionales
+:::
+
+::: {.content-hidden when-profile="p"}
+
+## La comunidad de la investigación operativa {#sec-io-comunidad}
+
+La IO tiene una comunidad organizada en sociedades nacionales, federaciones, congresos, revistas y
+premios. Conocerla le servirá para buscar información y asistir a congresos como estudiante.
+
+La **International Federation of Operational Research Societies (IFORS)** es la federación
+mundial de sociedades nacionales de investigación operativa [@io-rand2000ifors]. Organiza cada
+tres años una gran conferencia internacional. Sus sociedades miembro se organizan en cuatro
+**agrupaciones regionales** (@tbl-io-regionales) [@io-ifors-regional].
+
+:::
+
+| Agrupación | Nombre | Región |
+|:------:|:----------------------------:|:-------------:|
+| **ALIO** | Asociación Latino-Ibero-Americana de Investigación Operativa | América Latina, España y Portugal |
+| **APORS** | The Association of Asian-Pacific Operational Research Societies | Asia y el Pacífico |
+| **EURO** | The Association of European Operational Research Societies | Europa |
+| **NORAM** | The Association of North American Operations Research Societies | Canadá (CORS) y Estados Unidos (INFORMS) |
+
+: Agrupaciones regionales de IFORS. {#tbl-io-regionales}
+
+::: {.content-hidden when-profile="p"}
+
+**ALIO** reúne a las sociedades nacionales de Iberoamérica que son miembros de IFORS
+[@io-alio-web]: entre ellas ICHIO (Chile), ASOCIO (Colombia), SMIO (México),
+SADIO (Argentina), SEIO (España), SOBRAPO (Brasil), SOPIOS (Perú) y APDIO (Portugal). Organiza el **CLAIO**, el Congreso Latino-Iberoamericano de
+Investigación Operativa, en distintos países de la región, y promueve la **ELAVIO**, una escuela
+de verano de una semana para estudiantes avanzados y jóvenes investigadores, con becas para
+asistir. **EURO** publica el *European Journal of Operational Research* (EJOR), una de las
+revistas más leídas del área [@io-euro-historia]. En **NORAM** está el **Institute for Operations
+Research and the Management Sciences (INFORMS)**, la sociedad de IO más grande del mundo
+[@io-informs-historia].
+
+En **Chile**, la sociedad de la disciplina es el **Instituto Chileno de Investigación Operativa
+(ICHIO)** [@io-ichio-historia], que organiza **OPTIMA**, el principal congreso chileno de IO. En
+**Colombia** está la **Asociación Colombiana de Investigación Operativa (ASOCIO)**
+[@io-asocio-web]; en **México**, la **Sociedad Mexicana de Investigación de Operaciones (SMIO)**
+[@io-smio-web]; en **Argentina**, la **Sociedad Argentina de Informática e Investigación
+Operativa (SADIO)**, que reúne a la informática y a la IO [@io-sadio-web], y en **España**, la
+**Sociedad de Estadística, Investigación Operativa y Ciencia de Datos (SEIO)**, que promueve la
+estadística, la investigación operativa y la ciencia de datos [@io-seio-web].
+
+Dos premios ilustran bien la IO aplicada:
+
+- El **Franz Edelman Award for Achievement in Advanced Analytics, Operations Research, and
+  Management Science**, que entrega INFORMS cada año a la mejor aplicación de la disciplina en
+  una organización real [@io-edelman].
+- El **IFORS Prize for Operational Research in Development**, que IFORS entrega en cada una de
+  sus conferencias a trabajos que usan la IO en problemas de **desarrollo** en economías
+  emergentes: salud, agua, educación, logística humanitaria [@io-ifors-prize]
+  (<https://www.ifors.org/ifors-prize-for-or-in-development/>).
+
+:::
+
+::: {.content-visible when-profile="p"}
+## ALIO, EURO y NORAM
+
+- **ALIO**: ICHIO (Chile), ASOCIO (Colombia), SMIO (México), SADIO (Argentina), SEIO (España),
+  SOBRAPO (Brasil), SOPIOS (Perú), APDIO (Portugal)
+  - **CLAIO**: Congreso Latino-Iberoamericano de IO
+  - **ELAVIO**: escuela de verano para estudiantes avanzados, con becas
+- **EURO**: publica el *European Journal of Operational Research* (EJOR)
+- **NORAM**: **INFORMS**, la sociedad de IO más grande del mundo
+
+## Sociedades nacionales
+
+- **Chile**: **ICHIO**, Instituto Chileno de Investigación Operativa; congreso **OPTIMA**
+- **Colombia**: **ASOCIO**, Asociación Colombiana de Investigación Operativa
+- **México**: **SMIO** · **Argentina**: **SADIO** (informática e IO) · **España**: **SEIO**
+  (estadística, IO y ciencia de datos)
+
+## Dos premios a la IO aplicada
+
+- **Premio Franz Edelman** (INFORMS): la mejor aplicación de la IO en una organización real, cada año
+- **IFORS Prize for OR in Development**: IO en problemas de **desarrollo** en economías emergentes
+  (salud, agua, educación, logística humanitaria)
+- <https://www.ifors.org/ifors-prize-for-or-in-development/>
+
+# ¿Dónde se usa la IO? {background-color="#17354A"}
+
+## Aplicaciones por sector (1/2)
+
+::: {.nonincremental}
+| Sector | Decisiones típicas | En Empresas Collao | Cap. |
+|:---:|:---:|:---:|:---:|
+| Manufactura | Qué fabricar y cuánto | Collao Maderas: ¿cuántos escritorios y estantes por semana? | 3, 5 |
+| Alimentos | Cuánto producir en cada período | Collao Alimentos: ¿cómo llegar a Fiestas Patrias sin quiebres de stock? | 7, 8 |
+| Minería | Qué extraer, cómo mezclar | Collao Minería: ¿cómo mezclar concentrados para cumplir la ley de cobre? | 5 |
+| Acuicultura | Alimentos al menor costo | Collao Acuícola: ¿qué ingredientes usar en el alimento para salmones? | 5 |
+:::
+
+## Aplicaciones por sector (2/2)
+
+::: {.nonincremental}
+| Sector | Decisiones típicas | En Empresas Collao | Cap. |
+|:---:|:---:|:---:|:---:|
+| Energía | Qué centrales operar, cuándo usar una batería | Collao Energía: ¿cuándo vender la energía solar y cuándo guardarla? | Lado B, 7 |
+| Transporte | Rutas, frecuencias, carga de flotas eléctricas | Collao Buses: ¿cómo cargar la flota sin superar la potencia contratada? | Lado B, 8 |
+| Servicios y salud | Turnos, cajeros, pabellones | Collao Servicios: ¿cuántas personas contratar en cada turno? | 7 |
+| Finanzas | Invertir la caja, financiar un proyecto | Collao Finanzas: ¿cómo invertir la caja mes a mes? | Lado B, 7 |
+:::
+
+## Los ejemplos del curso son ficticios
+
+- **Empresas Collao** y sus divisiones; clientes y proveedores: **Los Lirios** y **Nonguén**
+- Datos diseñados para **enseñar**: el *tipo* de problema real, no sus datos
+
+## Discusión
+
+- **¿Toda decisión necesita un modelo?** No: la IO rinde cuando las decisiones son
+  **repetitivas**, **grandes** o **interconectadas**
+- **¿Quién decide, el modelo o la persona?** La persona: el modelo **recomienda**
+- **¿Qué se necesita para empezar?** Entender bien el problema y datos razonables
+
+## Resumen
+
+- La IO apoya decisiones con **modelos cuantitativos**: decisiones, restricciones y un criterio
+- Dentro de la analítica es, sobre todo, **prescriptiva**
+- Nació con las **operaciones militares**; **Dantzig** propuso la **programación lineal**
+- **IFORS** → **ALIO**, **EURO**, **NORAM**, **APORS**; en Chile **ICHIO**, en Colombia **ASOCIO**
+- Habilidad central del curso: **traducir un problema real a un modelo correcto**
+
+## Para seguir
+
+::: {.nonincremental}
+- **Lado A:** capítulo 1 completo (con las referencias)
+- **Lado B:** ejercicios del capítulo 1
+- **Lado J:** este capítulo no tiene código; el primero es `ej-02-01`
+:::
+:::
+
+::: {.content-hidden when-profile="p"}
+
+## ¿Dónde se usa la investigación operativa? {#sec-io-aplicaciones}
+
+La IO aparece en casi cualquier organización que deba coordinar muchas decisiones. La
+@tbl-io-sectores resume aplicaciones **típicas** por sector y, en la última columna, la pregunta
+equivalente que recibe el **área de investigación operativa de Empresas Collao**, el holding
+ficticio que nos acompañará en todo el libro, junto con el capítulo donde se estudia.
+
+| Sector | Decisiones típicas | En Empresas Collao | Capítulo |
+|:---:|:---:|:---:|:---:|
+| Manufactura | Qué productos fabricar y cuánto, con máquinas y personal limitados | Collao Maderas: ¿cuántos escritorios y estantes fabricar cada semana? | @sec-anatomia, @sec-capacidad |
+| Alimentos | Cuánto producir en cada período para atender una demanda que cambia | Collao Alimentos: ¿cuánto producir para llegar a Fiestas Patrias sin quiebres de stock? | @sec-periodos; lado B, cap. 7 |
+| Minería | Qué extraer, a qué planta enviarlo, cómo mezclar concentrados | Collao Minería: ¿cómo mezclar concentrados para cumplir la ley de cobre y el límite de impurezas? | @sec-mezclas |
+| Acuicultura | Formulación de alimentos al menor costo que cumpla especificaciones | Collao Acuícola: ¿qué ingredientes usar en el alimento para salmones? | @sec-mezclas |
+| Energía | Qué centrales operar cada hora, cuándo cargar o descargar una batería | Collao Energía: ¿cuándo vender la energía solar y cuándo guardarla? | Lado B, cap. 7 |
+| Transporte | Rutas de reparto, frecuencias de buses, carga de flotas eléctricas | Collao Buses: ¿cómo cargar la flota en la noche sin superar la potencia contratada? | Lado B, cap. 7 |
+| Servicios y salud | Turnos de personal, cajeros por hora, pabellones | Collao Servicios: ¿cuántas personas contratar en cada turno del centro de llamados? | @sec-turnos |
+| Finanzas | Cómo invertir la caja, cómo financiar un proyecto | Collao Finanzas: ¿cómo invertir la caja del holding mes a mes? | Lado B, cap. 7 |
+
+: Aplicaciones típicas por sector. {#tbl-io-sectores}
+
+::: {.callout-important}
+## Los ejemplos de este libro son ficticios
+
+**Todos los ejemplos del libro ocurren en empresas inventadas**: Empresas Collao y sus divisiones
+y, cuando hace falta un cliente o un proveedor, Los Lirios y Nonguén. Sus datos están diseñados
+para enseñar: muestran el *tipo* de problema que resuelven las empresas reales, no sus datos.
+:::
+
+## Discusión {#sec-io-discusion}
+
+Antes de seguir, reflexione sobre tres preguntas:
+
+- **¿Toda decisión necesita un modelo?** No. Si una decisión es pequeña, se toma una vez y la
+  experiencia basta, construir un modelo puede costar más de lo que ahorra. La IO rinde cuando
+  las decisiones son **repetitivas**, **grandes** o **interconectadas**.
+- **¿Quién decide, el modelo o la persona?** La persona. El modelo recomienda; quien decide
+  conoce aspectos que el modelo no incluye (relaciones con clientes, riesgos, normas). Por eso
+  cada ejemplo del libro termina con una discusión de sus supuestos y de cómo usar su resultado.
+- **¿Qué se necesita para empezar?** Entender bien el problema y contar con datos razonables.
+  El siguiente capítulo trata justamente de eso: qué significa **modelar**.
+
+## Resumen {#sec-io-resumen}
+
+- La **investigación operativa** (*operations research*) apoya decisiones con **modelos
+  cuantitativos**; su núcleo son los modelos de optimización, con decisiones, restricciones y un
+  criterio. Dentro de la analítica, es sobre todo **prescriptiva**.
+- Nació estudiando **operaciones militares** en la Segunda Guerra Mundial; **George Dantzig**
+  propuso la **programación lineal** y un algoritmo para resolverla.
+- **IFORS** federa a las sociedades nacionales, organizadas en **ALIO** (con **CLAIO** y
+  **ELAVIO**), **EURO**, **NORAM** (con **INFORMS**) y **APORS**. En Chile la sociedad
+  es **ICHIO** (congreso **OPTIMA**); en Colombia, **ASOCIO**; en México, **SMIO**; en Argentina,
+  **SADIO**; en España, **SEIO**.
+- El **premio Franz Edelman** y el **IFORS Prize for OR in Development** reconocen aplicaciones
+  destacadas.
+- Los ejemplos del libro ocurren en empresas ficticias (**Empresas Collao**, Los Lirios y
+  Nonguén), y la habilidad central que desarrollan es **traducir un problema real a un modelo
+  correcto**.
+
+:::

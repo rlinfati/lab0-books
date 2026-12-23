@@ -1,0 +1,1062 @@
+# Varios períodos y turnos {#sec-periodos}
+
+<!-- Archivo de origen común: lado A (libro) y lado P (slides, perfil "p"). Bloques content-hidden when-profile="p" = solo libro; content-visible when-profile="p" = solo slides; lo que está fuera de ambos aparece en los dos. -->
+
+::: {.content-hidden when-profile="p"}
+
+Hasta ahora todas las decisiones ocurrían "de una vez": cuántos muebles fabricar en *una*
+semana, cuántas hectáreas sembrar en *una* temporada. Pero muchas decisiones se repiten en el
+tiempo y se afectan unas a otras: lo que se produce hoy y no se vende queda guardado para mañana.
+En este capítulo agregamos al modelo una dimensión nueva, **el tiempo**, con la notación del
+@sec-indices: un **conjunto de períodos** $\mathcal{T}$, un índice $t$, sumatorias sobre $t$ y
+restricciones "para todo $t$". Y aprendemos la restricción que amarra un período con el
+siguiente: la **ecuación de balance**. El capítulo termina con los **turnos**: cada persona
+contratada cubre varios períodos seguidos, la semana "da la vuelta" y la solución debe ser
+entera. Antes de la discusión, una sección muestra cómo revisar un plan y responder "¿qué pasa
+si...?" re-resolviendo el modelo.
+
+Al terminar este capítulo usted será capaz de:
+
+- definir el conjunto de períodos $\mathcal{T}$ y escribir variables, parámetros y restricciones indexados por $t$;
+- escribir la ecuación de balance de inventario (inventario anterior + producción = demanda + inventario final) y verificar sus unidades;
+- incorporar inventario inicial, inventario final y capacidad por período;
+- modelar atrasos (pedidos que se entregan después) y explicar cuándo hacen factible un problema;
+- modelar arriendos o contratos que duran varios períodos;
+- modelar productos con vida útil y explicar los supuestos de la restricción;
+- revisar un plan antes de presentarlo y organizar un análisis "¿qué pasa si...?" re-resolviendo el modelo;
+- plantear un problema de turnos con variables "personas que **empiezan** en cada período" y restricciones de cobertura que dan la vuelta a la semana;
+- reconocer cuándo la solución lineal de un modelo de turnos no es implementable y por qué **redondear no es la solución**.
+
+:::
+
+::: {.content-hidden when-profile="p"}
+## El tiempo como un índice más {#sec-per-indice}
+
+El tiempo es simplemente otro conjunto, $\mathcal{T} = \{1, 2, \dots, n\}$ (períodos, índice
+$t$), y $x_t$, $\forall t \in \mathcal{T}$, es la cantidad producida en cada período. Los
+parámetros que cambian de un período a otro también llevan el índice: $d_t$ es la demanda del
+período $t$ y $K_t$ su capacidad. Las reglas del @sec-indices siguen valiendo:
+$\sum_{t \in \mathcal{T}} x_t$ es la producción total del horizonte y
+$x_t \le K_t \ \  \forall t \in \mathcal{T}$ son $n$ restricciones, una por período.
+
+La diferencia con los productos es que el conjunto de períodos **tiene orden**, y el modelo lo
+usa: aparece el **período anterior** $t - 1$. Lo que sobra al final del período $t$ está
+disponible al comienzo del período $t + 1$: los períodos **no son independientes**.
+
+Antes de escribir un modelo multiperíodo conviene dibujar la **línea de tiempo** (@fig-07-01) y decidir:
+(1) **qué es un período** (una hora, una semana, un mes) y cuántos hay en el horizonte;
+(2) **cuándo ocurre cada cosa dentro del período**; y (3) **qué pasa en los bordes**: con qué
+inventario se parte y con cuánto se debe terminar. La convención del capítulo es que **el
+inventario $I_t$ se mide al final del período $t$**, e $I_0$, el inventario con que se parte, es
+un dato.
+
+![Línea de tiempo de varios períodos.](../figures-a/fig-07-01.svg){#fig-07-01 width=90%}
+
+## La ecuación de balance {#sec-per-balance}
+
+Piense en una bodega durante un mes. Lo que **hay disponible** es lo que quedó del mes anterior
+más lo que se produjo; eso **se reparte** entre lo que se entrega a los clientes y lo que queda
+guardado para el mes siguiente:
+
+:::
+
+::: {.content-visible when-profile="p"}
+## El tiempo como un índice más
+
+- Períodos: $\mathcal{T} = \{1, 2, \dots, n\}$, índice $t$
+- Variables y datos llevan el índice: $x_t$, $d_t$, $K_t$
+- $x_t \le K_t \ \  \forall t \in \mathcal{T}$: $n$ restricciones, una por período
+- Lo nuevo: $\mathcal{T}$ **tiene orden** y aparece el **período anterior** $t - 1$
+- [Lo que sobra al final de $t$ está disponible en $t + 1$: los períodos **no son independientes**]{.alerta}
+
+## Antes de escribir: la línea de tiempo
+
+![](../figures-a/fig-07-01.svg){width=85%}
+
+1. ¿Qué es un **período** y cuántos hay en el horizonte?
+2. ¿**Cuándo** ocurre cada cosa dentro del período?
+3. ¿Qué pasa en los **bordes**? [$I_t$ se mide al **final** de $t$; $I_0$ es un **dato**]{.alerta}
+
+## La ecuación de balance
+
+Lo que **entra** al período = lo que **sale** (al cliente o al período siguiente)
+:::
+
+$$
+\underbrace{I_{t-1}}_{\text{inventario anterior}}
++ \underbrace{x_t}_{\text{producción}}
+= \underbrace{d_t}_{\text{demanda}}
++ \underbrace{I_t}_{\text{inventario final}}
+\qquad \forall\, t \in \mathcal{T} \qquad [\text{unidades}]
+$$ {#eq-per-balance}
+
+::: {.content-hidden when-profile="p"}
+
+A la izquierda, **lo que entra** al período; a la derecha, **lo que sale** (hacia el cliente o
+hacia el período siguiente). Tres observaciones evitan la mayoría de los errores:
+
+- **Es una igualdad.** Con $\ge$, el modelo puede "perder" inventario sin explicación; con $\le$,
+  puede crearlo de la nada.
+- **Todos los términos están en unidades de producto**, aunque dos son *flujos* del período
+  ($x_t$, $d_t$) y dos son *stocks* en un instante ($I_{t-1}$, $I_t$).
+- **El primer período usa un dato.** Para $t = 1$ queda $I_0 + x_1 = d_1 + I_1$, con $I_0$
+  conocido. Un error típico es olvidarlo o declararlo variable.
+
+Si la empresa puede dejar demanda sin atender (venta perdida), lo que sale hacia el cliente es
+una **variable de ventas** $v_t \le d_t$ y el balance queda $I_{t-1} + x_t = v_t + I_t$; en el
+lado B encontrará un ejercicio desarrollado con esta versión.
+
+::: {#exm-per-escritorios}
+## Escritorios para la vuelta a clases en Collao Maderas
+
+Collao Maderas vende un escritorio juvenil a una cadena de tiendas, cuya demanda sube antes del
+inicio del año escolar. La cadena ya hizo sus pedidos para los próximos cuatro meses
+(@tbl-per-escritorios) y Collao Maderas se comprometió a **entregar cada mes lo pedido**. La
+planta puede fabricar a lo más 400 escritorios por mes. Cada escritorio cuesta 50 M\$ de fabricar
+y se vende en 80 M\$. Guardar un escritorio de un mes al siguiente cuesta 3 M\$ (espacio, seguro y
+manipulación), cobrado sobre el inventario al final de cada mes.
+
+Al 1 de noviembre hay 40 escritorios en bodega. Para no partir marzo sin stock, la gerencia exige
+terminar febrero con **al menos 50 escritorios** en bodega. ¿Cuánto fabricar cada mes para
+obtener la mayor utilidad en los cuatro meses?
+:::
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Tres cuidados con el balance
+
+- Es una **igualdad**: con $\ge$ se pierde inventario; con $\le$ se crea de la nada
+- Todos los términos en **unidades de producto**: flujos ($x_t$, $d_t$) y stocks ($I_{t-1}$, $I_t$)
+- [El primer período usa un **dato**: $I_0 + x_1 = d_1 + I_1$]{.alerta}
+- Con venta perdida: ventas $v_t \le d_t$ y $I_{t-1} + x_t = v_t + I_t$
+
+## Collao Maderas: escritorios para la vuelta a clases
+
+::: {.nonincremental}
+- Escritorio juvenil para una cadena de tiendas, de **noviembre a febrero**
+- Se **entrega cada mes lo pedido**; la planta fabrica a lo más 400 por mes
+- Fabricar cuesta 50 M\$ y se vende en 80 M\$ por escritorio
+- Guardar cuesta 3 M\$ por escritorio en bodega al final de cada mes
+- Hay 40 en bodega al partir; febrero debe terminar con **al menos 50**
+:::
+
+**¿Cuánto fabricar cada mes para obtener la mayor utilidad?**
+
+## Los datos, por mes
+:::
+
+| Mes ($t$) | Noviembre (1) | Diciembre (2) | Enero (3) | Febrero (4) |
+|:---:|---:|---:|---:|---:|
+| Demanda $d_t$ [escritorios] | 200 | 300 | 400 | 600 |
+| Capacidad $K_t$ [escritorios] | 400 | 400 | 400 | 400 |
+
+: Datos por mes de los escritorios. {#tbl-per-escritorios}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+[Febrero pide 600 y la planta fabrica 400: **sin guardar escritorios, febrero no se puede atender**]{.alerta}
+:::
+
+::: {.content-hidden when-profile="p"}
+
+La demanda de febrero (600) supera la capacidad de un mes (400): **sin guardar escritorios de
+meses anteriores, febrero no se puede atender**. Esa es la razón de ser del inventario aquí.
+
+**Conjunto.** $\mathcal{T} = \{1, 2, 3, 4\}$ (meses de noviembre a febrero, índice $t$).
+
+**Parámetros.** $d_t$, $K_t$, $p$, $c$, $h$, $I_0$ e $I^{\min}$ como en la @tbl-per-escritorios.
+
+**Variables** (para cada mes $t \in \mathcal{T}$):
+
+- $x_t$: escritorios fabricados durante el mes $t$ [escritorios];
+- $I_t$: escritorios en bodega al final del mes $t$ [escritorios].
+
+El modelo se puede escribir de dos formas: **por extensión**, con una fila por mes y los números a
+la vista, y **en forma compacta**, con índices y sumatorias. Conviene escribir primero la forma
+extendida, para entender qué dice cada fila, y después la compacta, que es la que se programa.
+
+**Modelo por extensión.** Con $I_0 = 40$ (un dato), $p = 80$, $c = 50$ y $h = 3$:
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Conjunto, datos y variables
+
+- $\mathcal{T} = \{1, 2, 3, 4\}$: meses de noviembre a febrero
+- Datos: $d_t$, $K_t$, $p = 80$, $c = 50$, $h = 3$, $I_0 = 40$, $I^{\min} = 50$
+- $x_t$: escritorios fabricados durante el mes $t$ [escritorios]
+- $I_t$: escritorios en bodega **al final** del mes $t$ [escritorios]
+
+## Función objetivo
+
+$$\max \  z = \sum_{t \in \mathcal{T}} \left( p\,d_t - c\,x_t - h\,I_t \right) \qquad [\text{M\$}]$$
+
+- $c\,x_t$: (M\$/escritorio) · (escritorios) = M\$
+- $h\,I_t$: (M\$/(escritorio·mes)) · (escritorios) · (1 mes) = M\$
+- El ingreso $\sum_t p\,d_t = 120.000$ M\$ es **fijo**: el modelo decide los costos
+
+## Restricciones
+
+Balance de cada mes: $\quad I_{t-1} + x_t = d_t + I_t \qquad \forall\, t \in \mathcal{T}$
+
+. . .
+
+Capacidad: $\quad x_t \le K_t \qquad \forall\, t \in \mathcal{T}$
+
+. . .
+
+Inventario final: $\quad I_4 \ge I^{\min} = 50$
+
+## [¡No olvide la no negatividad!]{.alerta}
+
+$$x_t \ge 0, \quad I_t \ge 0 \qquad \forall\, t \in \mathcal{T}$$
+
+- $I_t \ge 0$ dice que **no se puede entregar lo que no se tiene**
+- Sin ella, el modelo "pide prestados" escritorios del futuro
+
+## El modelo por extensión: mes a mes
+:::
+
+$$
+\begin{aligned}
+\max \quad & z = 120.000 - 50\,(x_1 + x_2 + x_3 + x_4) - 3\,(I_1 + I_2 + I_3 + I_4) & & [\text{M\$}] \\
+\text{s.a.} \quad & 40 + x_1 = 200 + I_1 & & [\text{escritorios, noviembre}] \\
+& I_1 + x_2 = 300 + I_2 & & [\text{escritorios, diciembre}] \\
+& I_2 + x_3 = 400 + I_3 & & [\text{escritorios, enero}] \\
+& I_3 + x_4 = 600 + I_4 & & [\text{escritorios, febrero}] \\
+& x_1 \le 400, \quad x_2 \le 400, \quad x_3 \le 400, \quad x_4 \le 400 & & [\text{escritorios}] \\
+& I_4 \ge 50 & & [\text{escritorios}] \\
+& x_1,\ x_2,\ x_3,\ x_4,\ I_1,\ I_2,\ I_3,\ I_4 \ge 0 & &
+\end{aligned}
+$$ {#eq-per-escritorios-ext}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+[Cada $I_t$ aparece dos veces: lo que **queda** en su mes y lo que **había** al partir el siguiente]{.alerta}
+
+## El modelo en forma compacta
+:::
+
+::: {.content-hidden when-profile="p"}
+
+El término $120.000 = \sum_t p\,d_t$ es el ingreso, que es fijo porque toda la demanda se atiende.
+Cada $I_t$ aparece dos veces: a la derecha de su mes (lo que queda) y a la izquierda del mes
+siguiente (lo que había). Así se encadenan los períodos.
+
+**Modelo en forma compacta.** Las cuatro filas de balance tienen la misma forma, y lo mismo las
+cuatro de capacidad: solo cambian el mes y los datos. Con la notación del @sec-indices cada familia
+se escribe una vez, con su "para todo $t$":
+
+:::
+
+$$
+\begin{aligned}
+\max \quad & z = \sum_{t \in \mathcal{T}} \left( p\,d_t - c\,x_t - h\,I_t \right) & & [\text{M\$}] \\
+\text{s.a.} \quad & I_{t-1} + x_t = d_t + I_t & \forall\, t \in \mathcal{T} \quad & [\text{escritorios}] \\
+& x_t \le K_t & \forall\, t \in \mathcal{T} \quad & [\text{escritorios}] \\
+& I_n \ge I^{\min} & & [\text{escritorios}] \\
+& x_t,\ I_t \ge 0 & \forall\, t \in \mathcal{T} \quad &
+\end{aligned}
+$$ {#eq-per-escritorios}
+
+::: {.content-visible when-profile="p"}
+- Con $n = 4$ e $I_0 = 40$; al **desarmar** cada familia para $t = 1, \dots, 4$ se recupera la forma extendida
+- [La forma compacta **no cambia** si el horizonte es de 4 o de 52 meses: solo crecen $\mathcal{T}$ y los datos]{.alerta}
+
+## Código en el lado J: `ej-07-01`
+
+::: {.nonincremental}
+- **Julia (JuMP):** [notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/ej-07-01.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/ej-07-01.ipynb)
+- **Python (Pyomo):** [notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/ej-07-01.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/ej-07-01.ipynb)
+:::
+:::
+
+::: {.content-hidden when-profile="p"}
+
+con $n = 4$ e $I_0 = 40$ (un dato). Al "desarmar" cada familia para $t = 1, \dots, 4$ se recupera
+la @eq-per-escritorios-ext. La forma compacta tiene una ventaja decisiva: **no cambia** si el
+horizonte es de 4 o de 52 meses; solo crecen $\mathcal{T}$ y la tabla de datos. Dos detalles:
+
+- **El ingreso es fijo.** Como toda la demanda se atiende, $\sum_{t} p\,d_t = 120.000$ M\$ es una
+  constante; el modelo, en realidad, decide los costos de fabricar y de guardar.
+- **La no negatividad de $I_t$ dice que no se puede entregar lo que no se tiene.** Sin ella, el
+  modelo "pediría prestados" escritorios del futuro.
+
+**Verificación dimensional.** $x_t$, $d_t$ y $K_t$ son cantidades **del mes** $t$, en
+escritorios, igual que $I_t$; por eso el balance suma términos de la misma unidad. $c$
+[M\$/escritorio] por $x_t$ [escritorios] da M\$; $h$ [M\$/(escritorio·mes)] por $I_t$
+[escritorios] guardados durante un mes también da M\$. Cada término es el costo de un mes, y la
+suma de los cuatro da M\$ en el horizonte.
+
+*Código en el lado J: `ej-07-01` (JuMP, Pyomo; el notebook escribe la forma compacta y muestra la
+extendida).*
+
+**Solución.**
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Solución óptima
+:::
+
+| Mes | Inventario anterior $I_{t-1}$ | Fabricados $x_t$ | Demanda $d_t$ | Inventario final $I_t$ | Capacidad usada |
+|:---:|---:|---:|---:|---:|:---:|
+| Noviembre | 40 | 310 | 200 | 150 | 310 de 400 |
+| Diciembre | 150 | 400 | 300 | 250 | 400 de 400 |
+| Enero | 250 | 400 | 400 | 250 | 400 de 400 |
+| Febrero | 250 | 400 | 600 | 50 | 400 de 400 |
+
+: Plan óptimo de los escritorios. {#tbl-per-escritorios-sol}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+$z = 42.400$ M\$ $= 120.000$ (ingresos) $- 75.500$ (fabricar) $- 2.100$ (guardar)
+
+## La lección
+
+- Diciembre, enero y febrero trabajan a **plena capacidad**
+- El plan **adelanta producción** para cubrir febrero
+- Noviembre **no** usa toda su capacidad: guardar cuesta
+- [Se produce lo antes que es **necesario**, no lo antes que es **posible**]{.alerta}
+- Prueba de coherencia, sumando los balances: $40 + 1.510 = 1.500 + 50$ $\checkmark$
+
+## Los bordes del horizonte
+
+- Sin $I_4 \ge 50$, el modelo termina con $I_4 = 0$: **efecto de fin de horizonte**
+- Formas habituales de manejarlo:
+  - un **inventario final mínimo** (lo que hicimos)
+  - inventario final **igual al inicial**: $I_n = I_0$
+  - un **valor de rescate** del inventario final
+- Horizonte rodante: $I_0$ es el inventario **real** contado en bodega
+:::
+
+::: {.content-hidden when-profile="p"}
+
+Cada fila cumple el balance: en noviembre, $40 + 310 = 200 + 150$. La utilidad es
+$z = 42.400$ M\$ (42,4 MM\$): ingresos por $80 \cdot 1.500 = 120.000$ M\$, menos fabricación por
+$50 \cdot 1.510 = 75.500$ M\$, menos almacenamiento por $3 \cdot (150 + 250 + 250 + 50) = 2.100$ M\$.
+
+**Interpretación.** Diciembre, enero y febrero trabajan a plena capacidad, y aun así hay que
+llegar a fin de enero con 250 escritorios guardados. Para eso el plan **adelanta producción**.
+Noviembre **no** usa toda su capacidad: fabricar más solo agregaría costo de almacenamiento. El
+modelo produce lo antes que es *necesario*, no lo antes que es *posible*.
+
+Una prueba de coherencia útil en cualquier modelo multiperíodo es sumar los balances sobre
+todos los períodos: los inventarios intermedios se cancelan y queda
+$I_0 + \sum_t x_t = \sum_t d_t + I_4$, es decir, $40 + 1.510 = 1.500 + 50$ $\checkmark$.
+
+## Los bordes del horizonte {#sec-per-bordes}
+
+¿Qué pasaría sin $I_4 \ge 50$? Para el modelo, el mundo termina el 28 de febrero: cualquier
+escritorio en bodega a esa fecha es puro costo, así que terminaría con $I_4 = 0$. Este **efecto
+de fin de horizonte** es una de las trampas más comunes de los modelos multiperíodo. Hay tres
+formas habituales de manejarlo: exigir un **inventario final mínimo** (lo que hicimos); exigir
+que el inventario final sea **igual al inicial** ($I_n = I_0$), para que el plan sea repetible; o
+dar un **valor de rescate** al inventario final en la función objetivo.
+
+El inventario inicial tiene el problema inverso: si el modelo se resuelve cada mes con datos
+nuevos (**horizonte rodante**), $I_0$ debe ser el inventario *real* contado en bodega, no el que
+planificó el modelo anterior.
+
+## Productos con vida útil {#sec-per-vida-util}
+
+Muchos productos no se pueden guardar para siempre: alimentos frescos o congelados, fármacos,
+flores. Si un producto dura a lo más $L$ períodos en bodega, el balance no basta, porque permite
+guardar una unidad todo el horizonte. Hace falta una restricción de **vida útil**.
+
+La forma más simple supone que la bodega despacha **primero lo más antiguo**. Entonces lo que
+queda guardado al final del período $t$ es lo **más nuevo**, y todo sale a tiempo si ese
+inventario no supera lo que se entrega en los $L$ períodos siguientes:
+
+$$
+I_t \le \sum_{s = t+1}^{\min(t+L,\, n)} d_s \qquad \forall\, t \in \mathcal{T},\ t < n
+\qquad [\text{unidades}]
+$$ {#eq-per-vida-util}
+
+Si hay ventas perdidas, a la derecha van las ventas $v_s$ en vez de la demanda $d_s$. Su
+verificación dimensional es simple: a la izquierda, unidades guardadas; a la derecha, una suma de
+unidades entregadas. Por ejemplo, si una empanada congelada dura $L = 2$ semanas y en las dos
+semanas siguientes se venden 300 y 500 docenas, al final de esta semana no puede haber más de
+$300 + 500 = 800$ docenas en la cámara.
+
+Dos casos especiales y dos supuestos de borde:
+
+- **Un producto que no se guarda** ($L = 0$), como el pan amasado del día, tiene $I_t = 0$: todo
+  lo que se fabrica se vende en el mismo período.
+- Si el despacho no es "primero lo más antiguo", la restricción ya no es exacta: hay que seguir
+  cada lote con su período de fabricación, con un modelo más grande.
+- El inventario inicial $I_0$ se supone **fresco**: le queda toda su vida útil.
+- La suma se corta en el último período $n$. Si se exige dejar stock al final, el corte es
+  **conservador**: no cuenta las ventas posteriores al horizonte, en las que ese stock aún sería
+  válido.
+
+En el lado B, capítulo 7, el caso integrador de Fiestas Patrias usa esta restricción junto con
+capacidades compartidas, horas extra y una cámara de capacidad limitada.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Productos con vida útil
+
+- Si un producto dura a lo más $L$ períodos, el balance **no basta**
+- Se despacha **lo más antiguo primero**: lo que queda en bodega es **lo más nuevo**
+- Todo sale a tiempo si lo guardado no supera lo que se entrega en los $L$ períodos siguientes:
+
+$$
+I_t \le \sum_{s = t+1}^{\min(t+L,\, n)} d_s \qquad \forall\, t < n \qquad [\text{unidades}]
+$$
+
+- Ejemplo: $L = 2$ semanas, ventas siguientes 300 y 500 docenas: a lo más **800** en cámara
+- $L = 0$ (no se guarda): $I_t = 0$
+- Bordes: $I_0$ **fresco**; con stock final, cortar en $n$ es **conservador**
+- [Caso completo: Fiestas Patrias, lado B, capítulo 7]{.alerta}
+:::
+
+::: {.content-hidden when-profile="p"}
+
+## Atrasos: entregar después {#sec-per-atrasos}
+
+Muchas veces el cliente acepta recibir parte del pedido más tarde, a cambio de un descuento. A
+esa demanda pendiente se le llama **atraso** (en inglés, *backorder*). Se modela con una variable
+$A_t \ge 0$: unidades pedidas que, al final del período $t$, aún no se han entregado. El balance
+cuenta el **inventario neto** $I_t - A_t$ y conserva su forma:
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Atrasos: entregar después
+
+- El cliente acepta recibir parte del pedido **más tarde**, con un descuento
+- $A_t \ge 0$: unidades pedidas que, al final de $t$, aún **no se entregan**
+- El balance usa el **inventario neto** $I_t - A_t$ y conserva su forma:
+:::
+
+$$
+(I_{t-1} - A_{t-1}) + x_t = d_t + (I_t - A_t) \qquad \forall\, t \in \mathcal{T}
+$$ {#eq-per-atrasos}
+
+::: {.content-hidden when-profile="p"}
+
+¿Por qué dos variables y no una sola $N_t = I_t - A_t$ sin signo? Porque tener stock cuesta $h$
+por unidad y deber producto cuesta otra cosa (el descuento): la función objetivo necesita las dos
+partes por separado. Como ambas tienen costo positivo, el óptimo nunca tendrá a la vez
+$I_t > 0$ y $A_t > 0$.
+
+::: {#exm-per-atrasos}
+## Mantención en noviembre en Collao Maderas
+
+Retomemos el @exm-per-escritorios con un cambio: por una mantención mayor, en noviembre la planta
+solo puede fabricar **100** escritorios; para compensar, la capacidad es de **500** en diciembre
+y enero y de **450** en febrero. La cadena acepta recibir con atraso parte de lo pedido, con un
+descuento de **8 M\$ por escritorio y por cada mes de atraso**. Todo lo pedido debe estar
+entregado al final de febrero. Los demás datos son los de la @tbl-per-escritorios.
+:::
+
+En noviembre hay 40 escritorios en bodega más 100 fabricados, y la demanda es 200: **sin atrasos,
+el problema es infactible**. El mensaje no indica un error de modelamiento, sino una realidad del
+negocio que el modelo no permitía expresar. Con $a = 8$ M\$/(escritorio·mes) y
+$K = (100, 500, 500, 450)$ escritorios:
+
+:::
+
+::: {.content-visible when-profile="p"}
+## ¿Por qué dos variables y no una?
+
+- Tener stock cuesta $h$; deber producto cuesta otra cosa (el **descuento**)
+- La función objetivo necesita las **dos partes por separado**
+- Como ambas cuestan, el óptimo nunca tiene a la vez $I_t > 0$ y $A_t > 0$
+
+## Collao Maderas: mantención en noviembre
+
+::: {.nonincremental}
+- Capacidad: $K = (100, 500, 500, 450)$ escritorios
+- La cadena acepta atrasos: descuento $a = 8$ M\$/(escritorio·mes)
+- Todo lo pedido debe estar entregado a fines de febrero
+- Los demás datos, como antes
+:::
+
+. . .
+
+Noviembre: $40 + 100 < 200$ → [**sin atrasos, el problema es infactible**]{.alerta}
+
+. . .
+
+Infactible no es un error: es una realidad del negocio que el modelo **no permitía expresar**.
+
+## Modelo con atrasos
+:::
+
+$$
+\begin{aligned}
+\max \quad & z = \sum_{t \in \mathcal{T}} \left( p\,d_t - c\,x_t - h\,I_t - a\,A_t \right) & & [\text{M\$}] \\
+\text{s.a.} \quad & (I_{t-1} - A_{t-1}) + x_t = d_t + (I_t - A_t) & \forall\, t \in \mathcal{T} \quad & [\text{escritorios}] \\
+& x_t \le K_t & \forall\, t \in \mathcal{T} \quad & [\text{escritorios}] \\
+& I_4 \ge 50, \quad A_4 = 0 & & [\text{escritorios}] \\
+& x_t,\ I_t,\ A_t \ge 0 & \forall\, t \in \mathcal{T} \quad &
+\end{aligned}
+$$ {#eq-per-atrasos-modelo}
+
+::: {.content-visible when-profile="p"}
+- Datos de borde: $I_0 = 40$ y $A_0 = 0$
+- $A_4 = 0$: quedar al día en febrero; sin ella, se paga el descuento y nunca se entrega
+
+## Código en el lado J: `ej-07-02`
+
+::: {.nonincremental}
+- **Julia (JuMP):** [notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/ej-07-02.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/ej-07-02.ipynb)
+- **Python (Pyomo):** [notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/ej-07-02.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/ej-07-02.ipynb)
+:::
+:::
+
+::: {.content-hidden when-profile="p"}
+
+con $I_0 = 40$ y $A_0 = 0$. La condición $A_4 = 0$ obliga a quedar al día en febrero; sin ella, el
+modelo pagaría el descuento y nunca entregaría (otro efecto de fin de horizonte).
+
+*Código en el lado J: `ej-07-02` (JuMP, Pyomo).*
+
+**Solución.**
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Solución con atrasos
+:::
+
+| Mes | Capacidad $K_t$ | Fabricados $x_t$ | Demanda $d_t$ | Inventario $I_t$ | Atraso $A_t$ |
+|:---:|---:|---:|---:|---:|---:|
+| Noviembre | 100 | 100 | 200 | 0 | 60 |
+| Diciembre | 500 | 460 | 300 | 100 | 0 |
+| Enero | 500 | 500 | 400 | 200 | 0 |
+| Febrero | 450 | 450 | 600 | 50 | 0 |
+
+: Plan óptimo con atrasos. {#tbl-per-atrasos-sol}
+
+::: {.content-visible when-profile="p"}
+- $z = 42.970$ M\$; 60 escritorios llegan en diciembre (descuento de 480 M\$)
+- Con un descuento de 2 o de 10 M\$ el plan sería el mismo
+- [Un costo sobre una cantidad que no se puede evitar **no influye** en la decisión]{.alerta}
+:::
+
+::: {.content-hidden when-profile="p"}
+
+con $z = 42.970$ M\$. Se entregan 140 escritorios en noviembre y los 60 restantes en diciembre,
+con un descuento de $8 \cdot 60 = 480$ M\$. Balance de diciembre:
+$(0 - 60) + 460 = 400 = 300 + 100$. El descuento no cambia el plan (con 2 o 10 M\$ el atraso
+sería el mismo, porque no hay otra forma de cumplir noviembre); solo cambia la utilidad: **un
+costo sobre una cantidad que no se puede evitar no influye en la decisión** (vea los costos que
+no dependen de la decisión en el @sec-mas-variables).
+
+## Contratos que duran varios períodos {#sec-per-arriendo}
+
+A veces una decisión compromete recursos por varios períodos: un arriendo firmado hoy dura varias
+semanas. El modelo usa una variable por **inicio** y **duración** del contrato, y una restricción
+de cobertura por período que suma los contratos vigentes.
+
+::: {#exm-per-gruas}
+## Grúas horquilla para la cosecha de arándanos en Collao Agro
+
+El packing de arándanos de Collao Agro opera a máxima intensidad durante las cinco semanas de
+cosecha y necesita cada semana las grúas horquilla de la @tbl-per-gruas. Una empresa de arriendo
+ofrece contratos de 1, 2 o 3 semanas consecutivas, con los precios de la @tbl-per-gruas-precios.
+Un contrato puede empezar cualquier semana, pero debe terminar a más tardar en la semana 5. ¿Qué
+contratos firmar para tener siempre las grúas necesarias al menor costo?
+:::
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Collao Agro: grúas horquilla para la cosecha
+
+::: {.nonincremental}
+- Packing de arándanos: **cinco semanas** de cosecha a máxima intensidad
+- Contratos de arriendo de **1, 2 o 3 semanas consecutivas**
+- Un contrato empieza cualquier semana, pero termina a más tardar en la semana 5
+:::
+
+**¿Qué contratos firmar para tener siempre las grúas necesarias, al menor costo?**
+
+. . .
+
+Objetivo de **mínimo**: las grúas requeridas están dadas; se decide cómo contratarlas.
+
+## Los datos
+:::
+
+| Semana ($t$) | 1 | 2 | 3 | 4 | 5 |
+|:---:|---:|---:|---:|---:|---:|
+| Grúas requeridas $r_t$ [grúas] | 4 | 7 | 10 | 8 | 5 |
+
+: Grúas requeridas por semana. {#tbl-per-gruas}
+
+| Duración del contrato ($k$) | 1 semana | 2 semanas | 3 semanas |
+|:---:|---:|---:|---:|
+| Precio $c_k$ [M\$/grúa] | 350 | 600 | 800 |
+
+: Precios de arriendo de grúas. {#tbl-per-gruas-precios}
+
+::: {.content-hidden when-profile="p"}
+
+El objetivo es de **mínimo**: las grúas requeridas están dadas y solo se decide cómo contratarlas
+más barato.
+
+**Conjuntos.** $\mathcal{T} = \{1, \dots, 5\}$: semanas (índice $t$ para la de inicio y $s$ para
+la que se cubre); $\mathcal{K} = \{1, 2, 3\}$: duraciones (índice $k$); y un conjunto de
+**pares**, $\mathcal{C} = \{(t, k) \in \mathcal{T} \times \mathcal{K} : t + k - 1 \le 5\}$: los 12
+contratos (inicio, duración) que terminan a tiempo.
+
+**Variables.** $y_{tk}$: grúas arrendadas con un contrato que empieza la semana $t$ y dura $k$
+semanas [grúas], $\forall (t, k) \in \mathcal{C}$.
+
+**Cobertura.** En la semana $s$ están vigentes los contratos del subconjunto
+$\mathcal{C}_s = \{(t, k) \in \mathcal{C} : t \le s \le t + k - 1\}$. Por ejemplo, para la
+semana 3: $y_{1,3} + y_{2,2} + y_{2,3} + y_{3,1} + y_{3,2} + y_{3,3} \ge 10$ [grúas].
+
+**Modelo.**
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Conjuntos y variables
+
+- $\mathcal{T} = \{1, \dots, 5\}$: semanas ($t$ de inicio, $s$ cubierta)
+- $\mathcal{K} = \{1, 2, 3\}$: duraciones, índice $k$
+- Pares que terminan a tiempo: $\mathcal{C} = \{(t, k) : t + k - 1 \le 5\}$, 12 contratos
+- $y_{tk}$: grúas con un contrato que **empieza** la semana $t$ y **dura** $k$ semanas [grúas]
+
+## Cobertura: los contratos vigentes
+
+- Vigentes en la semana $s$: $\mathcal{C}_s = \{(t, k) \in \mathcal{C} : t \le s \le t + k - 1\}$
+- Semana 3: $y_{1,3} + y_{2,2} + y_{2,3} + y_{3,1} + y_{3,2} + y_{3,3} \ge 10$
+- [$(t, k)$ va bajo la sumatoria; $s$ queda libre y lleva su $\forall s$: cinco restricciones]{.alerta}
+
+## El modelo completo
+:::
+
+$$
+\begin{aligned}
+\min \quad & z = \sum_{(t,k) \in \mathcal{C}} c_k\, y_{tk} & & [\text{M\$}] \\
+\text{s.a.} \quad & \sum_{(t,k) \in \mathcal{C}_s} y_{tk} \ge r_s & \forall\, s \in \mathcal{T} \quad & [\text{grúas}] \\
+& y_{tk} \ge 0 & \forall\, (t,k) \in \mathcal{C} \quad & [\text{grúas}]
+\end{aligned}
+$$ {#eq-per-gruas}
+
+::: {.content-visible when-profile="p"}
+## Código en el lado J: `ej-07-03`
+
+::: {.nonincremental}
+- **Julia (JuMP):** [notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/ej-07-03.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/ej-07-03.ipynb)
+- **Python (Pyomo):** [notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/ej-07-03.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/ej-07-03.ipynb)
+:::
+:::
+
+::: {.content-hidden when-profile="p"}
+
+El par $(t, k)$ está bajo la sumatoria, pero la suma recorre solo el subconjunto $\mathcal{C}_s$,
+que depende de $s$; el índice $s$ queda libre y lleva su "$\forall s$": son cinco restricciones.
+
+*Código en el lado J: `ej-07-03` (JuMP, Pyomo).*
+
+**Solución.** El costo mínimo es $z = 9.200$ M\$. Una solución óptima es:
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Una solución óptima
+:::
+
+| Contrato | Semanas que cubre | Grúas | Costo [M\$] |
+|:---:|:---:|---:|---:|
+| Empieza semana 1, dura 3 | 1, 2, 3 | 4 | 3.200 |
+| Empieza semana 2, dura 3 | 2, 3, 4 | 3 | 2.400 |
+| Empieza semana 3, dura 3 | 3, 4, 5 | 3 | 2.400 |
+| Empieza semana 4, dura 2 | 4, 5 | 2 | 1.200 |
+| **Total** | | **12** | **9.200** |
+
+: Una solución óptima de las grúas. {#tbl-per-gruas-sol}
+
+::: {.content-visible when-profile="p"}
+- Semana a semana costaría 11.900 M\$: los contratos largos ahorran 2.700 M\$
+- Hay **otras** soluciones óptimas con el mismo costo
+- [Salió **entera** sin pedirlo: cada contrato cubre semanas **consecutivas**]{.alerta}
+:::
+
+::: {.content-hidden when-profile="p"}
+
+Las grúas disponibles son exactamente las requeridas. Arrendar todo semana a semana costaría
+$350 \cdot 34 = 11.900$ M\$: los contratos largos ahorran 2.700 M\$. Hay otras soluciones óptimas
+con el mismo costo; si usted obtiene otra con $z = 9.200$, también es correcta. Y la solución
+**salió entera** sin pedirlo: cuando cada contrato cubre semanas *consecutivas*, la estructura del
+problema da vértices enteros. En el @sec-turnos veremos que, cuando la cobertura "da la vuelta",
+esa garantía se pierde.
+
+:::
+
+::: {.content-visible when-profile="p"}
+# Turnos y cobertura {background-color="#17354A"}
+:::
+
+::: {.content-hidden when-profile="p"}
+
+## Turnos y cobertura {#sec-turnos}
+
+Un casino que sirve almuerzos todos los días, un centro de llamados, un servicio de urgencia: en
+todos alguien debe decidir **cuántas personas contratar y en qué turno**, de modo que en cada
+momento haya suficiente gente. Aquí la pregunta se invierte respecto de los capítulos anteriores:
+el nivel de servicio **está dado** y se busca cumplirlo con el **menor costo** o el **menor número
+de personas**. Por eso el contexto pide un mínimo. Las restricciones son de **cobertura**:
+
+$$
+\text{personas trabajando en el período } t \ \ge\  \text{personas requeridas en el período } t .
+$$
+
+La dificultad está en el lado izquierdo: una persona trabaja un **turno**, que cubre varios
+períodos seguidos. Es la misma idea de los contratos de las grúas (@sec-per-arriendo), con una
+diferencia: aquí la semana se repite, y la cobertura **da la vuelta**.
+
+::: {.callout-important}
+### La variable es "cuántos empiezan", no "cuántos trabajan"
+
+Si se define $y_t$ como "personas que trabajan el día $t$", la misma persona aparece en cinco
+días y el modelo no sabe quién descansa cuándo. La definición correcta es: $x_t$ = **personas cuyo
+turno empieza** en el período $t$. Cada persona aparece en exactamente una variable, y las que
+trabajan en $t$ se calculan sumando las $x$ de los turnos en curso en $t$.
+:::
+
+### Régimen 5×2: una semana que da la vuelta {#sec-turnos-5x2}
+
+::: {#exm-turnos-casino}
+### Auxiliares para el casino de un hospital en Collao Servicios
+
+Collao Servicios administra el casino de un hospital en Concepción, que funciona los siete días
+de la semana. Según los almuerzos y cenas programados, la nutricionista a cargo calcula cuántos
+auxiliares de alimentación se necesitan como mínimo cada día (@tbl-turnos-casino).
+
+Los auxiliares trabajan en **régimen 5×2**: cinco días seguidos de trabajo y dos de descanso,
+repitiendo el mismo patrón todas las semanas. Por ejemplo, quien empieza el jueves trabaja
+jueves, viernes, sábado, domingo y lunes, y descansa martes y miércoles. Todos los auxiliares
+tienen el mismo sueldo, cualquiera sea su día de inicio.
+
+¿Cuántos auxiliares deben empezar su ciclo cada día de la semana para cubrir los requerimientos
+con el menor número total de personas?
+:::
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Cobertura: ¿cuántos empiezan?
+
+- El nivel de servicio **está dado**: se busca el **menor** costo o número de personas
+- Cobertura: personas trabajando en $t$ $\ge$ personas requeridas en $t$
+- Cada persona trabaja un **turno** que cubre varios períodos seguidos
+- [La variable es $x_t$ = personas cuyo turno **empieza** en $t$, no "cuántos trabajan"]{.alerta}
+- Así cada persona aparece en **una sola** variable
+
+## Collao Servicios: auxiliares para un casino
+
+::: {.nonincremental}
+- Casino de un hospital que funciona **los siete días** de la semana
+- Régimen **5×2**: cinco días seguidos de trabajo y dos de descanso, cada semana igual
+- Todos con el mismo sueldo: **¿cuántos empiezan cada día**, con el menor total?
+:::
+:::
+
+| Día ($t$) | Lun (1) | Mar (2) | Mié (3) | Jue (4) | Vie (5) | Sáb (6) | Dom (7) |
+|:---:|---:|---:|---:|---:|---:|---:|---:|
+| Requeridos $r_t$ [auxiliares] | 9 | 11 | 14 | 11 | 13 | 7 | 5 |
+
+: Auxiliares requeridos por día. {#tbl-turnos-casino}
+
+::: {.content-hidden when-profile="p"}
+
+**Variables.** $x_t$: auxiliares que **empiezan** su bloque de cinco días de trabajo el día $t$
+[auxiliares], $t = 1, \dots, 7$ (1 = lunes, …, 7 = domingo). Como el patrón se repite cada semana,
+$x_t$ es también el número de auxiliares con ese patrón de forma permanente.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Los patrones 5×2: la semana da la vuelta
+:::
+
+| Empieza el | Lun | Mar | Mié | Jue | Vie | Sáb | Dom |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| lunes ($x_1$) | ✓ | ✓ | ✓ | ✓ | ✓ | | |
+| martes ($x_2$) | | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| miércoles ($x_3$) | | | ✓ | ✓ | ✓ | ✓ | ✓ |
+| jueves ($x_4$) | ✓ | | | ✓ | ✓ | ✓ | ✓ |
+| viernes ($x_5$) | ✓ | ✓ | | | ✓ | ✓ | ✓ |
+| sábado ($x_6$) | ✓ | ✓ | ✓ | | | ✓ | ✓ |
+| domingo ($x_7$) | ✓ | ✓ | ✓ | ✓ | | | ✓ |
+
+: Días trabajados por patrón 5×2. {#tbl-turnos-patrones}
+
+::: {.content-hidden when-profile="p"}
+
+Lea la tabla por columnas: el lunes trabajan $x_1$, $x_4$, $x_5$, $x_6$ y $x_7$. El ciclo **da la
+vuelta**: los que empiezan el sábado trabajan hasta el miércoles siguiente, y como la semana se
+repite, "la semana siguiente" es igual a esta.
+
+**Modelo.**
+
+:::
+
+::: {.content-visible when-profile="p"}
+## El modelo (1 de 2): objetivo y lunes a jueves
+
+$$
+\begin{alignedat}{10}
+\min \quad & z ={} & x_1 & {}+{} & x_2 & {}+{} & x_3 & {}+{} & x_4 & {}+{} & x_5 & {}+{} & x_6 & {}+{} & x_7 &  &  & \quad [\text{auxiliares}]\\
+\text{s.a.} \quad &  & x_1 &  &  &  &  & {}+{} & x_4 & {}+{} & x_5 & {}+{} & x_6 & {}+{} & x_7 & {}\ge{} & 9 & \quad [\text{lunes}]\\
+ &  & x_1 & {}+{} & x_2 &  &  &  &  & {}+{} & x_5 & {}+{} & x_6 & {}+{} & x_7 & {}\ge{} & 11 & \quad [\text{martes}]\\
+ &  & x_1 & {}+{} & x_2 & {}+{} & x_3 &  &  &  &  & {}+{} & x_6 & {}+{} & x_7 & {}\ge{} & 14 & \quad [\text{miércoles}]\\
+ &  & x_1 & {}+{} & x_2 & {}+{} & x_3 & {}+{} & x_4 &  &  &  &  & {}+{} & x_7 & {}\ge{} & 11 & \quad [\text{jueves}]
+\end{alignedat}
+$$
+
+## El modelo (2 de 2): viernes a domingo y dominio
+
+$$
+\begin{aligned}
+& x_1 + x_2 + x_3 + x_4 + x_5 \ge 13 & & [\text{viernes}] \\
+& x_2 + x_3 + x_4 + x_5 + x_6 \ge 7 & & [\text{sábado}] \\
+& x_3 + x_4 + x_5 + x_6 + x_7 \ge 5 & & [\text{domingo}] \\
+& x_t \ge 0 & & t = 1, \dots, 7
+\end{aligned}
+$$
+
+[Cada $x_t$ aparece en **cinco** restricciones: los cinco días que trabaja.]{.alerta}
+
+## El mismo modelo, en forma compacta
+
+$$
+\min \  z = \sum_{t=1}^{7} x_t
+\quad \text{s.a.} \quad
+\sum_{k=0}^{4} x_{\,((t-k-1) \bmod 7) + 1} \ \ge\  r_t \quad t = 1, \dots, 7;
+\qquad x_t \ge 0
+$$
+
+- Cada fila suma los **cinco inicios** que cubren el día $t$, contados en forma circular
+- Todo se mide en auxiliares; los coeficientes 1 no tienen unidad
+
+## Código en el lado J: `ej-07-04`
+
+::: {.nonincremental}
+- **Julia (JuMP):** [notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/ej-07-04.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/ej-07-04.ipynb)
+- **Python (Pyomo):** [notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/ej-07-04.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/ej-07-04.ipynb)
+:::
+:::
+
+::: {.content-hidden when-profile="p"}
+$$
+\begin{aligned}
+\min \quad & z = x_1 + x_2 + x_3 + x_4 + x_5 + x_6 + x_7 & & [\text{auxiliares}] \\
+\text{s.a.} \quad & x_1 + x_4 + x_5 + x_6 + x_7 \ge 9 & & [\text{auxiliares el lunes}] \\
+& x_1 + x_2 + x_5 + x_6 + x_7 \ge 11 & & [\text{auxiliares el martes}] \\
+& x_1 + x_2 + x_3 + x_6 + x_7 \ge 14 & & [\text{auxiliares el miércoles}] \\
+& x_1 + x_2 + x_3 + x_4 + x_7 \ge 11 & & [\text{auxiliares el jueves}] \\
+& x_1 + x_2 + x_3 + x_4 + x_5 \ge 13 & & [\text{auxiliares el viernes}] \\
+& x_2 + x_3 + x_4 + x_5 + x_6 \ge 7 & & [\text{auxiliares el sábado}] \\
+& x_3 + x_4 + x_5 + x_6 + x_7 \ge 5 & & [\text{auxiliares el domingo}] \\
+& x_t \ge 0 & t = 1, \dots, 7 &
+\end{aligned}
+$$ {#eq-turnos-casino}
+:::
+
+::: {.content-hidden when-profile="p"}
+
+En notación compacta (@sec-indices), cada restricción suma los cinco inicios que cubren el día $t$,
+con índices que "dan la vuelta" a la semana:
+
+$$
+\sum_{k=0}^{4} x_{\,((t-k-1) \bmod 7) + 1} \ \ge\  r_t \qquad t = 1, \dots, 7 .
+$$
+
+Todas las variables y los lados derechos se miden en auxiliares, y los coeficientes 1 no tienen
+unidad ("cada auxiliar que empezó el lunes cuenta como un auxiliar el miércoles").
+
+*Código en el lado J: `ej-07-04` (JuMP, Pyomo).*
+
+**Solución lineal.**
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Solución lineal
+:::
+
+| Empieza el | Lun | Mar | Mié | Jue | Vie | Sáb | Dom | Total |
+|:---:|:---:|---:|:---:|---:|:---:|:---:|---:|:---:|
+| $x_t$ [auxiliares] | 22/3 | 2 | 10/3 | 0 | 1/3 | 4/3 | 0 | 43/3 |
+| $x_t$ (decimal) | 7,33 | 2 | 3,33 | 0 | 0,33 | 1,33 | 0 | 14,33 |
+
+: Solución lineal del casino. {#tbl-turnos-casino-lp}
+
+::: {.content-visible when-profile="p"}
+- Trabajando cada día: $(9;\ 11;\ 14;\ 12{,}67;\ 13;\ 7;\ 5)$: justo, salvo el jueves
+- **No se pueden contratar 7,33 auxiliares**: falla la **divisibilidad**
+- [Redondear no es la solución: hay que declarar las variables **enteras**]{.alerta}
+- El modelo entero y los redondeos se comparan en el lado B, capítulo 7
+
+## Otras variantes, el mismo esquema
+
+Variables **por inicio** + **cobertura** por período:
+
+- **Turnos dentro del día**: una variable por hora de inicio; jornadas completas y parciales
+- **Costos distintos por patrón** (recargo dominical): $\min \sum_t c_t\,x_t$
+- **Otros regímenes** (4×3, 6×1, descansos no consecutivos): solo cambia la tabla de patrones
+- **Cobertura con penalización**: menos personal que lo requerido, pagando una multa
+:::
+
+::: {.content-hidden when-profile="p"}
+
+Los auxiliares trabajando cada día son $(9;\ 11;\ 14;\ 12{,}67;\ 13;\ 7;\ 5)$: se cumple justo
+todos los días salvo el jueves. Y aquí está el problema: **no se pueden contratar 7,33
+auxiliares**. El modelo supuso que las variables son divisibles (@sec-clasificacion), y un tercio
+de persona no tiene una interpretación razonable.
+
+Redondear tampoco es la solución, como ya se vio con los closets en el @sec-clas-variables: hay
+que declarar las variables **enteras**. En el
+lado B, capítulo 7, se desarrolla el modelo entero del casino y se compara con los redondeos.
+
+### Otras variantes {#sec-turnos-variantes}
+
+El esquema "variables por inicio + cobertura por período" admite muchas extensiones sin cambiar el
+tipo de modelo:
+
+- **Turnos dentro del día.** Si se decide **a qué hora** empieza cada jornada, hay una variable por
+  hora de inicio y una cobertura por bloque horario; con jornadas completas y parciales hay un tipo
+  de variable por turno, y los turnos cortos cubren los picos. En el lado B encontrará este caso
+  desarrollado para un centro de llamados.
+- **Costos distintos por patrón** (recargo por trabajar el domingo): $\min \sum_t c_t\,x_t$.
+- **Otros regímenes** (4×3, 6×1, descansos no consecutivos): solo cambia la
+  @tbl-turnos-patrones, no la forma del modelo.
+- **Cobertura con penalización**: aceptar menos personal que el requerido pagando una
+  penalización vuelve "blanda" la restricción (@sec-lin-blandas).
+
+## Revisar el plan: ¿qué pasa si...? {#sec-per-que-pasa-si}
+
+Un modelo resuelto no es todavía una recomendación. Tres hábitos convierten la solución del
+solver en algo que se puede presentar:
+
+1. **Una cuenta rápida antes de modelar.** En el @exm-per-escritorios, la demanda de febrero
+   (600) supera la capacidad de un mes (400): sin escribir el modelo ya se sabe que habrá que
+   adelantar producción. Esa cuenta da intuición y sirve después para revisar la solución.
+2. **Revisar a mano antes de presentar.** Rehacer algunas cuentas del plan: un balance (en
+   noviembre, $40 + 310 = 200 + 150$), el uso de una capacidad, la suma de todos los balances. Una
+   cuenta a mano detecta errores de datos o de modelo que el solver no ve.
+3. **Preguntarse "¿qué pasa si...?"** y responderlo **re-resolviendo**: el mismo modelo, con un
+   dato cambiado cada vez (más capacidad, otro costo, otra demanda) o con una restricción
+   agregada (por ejemplo, $I_t = 0$: una política que prohíbe guardar). Cada escenario es una
+   nueva resolución, y los resultados se ordenan en una tabla: escenario, valor de la función
+   objetivo, cambio respecto del caso base y qué cambia en el plan.
+
+Esa tabla responde preguntas de gestión: **cuánto vale** ampliar un recurso (y si conviene
+pagarlo), **cuánto cuesta** una política (prohibir horas extra, no guardar inventario) y **qué
+riesgo** se corre si la demanda es alta o baja. Suele mostrar, además, que el valor de un recurso
+adicional disminuye a medida que se tiene más. En el lado B, capítulo 7, el caso integrador de
+Fiestas Patrias desarrolla un análisis completo con cinco escenarios.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Revisar el plan: ¿qué pasa si...?
+
+1. **Cuenta rápida antes de modelar**: febrero pide 600 y la capacidad es 400 → adelantar
+2. **Revisar a mano antes de presentar**: un balance, una capacidad, la suma de los balances
+3. **¿Qué pasa si...?**: el mismo modelo, **un cambio** cada vez, y una nueva resolución
+
+. . .
+
+- La tabla de escenarios dice cuánto **vale** un recurso, cuánto **cuesta** una política y qué
+  **riesgo** se corre
+- [El valor de un recurso adicional disminuye a medida que se tiene más]{.alerta}
+:::
+
+::: {.content-hidden when-profile="p"}
+
+## Discusión {#sec-per-discusion}
+
+- **Elegir el período es una decisión de modelamiento.** Meses para los escritorios, semanas para
+  las grúas. Un período más corto representa mejor la realidad pero multiplica las variables; con
+  la notación indexada el modelo no cambia, solo crece $|\mathcal{T}|$. Un período demasiado
+  largo esconde problemas: lo que ocurre dentro de un mes no se ve en un modelo mensual.
+- **El efecto de fin de horizonte aparece en todos los ejemplos.** En los escritorios lo
+  controlamos con el inventario final; en los atrasos, con $A_4 = 0$.
+- **Los pronósticos no son certezas.** La demanda de febrero es un pronóstico. En la práctica, el
+  modelo se vuelve a resolver cada mes con datos actualizados (horizonte rodante) y solo se
+  ejecuta la decisión del mes siguiente.
+- **Infactible puede ser una respuesta.** En el @exm-per-atrasos, el modelo sin atrasos decía
+  "con esta capacidad no se puede cumplir noviembre". Conviene preguntarse qué condición del
+  negocio es imposible de cumplir, relajarla y volver a resolver.
+- **Enteros: cuándo preocuparse.** Si la solución lineal es entera, no hay nada que hacer. Si es
+  fraccionaria y los números son chicos, como en el @exm-turnos-casino, resuelva el modelo entero y
+  compárelo con la relajación.
+- **El modelo dice cuántos, no quiénes.** Un modelo de turnos suele tener muchas soluciones óptimas, y queda
+  espacio para preferencias del personal y equidad en los descansos. Un modelo de turnos real
+  además debe respetar la jornada y los descansos que exige la ley.
+
+## Resumen {#sec-per-resumen}
+
+- El tiempo se modela con un **conjunto de períodos** $\mathcal{T} = \{1, \dots, n\}$ con las
+  mismas reglas del @sec-indices; a diferencia de otros conjuntos, $\mathcal{T}$ tiene orden y el
+  modelo usa el período anterior $t - 1$.
+- La **ecuación de balance** se escribe: inventario anterior + producción = demanda (o ventas) +
+  inventario final, $I_{t-1} + x_t = d_t + I_t$, $\forall t \in \mathcal{T}$. Es una **igualdad**;
+  para $t = 1$ usa el dato $I_0$.
+- Los **bordes** del horizonte importan: sin inventario final mínimo (o una condición
+  equivalente), el modelo vacía todo al final.
+- Los **atrasos** se modelan con una variable $A_t \ge 0$ separada del inventario, en el balance
+  $(I_{t-1} - A_{t-1}) + x_t = d_t + (I_t - A_t)$; pueden convertir un problema infactible en uno
+  factible.
+- Los **contratos de varios períodos** se modelan con una variable por par (inicio, duración) y
+  una restricción de cobertura por período que suma los contratos vigentes.
+- La **vida útil**, con despacho de lo más antiguo primero, se modela acotando el inventario por
+  lo que se entrega en los $L$ períodos siguientes.
+- Cada solución multiperíodo se revisa sumando los balances y comprobando que los stocks
+  intermedios tengan sentido.
+- El análisis **"¿qué pasa si...?"**, re-resolviendo con un cambio cada vez, convierte un plan en
+  recomendaciones: qué recurso ampliar, cuánto cuesta una política, qué riesgo se corre.
+- En los turnos, la variable es **cuántas personas empiezan** en cada período; cada una aparece en
+  varias restricciones de **cobertura**, que en el régimen 5×2 dan la vuelta a la semana. Se
+  minimiza personas o costo.
+- **Redondear no es la solución**: cuando las personas no se pueden fraccionar, se declaran las
+  variables **enteras**.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Discusión
+
+- **Elegir el período** es una decisión de modelamiento: más corto, más fiel y más variables
+- El **efecto de fin de horizonte** aparece en todos los ejemplos: inventario final, $A_4 = 0$
+- Los **pronósticos no son certezas**: horizonte rodante, se ejecuta solo el mes siguiente
+- **Infactible puede ser una respuesta**: ¿qué condición del negocio es imposible?
+- **Enteros**: si la solución lineal es fraccionaria y los números son chicos, resuelva el modelo entero
+- El modelo dice **cuántos**, no **quiénes**: queda espacio para preferencias y equidad
+
+## Resumen
+
+- El tiempo es un **conjunto ordenado** $\mathcal{T}$; aparece el período anterior $t - 1$
+- **Balance**: inventario anterior + producción = demanda + inventario final
+- Es una **igualdad**, y para $t = 1$ usa el **dato** $I_0$
+- Cuide los **bordes**: sin inventario final mínimo, el modelo vacía todo
+- **Atrasos**: $A_t \ge 0$ aparte del inventario; pueden volver factible el problema
+- **Vida útil**: lo guardado no supera lo que se entrega en los $L$ períodos siguientes
+- **Contratos**: una variable por (inicio, duración) y cobertura por período
+- **¿Qué pasa si...?**: re-resolver con un cambio cada vez, de un plan a recomendaciones
+- **Turnos**: la variable es cuántos **empiezan**; la cobertura da la vuelta a la semana
+- **Redondear no es la solución**: variables **enteras**
+
+## Para seguir
+
+::: {.nonincremental}
+- **Lado A:** capítulo 7 completo
+- **Lado B:** ejercicios del capítulo 7 (entre ellos, el flujo de caja, el modelo entero del casino y los casos integradores de Fiestas Patrias y de los buses eléctricos)
+- **Lado J:** código de los ejemplos `ej-07-01` a `ej-07-04` y de los ejercicios `eb-07-01` a `eb-07-24` (JuMP, Pyomo)
+:::
+:::

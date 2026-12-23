@@ -1,0 +1,630 @@
+# Notación compacta: conjuntos e índices {#sec-b-indices}
+
+Ejercicios del capítulo 6 del lado A.
+
+## Ejercicios desarrollados {#sec-b-indices-desarrollados}
+
+::: {#exr-b-ind-campos}
+## Siembra en los campos de Collao Agro
+
+Collao Agro, en Ñuble, debe decidir la siembra de la próxima temporada en sus tres campos:
+**Norte**, **Sur** y **Estero**. En cada campo puede sembrar **trigo**, **maíz** y **arándano**.
+
+- Cada campo tiene una superficie disponible y un derecho de agua de riego propio (el agua de un
+  campo no se puede llevar a otro).
+- El consumo de agua por hectárea depende solo del cultivo.
+- El margen por hectárea (ingreso menos costos directos) depende del cultivo **y** del campo, porque
+  los suelos rinden distinto.
+- La cosecha de arándano se hace a mano; con la cuadrilla disponible no se pueden cosechar más de
+  **30 ha** de arándano en total.
+- El molino de Collao Alimentos necesita trigo propio: se deben sembrar **al menos 100 ha** de trigo
+  en total.
+
+¿Cuántas hectáreas de cada cultivo conviene sembrar en cada campo?
+:::
+
+| Campo $i$ | Superficie $A_i$ [ha] | Agua $W_i$ [miles de m³/temporada] | Margen trigo | Margen maíz | Margen arándano |
+|:---:|---:|---:|---:|---:|---:|
+| Norte | 120 | 510 | 800 | 1.200 | 4.000 |
+| Sur | 80 | 400 | 700 | 1.100 | 3.500 |
+| Estero | 50 | 210 | 600 | 900 | 3.800 |
+| **Agua $w_j$ [miles de m³/ha]** | | | **3** | **7** | **6** |
+
+: Márgenes por campo y cultivo [M\$/ha]. {#tbl-b-ind-campos}
+
+**Solución.**
+
+**Conjuntos.** $\mathcal{I} = \{\text{Norte}, \text{Sur}, \text{Estero}\}$ (campos, índice $i$);
+$\mathcal{J} = \{\text{trigo}, \text{maíz}, \text{arándano}\}$ (cultivos, índice $j$).
+
+**Parámetros.** $A_i$: superficie del campo $i$ [ha]; $W_i$: agua del campo $i$
+[miles de m³/temporada]; $w_j$: agua que requiere el cultivo $j$ [miles de m³/ha]; $m_{ij}$: margen
+del cultivo $j$ en el campo $i$ [M\$/ha]; $U = 30$ ha (tope de arándano); $T = 100$ ha (mínimo de trigo).
+
+**Variables.** $y_{ij}$: hectáreas del cultivo $j$ sembradas en el campo $i$ en la temporada
+[ha], $\forall i \in \mathcal{I},\ j \in \mathcal{J}$. Son $3 \times 3 = 9$ variables.
+
+**Modelo.**
+
+$$
+\begin{aligned}
+\max \quad & z = \sum_{i \in \mathcal{I}} \sum_{j \in \mathcal{J}} m_{ij}\,y_{ij} & & [\text{M\$/temporada}] \\
+\text{s.a.} \quad & \sum_{j \in \mathcal{J}} y_{ij} \le A_i & \forall i \in \mathcal{I} \quad & [\text{ha}] \\
+& \sum_{j \in \mathcal{J}} w_j\,y_{ij} \le W_i & \forall i \in \mathcal{I} \quad & [\text{miles de m³/temporada}] \\
+& \sum_{i \in \mathcal{I}} y_{i,\text{arándano}} \le U & & [\text{ha}] \\
+& \sum_{i \in \mathcal{I}} y_{i,\text{trigo}} \ge T & & [\text{ha}] \\
+& y_{ij} \ge 0 & \forall i \in \mathcal{I},\ j \in \mathcal{J} \quad & [\text{ha}]
+\end{aligned}
+$$ {#eq-b-ind-campos}
+
+Lea con atención **sobre qué índice suma cada restricción**:
+
+- La de **superficie** suma sobre los cultivos $j$ y queda libre el campo $i$: hay una por campo,
+  porque cada campo tiene su propia superficie.
+- La de **agua** también suma sobre $j$ y es una por campo, porque el agua no se traslada.
+- La de **arándano** fija el cultivo ($j = \text{arándano}$) y suma sobre los campos $i$: es una sola,
+  porque la cuadrilla es una sola para todos los campos.
+- La de **trigo** es análoga, con el signo $\ge$.
+
+La función objetivo tiene una **doble sumatoria**: recorre todos los pares (campo, cultivo).
+
+*Código en el lado J: `eb-06-01` (JuMP, Pyomo).*
+
+| Campo | Trigo [ha] | Maíz [ha] | Arándano [ha] | Superficie usada [ha] | Agua usada [miles de m³] |
+|:---:|---:|---:|---:|:---:|:---:|
+| Norte | 80 | 30 | 10 | 120 de 120 | 510 de 510 |
+| Sur | 40 | 40 | 0 | 80 de 80 | 400 de 400 |
+| Estero | 30 | 0 | 20 | 50 de 50 | 210 de 210 |
+| **Total** | **150** | **70** | **30** | | |
+
+: Solución de campos y cultivos. {#tbl-b-ind-campos-sol}
+
+El margen total es de **306.000 M\$ = 306 MM\$ por temporada**. En los tres campos se usa toda la
+superficie y toda el agua, y el arándano llega a su tope de 30 ha: esas siete restricciones son
+activas. La de trigo, en cambio, tiene un **excedente de 50 ha**: el plan siembra 150 ha de
+trigo, más que las 100 exigidas, porque el trigo es el cultivo que menos agua consume y permite
+aprovechar las hectáreas que el agua no alcanza a regar con maíz o arándano.
+
+Estero recibe más arándano que Norte, aunque en Norte rinde más (4.000 frente a 3.800 M\$/ha):
+lo que cuenta es lo que se deja de ganar en cada campo, y en Norte esa tierra rendiría bien con
+maíz, mientras que en Estero el maíz rinde poco. El modelo hace ese razonamiento sobre las nueve
+combinaciones a la vez.
+
+**Errores frecuentes: índice libre sin "para todo".**
+
+Suponga que alguien escribe la restricción de superficie así:
+
+$$
+\sum_{j \in \mathcal{J}} y_{ij} \le A_i. \qquad \text{(incompleta)}
+$$
+
+El índice $i$ aparece, pero no está sumado ni tiene un $\forall$. ¿Es una restricción para el
+campo Norte? ¿Para todos? La expresión es **ambigua** y, estrictamente, no es una restricción. La
+regla es mecánica: **todo índice que aparece en una restricción debe estar bajo una sumatoria o
+bajo un $\forall$**, nunca suelto.
+
+El error inverso, un $\forall$ sobre un índice que no aparece, repite la misma restricción: no
+cambia la solución, pero delata que el modelador no tiene claro qué escribe.
+
+**Errores frecuentes: sumar sobre el índice equivocado.**
+
+Este error es más peligroso: produce un modelo válido... de otro problema.
+
+| Se quiere decir | Correcto | Error típico |
+|:---:|:---:|:---:|
+| "Cada campo tiene su superficie" | $\sum_{j} y_{ij} \le A_i \ \  \forall i$ | $\sum_{i} y_{ij} \le A_i \ \  \forall j$ (no tiene sentido: $A_i$ con $i$ sumado) |
+| "La cuadrilla cosecha a lo más 30 ha de arándano en total" | $\sum_{i} y_{i,\text{arándano}} \le 30$ | $y_{i,\text{arándano}} \le 30 \ \  \forall i$ |
+| "Al menos 100 ha de trigo en total" | $\sum_{i} y_{i,\text{trigo}} \ge 100$ | $y_{i,\text{trigo}} \ge 100 \ \  \forall i$ |
+
+: Sumar sobre el índice correcto. {#tbl-b-ind-errores}
+
+La segunda fila es un caso real de prueba. Con $y_{i,\text{arándano}} \le 30 \ \  \forall i$, el
+modelo permite 30 ha de arándano **en cada campo**, y el solver, que no sabe nada de cuadrillas,
+siembra 90 ha de arándano y anuncia un margen de 465.000 M\$ por temporada. El número es atractivo
+y completamente falso: la cuadrilla no podría cosechar ese arándano. La tercera fila produce el
+efecto contrario: exigir 100 ha de trigo *en cada campo* hace infactible el modelo, porque el campo
+Estero tiene solo 50 ha.
+
+::: {.callout-warning}
+## Cómo detectar estos errores en el modelo de los campos
+
+1. Lea cada restricción en voz alta, en castellano: "para cada campo, la suma sobre los cultivos de
+   las hectáreas no supera la superficie del campo". Si la frase no tiene sentido, la restricción
+   tampoco.
+2. Cuente cuántas restricciones genera cada línea ($|\mathcal{I}|$, $|\mathcal{J}|$, una) y compare
+   con lo que dice el enunciado: ¿hay una cuadrilla o tres?
+3. Revise que la unidad de un parámetro con índice $i$ ($A_i$, en ha *del campo $i$*) calce con el
+   lado izquierdo.
+:::
+
+**¿Se puede mover agua entre campos?** El modelo supone que no (una restricción por
+campo). Con un canal compartido habría una sola, $\sum_i \sum_j w_j\,y_{ij} \le W$. Elegir
+entre "una por campo" y "una en total" se decide leyendo el problema, no la notación.
+
+::: {#exr-b-ind-bebidas}
+## De la forma compacta a la extendida: dos plantas de Collao Bebidas
+
+Collao Bebidas envasa **jugo**, **néctar** y **agua saborizada** en dos plantas, Chillán y Los
+Ángeles. Su modelo semanal está escrito en forma compacta, con
+$\mathcal{I} = \{\text{Chillán}, \text{Los Ángeles}\}$ (plantas, índice $i$) y
+$\mathcal{J} = \{\text{jugo}, \text{néctar}, \text{agua}\}$ (productos, índice $j$):
+
+$$
+\begin{aligned}
+\max \quad & z = \sum_{i \in \mathcal{I}} \sum_{j \in \mathcal{J}} m_{ij}\,y_{ij} & & [\text{M\$/semana}] \\
+\text{s.a.} \quad & \sum_{j \in \mathcal{J}} y_{ij} \le K_i & \forall i \in \mathcal{I} \quad & [\text{miles de L/semana}] \\
+& \sum_{i \in \mathcal{I}} y_{ij} \le D_j & \forall j \in \mathcal{J} \quad & [\text{miles de L/semana}] \\
+& y_{ij} \ge 0 & \forall i \in \mathcal{I},\ j \in \mathcal{J} \quad & [\text{miles de L/semana}]
+\end{aligned}
+$$
+
+donde $y_{ij}$ son los miles de litros del producto $j$ envasados en la planta $i$ por semana,
+$m_{ij}$ es el margen [M\$/mil L], $K_i$ la capacidad de la línea de la planta $i$ y $D_j$ lo
+máximo que se vende del producto $j$, con los datos de la @tbl-b-ind-bebidas.
+
+a) ¿Cuántas variables y cuántas restricciones (sin contar la no negatividad) tiene el modelo?
+b) Escriba el modelo en forma extendida, con los números.
+c) Resuélvalo con un solver.
+:::
+
+| Planta $i$ | Jugo | Néctar | Agua | Capacidad $K_i$ [miles de L/semana] |
+|:---:|---:|---:|---:|---:|
+| Chillán | 300 | 250 | 100 | 100 |
+| Los Ángeles | 280 | 260 | 120 | 80 |
+| **Venta máxima $D_j$ [miles de L/semana]** | **70** | **60** | **90** | |
+
+: Márgenes $m_{ij}$ de Collao Bebidas [M\$/mil L]. {#tbl-b-ind-bebidas}
+
+**Solución.**
+
+**a) Contar.** Las variables $y_{ij}$ llevan dos índices, así que hay una por cada par (planta,
+producto): $|\mathcal{I}| \cdot |\mathcal{J}| = 2 \times 3 = 6$ variables. Para contar las
+restricciones se mira el índice **libre** de cada familia:
+
+- capacidad: suma sobre $j$ y deja libre $i$, con $\forall i$: $|\mathcal{I}| = 2$ restricciones;
+- venta máxima: suma sobre $i$ y deja libre $j$, con $\forall j$: $|\mathcal{J}| = 3$ restricciones;
+- no negatividad: una por variable, 6.
+
+En total, 5 restricciones más las 6 de no negatividad.
+
+**b) Desarmar el modelo.** Se toma cada familia y se escribe una fila por cada valor de su índice
+libre, reemplazando la sumatoria por sus términos. Para abreviar, $C$ y $L$ son Chillán y Los
+Ángeles, y $J$, $N$, $A$ son jugo, néctar y agua. Por ejemplo, para $i = C$ la capacidad es
+$\sum_{j} y_{Cj} \le K_C$, es decir, $y_{CJ} + y_{CN} + y_{CA} \le 100$. Para $j = N$, la venta
+máxima es $\sum_{i} y_{iN} \le D_N$, es decir, $y_{CN} + y_{LN} \le 60$. El modelo completo:
+
+$$
+\begin{alignedat}{9}
+\max \quad & z ={} & 300\,y_{CJ} & {}+{} & 250\,y_{CN} & {}+{} & 100\,y_{CA} & {}+{} & 280\,y_{LJ} & {}+{} & 260\,y_{LN} & {}+{} & 120\,y_{LA} &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.} \quad &  & y_{CJ} & {}+{} & y_{CN} & {}+{} & y_{CA} &  &  &  &  &  &  & {}\le{} & 100 & \quad [\text{miles de L/semana}] \quad (\text{capacidad, } i = C)\\
+ &  &  &  &  &  &  &  & y_{LJ} & {}+{} & y_{LN} & {}+{} & y_{LA} & {}\le{} & 80 & \quad [\text{miles de L/semana}] \quad (\text{capacidad, } i = L)\\
+ &  & y_{CJ} &  &  &  &  & {}+{} & y_{LJ} &  &  &  &  & {}\le{} & 70 & \quad [\text{miles de L/semana}] \quad (\text{venta, } j = J)\\
+ &  &  &  & y_{CN} &  &  &  &  & {}+{} & y_{LN} &  &  & {}\le{} & 60 & \quad [\text{miles de L/semana}] \quad (\text{venta, } j = N)\\
+ &  &  &  &  &  & y_{CA} &  &  &  &  & {}+{} & y_{LA} & {}\le{} & 90 & \quad [\text{miles de L/semana}] \quad (\text{venta, } j = A)\\
+ &  & y_{CJ} & ,\  & y_{CN} & ,\  & y_{CA} & ,\  & y_{LJ} & ,\  & y_{LN} & ,\  & y_{LA} & {}\ge{} & 0 & \quad [\text{miles de L/semana}]
+\end{alignedat}
+$$ {#eq-b-ind-bebidas}
+
+Observe el patrón: en las filas de capacidad se repite la **primera** letra (la planta) y en las
+de venta, la **segunda** (el producto). Cada variable aparece exactamente una vez en cada familia.
+La verificación dimensional se hace una sola vez: $y_{ij}$ está en miles de L/semana y $K_i$,
+$D_j$ también; $m_{ij}$ [M\$/mil L] por $y_{ij}$ da M\$/semana.
+
+*Código en el lado J: `eb-06-02` (JuMP, Pyomo).*
+
+**c) Solución.**
+
+| Planta | Jugo | Néctar | Agua | Total [miles de L/semana] |
+|:---:|---:|---:|---:|:---:|
+| Chillán | 70 | 30 | 0 | 100 de 100 |
+| Los Ángeles | 0 | 30 | 50 | 80 de 80 |
+| **Total** | **70 de 70** | **60 de 60** | **50 de 90** | |
+
+: Solución de las dos plantas de Collao Bebidas [miles de L/semana]. {#tbl-b-ind-bebidas-sol}
+
+El margen es $z = 300 \cdot 70 + 250 \cdot 30 + 260 \cdot 30 + 120 \cdot 50 = 42.300$ M\$/semana.
+Las dos plantas trabajan a plena capacidad y se vende todo el jugo y el néctar posibles; quedan
+40 mil L de agua saborizada sin vender, porque la capacidad total (180) es menor que la venta
+máxima total (220) y el agua es el producto de menor margen.
+
+¿Por qué el jugo va todo a Chillán y el agua a Los Ángeles? Compare las **diferencias** de margen
+entre plantas: el jugo deja 20 M\$/mil L más en Chillán, el néctar 10 más en Los Ángeles y el
+agua 20 más en Los Ángeles. Cada planta se especializa en lo que hace relativamente mejor, y el
+néctar, que rinde parecido en ambas, llena lo que falta. Con seis variables esto se puede razonar
+a mano; con 10 plantas y 50 productos, el modelo compacto es el mismo y solo crecen los datos.
+
+El siguiente ejercicio combina variables con dos índices con el objetivo min-max de la sección
+de linealizaciones del capítulo 5 del lado A.
+
+::: {#exr-b-lin-equipos}
+## Repartir un pedido entre tres equipos de armado
+
+Collao Maderas recibió un pedido de un liceo: **30 escritorios y 60 estantes**, que deben quedar
+armados lo antes posible. La planta tiene tres equipos de armado que trabajan en paralelo, con
+experiencia distinta:
+
+| Equipo | Escritorio [h/escritorio] | Estante [h/estante] |
+|:---:|---:|---:|
+| A | 2 | 1 |
+| B | 3 | 1 |
+| C | 2 | 2 |
+
+: Tiempos de armado. {#tbl-b-lin-equipos}
+
+El pedido se entrega cuando **termina el último equipo**. ¿Cómo repartir los muebles para
+entregar lo antes posible? Las variables se tratan como continuas; como veremos, la solución
+óptima resulta entera.
+:::
+
+**Solución.**
+
+**Variables.**
+
+- $x_{ej}$: muebles del tipo $j$ asignados al equipo $e$ [muebles], con $e \in \{A, B, C\}$ y
+  $j \in \{\text{esc}, \text{est}\}$;
+- $T$: horas que tarda el equipo más cargado [h].
+
+**Modelo.** Sea $t_{ej}$ el tiempo de la @tbl-b-lin-equipos y $q_j$ la cantidad pedida
+($q_{\text{esc}} = 30$, $q_{\text{est}} = 60$).
+
+$$
+\begin{aligned}
+\min \quad & T & & [\text{h}] \\
+\text{s.a.} \quad & \sum_{e} x_{ej} = q_j & \forall j & \quad [\text{muebles}] \\
+& \sum_{j} t_{ej}\, x_{ej} \le T & \forall e & \quad [\text{h}] \\
+& x_{ej} \ge 0,\ T \ge 0 & &
+\end{aligned}
+$$ {#eq-b-lin-equipos}
+
+**Solución.** El solver entrega $T = 40$ horas. Una solución óptima es:
+
+| Equipo | Escritorios | Estantes | Horas |
+|:---:|---:|---:|:---:|
+| A | 10 | 20 | $10 \cdot 2 + 20 \cdot 1 = 40$ |
+| B | 0 | 40 | $40 \cdot 1 = 40$ |
+| C | 20 | 0 | $20 \cdot 2 = 40$ |
+
+: Solución de los equipos. {#tbl-b-lin-equipos-sol}
+
+Los tres equipos terminan juntos, en 40 horas: **el pedido sale en una semana laboral**. La
+solución tiene sentido: el equipo B, lento en escritorios, solo hace estantes; el C, lento en
+estantes, solo hace escritorios.
+
+::: {.callout-warning}
+## Minimizar el total no es lo mismo que minimizar el peor
+
+Si el objetivo fuera minimizar las **horas totales** $\sum_e \sum_j t_{ej}\,x_{ej}$, el solver
+podría asignar todo el pedido al equipo A, que es el más rápido en ambos muebles: 120 horas de
+trabajo en total, igual que la solución anterior, pero **tres semanas** de plazo. El objetivo
+min-max reparte la carga; el de suma, no.
+:::
+
+*Código en el lado J: `eb-06-03` (JuMP, Pyomo).*
+
+## Ejercicios resueltos {#sec-b-indices-resueltos}
+
+::: {#exr-b-ind-textil}
+## De la forma extendida a la compacta: Collao Textil
+
+La planta de Collao Textil en Chillán confecciona **polerones**, **poleras** y **chaquetas**. Un
+analista escribió el modelo semanal "a mano", con $x_1$ polerones, $x_2$ poleras y $x_3$ chaquetas
+fabricados por semana [prendas/semana]:
+
+$$
+\begin{aligned}
+\max \quad & z = 9\,x_1 + 5\,x_2 + 15\,x_3 & & [\text{M\$/semana}] \\
+\text{s.a.} \quad & 20\,x_1 + 10\,x_2 + 40\,x_3 \le 6.000 & & [\text{min de costura/semana}] \\
+& 2\,x_1 + 1\,x_2 + 3\,x_3 \le 700 & & [\text{m de tela/semana}] \\
+& x_1 \le 200, \quad x_2 \le 400, \quad x_3 \le 100 & & [\text{prendas/semana}] \\
+& x_1,\ x_2,\ x_3 \ge 0 & & [\text{prendas/semana}]
+\end{aligned}
+$$
+
+a) Defina los conjuntos, los índices, los parámetros (con sus unidades) y las variables, y
+   escriba el modelo en forma compacta.
+b) ¿Cuántas restricciones genera cada línea de su modelo compacto?
+c) Resuélvalo con un solver.
+:::
+
+**Respuesta.** a) $\mathcal{P} = \{\text{polerón}, \text{polera}, \text{chaqueta}\}$ (índice
+$p$), $\mathcal{R} = \{\text{costura}, \text{tela}\}$ (índice $r$); $c_p$: utilidad
+[M\$/prenda]; $a_{rp}$: consumo del recurso $r$ por prenda $p$ [min/prenda o m/prenda]; $b_r$:
+disponibilidad semanal del recurso $r$ [min/semana o m/semana]; $u_p$: venta máxima de $p$
+[prendas/semana]; $x_p$: prendas $p$ fabricadas por semana [prendas/semana]:
+
+$$
+\max\ z = \sum_{p \in \mathcal{P}} c_p\,x_p \quad \text{s.a.} \quad
+\sum_{p \in \mathcal{P}} a_{rp}\,x_p \le b_r \ \  \forall r \in \mathcal{R}; \qquad
+x_p \le u_p \ \  \forall p \in \mathcal{P}; \qquad x_p \ge 0 \ \  \forall p \in \mathcal{P}.
+$$
+
+b) La de recursos genera $|\mathcal{R}| = 2$; la de venta máxima, $|\mathcal{P}| = 3$; la no
+negatividad, otras 3. c) 100 polerones, 400 poleras y ninguna chaqueta por semana, con
+$z = 2.900$ M\$/semana. La costura se usa completa (6.000 min); de la tela se usan 600 de 700 m.
+
+*Código en el lado J: `eb-06-04` (JuMP, Pyomo).*
+
+::: {#exr-b-ind-conservas}
+## Un modelo que se lee desde archivos
+
+La planta de conservas de Collao Alimentos envasa **duraznos**, **peras** y **fruta mixta**
+(mitad durazno, mitad pera) en cajas. El área de investigación operativa dejó los datos diarios
+en tres archivos:
+
+```{.default filename="productos.csv"}
+producto,utilidad_Mpeso_por_caja
+durazno,12
+pera,10
+mixta,14
+```
+
+```{.default filename="recursos.csv"}
+recurso,unidad,disponible_por_dia
+linea,min,2400
+kg_durazno,kg,1500
+kg_pera,kg,1200
+```
+
+```{.default filename="consumos.csv"}
+recurso,producto,consumo_por_caja
+linea,durazno,6
+linea,pera,4
+linea,mixta,8
+kg_durazno,durazno,10
+kg_durazno,mixta,5
+kg_pera,pera,10
+kg_pera,mixta,5
+```
+
+a) ¿Qué conjuntos y parámetros define cada archivo? ¿Por qué `consumos.csv` tiene 7 filas y no
+   $3 \times 3 = 9$, y qué valor debe tomar el código para los pares que faltan?
+b) Escriba el modelo en forma compacta (todo lo que se fabrica se vende).
+c) Escriba en forma extendida la restricción de la pera y resuelva el modelo con un solver.
+:::
+
+**Respuesta.** a) `productos.csv` define $\mathcal{P}$ y $c_p$ [M\$/caja]; `recursos.csv`,
+$\mathcal{R}$ y $b_r$ [unidad de $r$/día]; `consumos.csv`, $a_{rp}$ [unidad de $r$/caja] en
+formato largo. Faltan los pares (kg de durazno, pera) y (kg de pera, durazno): una caja de peras
+no usa duraznos y viceversa, así que su consumo es **cero**. b) $\max z = \sum_{p} c_p\,x_p$
+[M\$/día], s.a. $\sum_{p} a_{rp}\,x_p \le b_r \ \  \forall r \in \mathcal{R}$;
+$x_p \ge 0 \ \  \forall p \in \mathcal{P}$. c) $10\,x_{\text{pera}} + 5\,x_{\text{mixta}} \le
+1.200$ [kg de pera/día]. Se envasan 30 cajas de durazno, ninguna de pera y 240 de fruta mixta, con
+$z = 3.720$ M\$/día. Se usa toda la fruta (1.500 kg de durazno y 1.200 kg de pera); la línea usa
+2.100 de 2.400 min, con una holgura de 300 min/día.
+
+*Código en el lado J: `eb-06-05` (JuMP, Pyomo; lee los tres archivos CSV de la carpeta de datos del
+lado J). Los mismos datos podrían venir en JSON o XML: solo cambia la lectura, no el modelo.*
+
+::: {#exr-b-ind-revisar}
+## Revisar los índices de un modelo
+
+Un practicante agregó al modelo del @exr-b-ind-bebidas las siguientes expresiones. Para cada una,
+diga si está bien escrita; si no lo está, corríjala e indique cuántas restricciones genera la
+versión correcta.
+
+a) "Cada planta tiene su capacidad": $\sum_{i \in \mathcal{I}} y_{ij} \le K_i \ \  \forall i \in \mathcal{I}$.
+b) "Lo que se vende de cada producto sale de las dos plantas": $\sum_{i \in \mathcal{I}} y_{ij} \le D_j \ \  \forall j \in \mathcal{J}$.
+c) "Los Ángeles envasa a lo más 30 mil L de agua por semana":
+   $y_{\text{Los Ángeles},\text{agua}} \le 30 \ \  \forall j \in \mathcal{J}$.
+d) "Entre las dos plantas se envasan a lo más 120 mil L de jugo y néctar por semana":
+   $y_{ij} \le 120 \ \  \forall i \in \mathcal{I},\ j \in \{\text{jugo}, \text{néctar}\}$.
+e) "El margen total de la empresa": $z = \sum_{j \in \mathcal{J}} m_{ij}\,y_{ij}$.
+:::
+
+**Respuesta.** a) Incorrecta: el índice $i$ está sumado y a la vez libre. Correcta:
+$\sum_{j \in \mathcal{J}} y_{ij} \le K_i \ \  \forall i \in \mathcal{I}$ (2 restricciones).
+b) Correcta (3 restricciones). c) El $\forall j$ sobra: $j$ no aparece, y la misma restricción
+se repetiría tres veces. Correcta: $y_{\text{Los Ángeles},\text{agua}} \le 30$ (1 restricción).
+d) Incorrecta: limita cada par por separado y permite hasta 480 mil L. Correcta:
+$\sum_{i \in \mathcal{I}} \sum_{j \in \{\text{jugo}, \text{néctar}\}} y_{ij} \le 120$
+(1 restricción). e) Incorrecta: el índice $i$ queda libre. Correcta:
+$z = \sum_{i \in \mathcal{I}} \sum_{j \in \mathcal{J}} m_{ij}\,y_{ij}$.
+
+::: {#exr-b-ind-dos-plantas}
+## Muebles en dos plantas con tableros compartidos
+
+Collao Maderas fabrica **escritorios**, **estantes** y **veladores** en dos plantas, Chillán y
+Concepción. Cada planta tiene sus propias horas de taller, y las horas por mueble dependen de la
+planta (la de Chillán tiene una máquina más rápida para veladores). Los tableros de pino, en
+cambio, llegan de **un solo proveedor**, que entrega **380 tableros por semana** en total para las
+dos plantas. La utilidad y la venta máxima dependen solo del mueble (@tbl-b-ind-dos-plantas).
+
+a) Defina conjuntos, parámetros y variables, y escriba el modelo en forma compacta.
+b) ¿Cuántas restricciones genera cada familia?
+c) Resuélvalo con un solver.
+d) Un colega escribió el límite de tableros "para cada planta",
+   $\sum_{j} t_j\,x_{ij} \le 380 \ \  \forall i$. ¿Qué utilidad anuncia el solver con ese error?
+:::
+
+| Concepto | Escritorio | Estante | Velador | Disponible |
+|:---:|---:|---:|---:|:---:|
+| Horas en Chillán [h/unidad] | 3 | 2 | 1 | 240 h/semana |
+| Horas en Concepción [h/unidad] | 2 | 2 | 2 | 100 h/semana |
+| Tableros [tableros/unidad] | 3 | 2 | 1 | 380 tableros/semana (total) |
+| Venta máxima [unidades/semana] | 60 | 80 | 100 | |
+| **Utilidad [M\$/unidad]** | **40** | **30** | **15** | |
+
+: Datos de las dos plantas de Collao Maderas. {#tbl-b-ind-dos-plantas}
+
+**Respuesta.** a) Con plantas $i \in \mathcal{I}$ y muebles $j \in \mathcal{J}$, $x_{ij}$
+[unidades/semana]: $\max z = \sum_{i}\sum_{j} c_j\,x_{ij}$, s.a.
+$\sum_{j} h_{ij}\,x_{ij} \le H_i \ \  \forall i$ [h/semana];
+$\sum_{i}\sum_{j} t_j\,x_{ij} \le 380$ [tableros/semana];
+$\sum_{i} x_{ij} \le D_j \ \  \forall j$ [unidades/semana]; $x_{ij} \ge 0 \ \  \forall i, j$.
+b) Horas: 2; tableros: 1; venta máxima: 3; no negatividad: 6. c) Chillán fabrica 70 estantes y
+100 veladores; Concepción, 40 escritorios y 10 estantes; $z = 5.500$ M\$/semana. Se usan todas
+las horas de ambas plantas y los 380 tableros, y se venden todos los veladores posibles.
+d) 5.600 M\$/semana: una utilidad mayor y falsa, porque el modelo cree que hay 760 tableros.
+
+*Código en el lado J: `eb-06-06` (JuMP, Pyomo).*
+
+::: {#exr-b-lin-bodegas-equilibrio}
+## Equilibrar la ocupación de tres bodegas
+
+Collao Alimentos debe repartir los pallets de cuatro zonas de venta entre tres bodegas. Cada zona
+solo puede atenderse desde dos bodegas cercanas:
+
+| Zona | Pallets [pallets/semana] | Bodegas posibles |
+|:---:|---:|:---:|
+| 1 | 300 | B1, B2 |
+| 2 | 400 | B1, B3 |
+| 3 | 200 | B2, B3 |
+| 4 | 300 | B2, B3 |
+
+: Zonas y bodegas posibles. {#tbl-b-lin-bodegas-equilibrio}
+
+Las capacidades son 600, 500 y 400 pallets por semana. La gerencia quiere que **la bodega más
+ocupada** (en porcentaje de su capacidad) quede lo menos ocupada posible. Plantee el modelo
+min-max y resuélvalo.
+:::
+
+**Respuesta.** Con $U$ [fracción de la capacidad] y $\sum_z y_{zb} \le U\,K_b$ para cada bodega,
+el óptimo es $U = 0{,}8$: **las tres bodegas quedan al 80 %** (480, 400 y 320 pallets por semana).
+No puede ser menor, porque las 1.200 pallets son el 80 % de la capacidad total de 1.500. El
+reparto de las zonas que da ese resultado no es único.
+
+*Código en el lado J: `eb-06-07` (JuMP, Pyomo).*
+
+## Ejercicios propuestos {#sec-b-indices-propuestos}
+
+::: {#exr-b-ind-prop-cafe}
+## Las mezclas de la tostaduría
+
+La tostaduría de Collao Café prepara cuatro mezclas de café en grano, $\mathcal{J} = \{1, 2, 3, 4\}$
+(Clásica, Intensa, Suave y Descafeinada), con dos recursos, $\mathcal{I} = \{1, 2\}$ (tostado y
+envasado). Su modelo semanal es
+
+$$
+\max \ z = \sum_{j \in \mathcal{J}} c_j\,x_j \quad \text{s.a.} \quad
+\sum_{j \in \mathcal{J}} a_{ij}\,x_j \le b_i \ \  \forall i \in \mathcal{I}; \qquad
+x_j \le u_j \ \  \forall j \in \mathcal{J}; \qquad x_j \ge 0 \ \  \forall j \in \mathcal{J},
+$$
+
+con $x_j$ en kg/semana y los datos de la @tbl-b-ind-prop-cafe.
+
+a) ¿Cuántas variables y cuántas restricciones tiene el modelo? ¿Cuánto vale $a_{2,3}$ y qué
+   significa, con su unidad?
+b) Escriba el modelo en forma extendida.
+c) Resuélvalo con un solver e interprete qué recurso limita la producción.
+:::
+
+| Concepto | Clásica | Intensa | Suave | Descafeinada | Disponible $b_i$ |
+|:---:|---:|---:|---:|---:|:---:|
+| Tostado $a_{1j}$ [min/kg] | 6 | 8 | 5 | 10 | 2.400 min/semana |
+| Envasado $a_{2j}$ [min/kg] | 2 | 2 | 2 | 3 | 900 min/semana |
+| Venta máxima $u_j$ [kg/semana] | 150 | 120 | 200 | 50 | |
+| **Utilidad $c_j$ [M\$/kg]** | **4** | **5** | **3** | **6** | |
+
+: Datos de la tostaduría. {#tbl-b-ind-prop-cafe}
+
+*Código en el lado J: `eb-06-08` (JuMP, Pyomo).*
+
+::: {#exr-b-ind-prop-perros}
+## Alimento para perros con índices
+
+La planta de Collao Alimentos que fabrica alimento para perros mezcla **maíz**, **harina de
+pescado** y **afrecho de trigo**. Con $x_1$, $x_2$ y $x_3$ las toneladas de cada ingrediente por
+tonelada de alimento [t/t], el modelo escrito "a mano" es:
+
+$$
+\begin{alignedat}{6}
+\min \quad & z ={} & 400\,x_1 & {}+{} & 900\,x_2 & {}+{} & 250\,x_3 &  &  & \quad [\text{M\$/t de alimento}]\\
+\text{s.a.} \quad &  & 0{,}08\,x_1 & {}+{} & 0{,}60\,x_2 & {}+{} & 0{,}15\,x_3 & {}\ge{} & 0{,}25 & \quad [\text{t de proteína/t}]\\
+ &  & 0{,}04\,x_1 & {}+{} & 0{,}10\,x_2 & {}+{} & 0{,}04\,x_3 & {}\ge{} & 0{,}05 & \quad [\text{t de grasa/t}]\\
+ &  & 0{,}02\,x_1 & {}+{} & 0{,}00\,x_2 & {}+{} & 0{,}10\,x_3 & {}\le{} & 0{,}06 & \quad [\text{t de fibra/t}]\\
+ &  & x_1 & {}+{} & x_2 & {}+{} & x_3 & {}={} & 1 & \quad [\text{t/t}]\\
+ &  & x_1 & ,\  & x_2 & ,\  & x_3 & {}\ge{} & 0
+\end{alignedat}
+$$
+
+a) Defina los conjuntos de ingredientes y de nutrientes, y los parámetros con su unidad. Hay
+   nutrientes con mínimo y nutrientes con máximo: proponga una forma de escribir ambos con una
+   sola familia de restricciones (por ejemplo, con un mínimo $L_n$ y un máximo $U_n$ por
+   nutriente, donde algunos valores no limitan).
+b) Escriba el modelo en forma compacta y verifique que, al "desarmarlo", se obtiene el modelo de
+   arriba.
+c) Diseñe los archivos de datos (uno por conjunto o parámetro), en CSV, JSON o XML, y resuelva el
+   modelo.
+:::
+
+*Código en el lado J: `eb-06-09` (JuMP, Pyomo).*
+
+::: {#exr-b-ind-prop-centros}
+## Despachos desde dos centros de distribución
+
+Collao Retail abastece cuatro tiendas (Talca, Chillán, Temuco y Puerto Montt) desde dos centros
+de distribución (Santiago y Concepción). Cada semana el centro de Santiago tiene 800 cajas de
+productos y el de Concepción, 600. Cada tienda vende a lo más una cierta cantidad de cajas, a un
+precio que depende de la tienda, y el flete por caja depende del par (centro, tienda)
+(@tbl-b-ind-prop-centros). Además, el camión que sale de Concepción hacia el sur puede llevar,
+**entre Temuco y Puerto Montt**, a lo más 500 cajas por semana.
+
+a) Defina conjuntos, parámetros y variables, y escriba el modelo en forma compacta para
+   maximizar la utilidad (precio menos flete). Escriba la restricción del camión con un
+   **subconjunto** de tiendas.
+b) ¿Cuántas variables y restricciones tiene? ¿Cuántas tendría con 3 centros y 40 tiendas?
+c) Diseñe los archivos de datos (CSV, JSON o XML), en formato largo para el flete.
+d) Resuélvalo con un solver y comente qué tiendas abastece cada centro.
+:::
+
+| Centro | Talca | Chillán | Temuco | Puerto Montt | Cajas disponibles |
+|:---:|---:|---:|---:|---:|:---:|
+| Santiago [M\$/caja] | 4 | 6 | 10 | 14 | 800 cajas/semana |
+| Concepción [M\$/caja] | 5 | 2 | 4 | 8 | 600 cajas/semana |
+| **Venta máxima [cajas/semana]** | **300** | **250** | **350** | **400** | |
+| **Precio [M\$/caja]** | **55** | **50** | **60** | **65** | |
+
+: Fletes, precios y ventas máximas de Collao Retail. {#tbl-b-ind-prop-centros}
+
+::: {#exr-b-ind-prop-tres-indices}
+## Tres índices: plantas, muebles y clientes
+
+Collao Maderas fabrica escritorios, estantes y veladores en sus plantas de Chillán y Concepción,
+y los vende a tres clientes: la cadena de Empresas Los Lirios, la cadena de Nonguén y su tienda
+propia. Los datos semanales son:
+
+- horas de taller por mueble y horas disponibles en cada planta como en la
+  @tbl-b-ind-dos-plantas, pero con 200 h/semana en Concepción;
+- cada planta recibe sus propios tableros: 200 por semana en Chillán y 180 en Concepción (un
+  escritorio usa 3, un estante 2 y un velador 1);
+- el costo de fabricación es de 40, 28 y 15 M\$ por escritorio, estante y velador, igual en ambas
+  plantas;
+- el precio y la venta máxima dependen del mueble y del cliente (@tbl-b-ind-prop-tres);
+- el flete por mueble depende de la planta y del cliente: desde Chillán, 2, 4 y 3 M\$/unidad a
+  Los Lirios, Nonguén y la tienda; desde Concepción, 4, 1 y 2 M\$/unidad.
+
+a) Defina una variable $x_{ipk}$ con tres índices y diga qué mide y en qué unidad. ¿Cuántas
+   variables son?
+b) Escriba el modelo en forma compacta. Para cada familia de restricciones, indique qué índices
+   están sumados y cuáles libres, y cuántas restricciones genera.
+c) Escriba en forma extendida la restricción de venta máxima de estantes a Nonguén y la de
+   tableros de Concepción.
+d) Diseñe los archivos de datos (CSV, JSON o XML) y resuelva el modelo con un solver. ¿Qué cliente recibe
+   menos de lo que pide, y por qué?
+:::
+
+| Mueble | Los Lirios | Nonguén | Tienda propia |
+|:---:|:---:|:---:|:---:|
+| Escritorio | 75 / 30 | 78 / 25 | 90 / 15 |
+| Estante | 55 / 40 | 52 / 40 | 65 / 20 |
+| Velador | 28 / 60 | 30 / 50 | 35 / 30 |
+
+: Precio [M\$/unidad] / venta máxima [unidades/semana] por mueble y cliente. {#tbl-b-ind-prop-tres}
+
+::: {#exr-b-lin-llamados-sedes}
+## Repartir llamadas entre tres sedes
+
+El centro de llamados de Collao Servicios tiene tres sedes, que pueden atender en cada bloque de
+dos horas a lo más 300, 400 y 350 llamadas. En cuatro bloques de la mañana llegan 600, 900, 1.200
+y 700 llamadas. El plan actual reparte las llamadas de cada bloque en partes iguales entre las
+sedes. La gerencia quiere un nuevo plan de **costo mínimo**, donde el costo suma tres términos:
+
+- 1.000 por cada unidad de la mayor ocupación de una sede en un bloque (en fracción de su
+  capacidad), para **equilibrar** la carga;
+- 5 por cada llamada **perdida** (se permite perder llamadas si no hay capacidad);
+- 0,5 por cada llamada **movida** respecto del plan actual, hacia arriba o hacia abajo.
+
+a) Plantee el modelo. Identifique qué parte es min-max, qué parte es una restricción blanda y qué
+   parte es un valor absoluto.
+b) Resuélvalo. ¿Se pierden llamadas? ¿En qué bloque se alcanza la ocupación máxima?
+:::

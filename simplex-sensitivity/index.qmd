@@ -1,0 +1,105 @@
+<!-- Página de inicio del libro. El lado A muestra el prefacio; el lado B, la presentación de los ejercicios. -->
+
+# {{< meta titulo-inicio >}} {.unnumbered}
+
+::: {.content-hidden when-profile="b"}
+
+Este libro explica **cómo se resuelve un modelo de optimización lineal y qué dicen sus
+resultados**. Continúa *Del problema al modelo*, otro cuaderno de esta serie, que enseña a plantear
+modelos y deja al solver como una caja negra: usted le entrega el modelo y él responde con un plan
+óptimo, unos precios sombra y unos rangos, sin decir cómo los obtuvo. Aquí abrimos esa caja. No
+para reemplazar al solver, que siempre resolverá más rápido que usted, sino para entender qué hace,
+cuándo puede fallar y cómo leer con criterio lo que informa.
+
+## ¿A quién va dirigido?
+
+El libro está pensado para estudiantes de **Ingeniería Industrial** y de carreras afines que ya
+saben plantear un modelo lineal y resolverlo con el método gráfico o con un solver, y que toman su
+primer curso de métodos de optimización. Basta con el álgebra de un primer curso de la carrera:
+resolver sistemas de ecuaciones lineales y, desde el capítulo 5, multiplicar e invertir matrices
+pequeñas.
+
+## Un solo caso de principio a fin
+
+Todo el libro usa **un mismo caso**: los escritorios y estantes de Collao Maderas, el ejemplo
+principal del capítulo 3 de *Del problema al modelo*:
+
+$$
+\begin{aligned}
+\max\ & z = 40\,x_1 + 30\,x_2 && [\text{M\$/semana}]\\
+\text{s.a. } & 2\,x_1 + x_2 \le 40 && [\text{h de corte/semana}]\\
+& x_1 + 2\,x_2 \le 50 && [\text{h de armado/semana}]\\
+& 3\,x_1 + 2\,x_2 \le 80 && [\text{tableros/semana}]\\
+& x_1,\ x_2 \ge 0
+\end{aligned}
+$$
+
+Usted ya conoce su gráfico y su óptimo, $(10, 20)$ con $z = 1.000$ M\$/semana. Así, cada método
+nuevo se puede comparar con lo que ya sabe: el simplex primal recorre los vértices que usted vio en
+el gráfico, el simplex dual pasa por puntos fuera de la región, y los precios sombra que el solver
+informaba aparecen, uno a uno, en las tablas. Los ejemplos tienen a lo más dos variables y tres
+restricciones, para que cada paso se pueda seguir en el gráfico y hacer con lápiz y papel.
+
+## La idea que ordena el libro
+
+Cada método se enseña tres veces: primero **por ecuaciones** (las restricciones con las variables
+básicas despejadas y la ecuación de $z$), después con su **paralelo en el gráfico** y al final **en
+tabla**, que es la misma información escrita en forma compacta. Los métodos se leen con los
+**multiplicadores simplex**: números que, multiplicados por las restricciones y sumados, dan una
+cota de la función objetivo. El simplex primal mantiene un vértice factible y busca multiplicadores
+que den una cota; el simplex dual mantiene una cota y busca un vértice factible que la alcance; y la
+dualidad es el problema de encontrar los mejores multiplicadores.
+
+## Cómo está organizado
+
+- El **capítulo 1** traduce el método gráfico al álgebra: forma estándar, variables de holgura y
+  de excedente, y soluciones básicas.
+- Los **capítulos 2 y 3** presentan el **simplex primal** y el **simplex dual**, por ecuaciones, en
+  el gráfico y en tabla, con sus casos especiales.
+- El **capítulo 4** muestra cómo encontrar el primer vértice cuando el origen no es factible: la M
+  grande, las dos fases y la fase 1 con simplex dual.
+- El **capítulo 5** escribe el simplex en **forma matricial**, explica por qué funciona y cuántas
+  iteraciones puede necesitar, y presenta los métodos de punto interior.
+- Los **capítulos 6 y 7** son el corazón económico del libro: la **dualidad**, que pone precio a
+  cada recurso, y el **análisis de sensibilidad**, que dice hasta dónde vale la solución cuando
+  cambian los datos y cómo leer el informe de un solver.
+- El **capítulo 8** ofrece un panorama de lo que viene: programación entera, redes, problemas
+  combinatorios y optimización no lineal.
+
+Le recomendamos leer **con lápiz y papel**: antes de mirar la tabla siguiente, haga usted el
+pivote. Cada capítulo termina con una **discusión** y un **resumen**.
+
+Todos los ejemplos ocurren en **Empresas Collao**, un holding **ficticio** cuyas divisiones
+trabajan en distintas industrias, y a veces en sus clientes o proveedores, también ficticios
+(Los Lirios y Nonguén); los datos son inventados. Los montos se expresan en **miles de pesos
+(M\$)** o **millones de pesos (MM\$)**, y cada número del libro lleva su **unidad de medida**.
+
+## Los cuatro lados del libro
+
+*Del modelo a la solución* tiene cuatro lados, publicados en
+<https://rlinfati.github.io/lab0-books>:
+
+- **Lado A**, teoría: conceptos y un ejemplo principal desarrollado por cada idea.
+- **Lado B**, ejercicios: desarrollados, resueltos y propuestos, con la misma numeración de
+  capítulos.
+- **Lado P**, presentaciones: las slides de cada capítulo, para usar en clases.
+- **Lado J**, código: notebooks en Julia y Python, uno por ejemplo, con **JuMP** en Julia y **Pyomo** en Python,
+  que se abren y ejecutan en Google Colab, desde el navegador y sin instalar nada, o en Jupyter Notebook.
+  Ambos lenguajes usan **HiGHS**, un solver gratuito y de código abierto. Con ellos usted puede
+  comprobar cada tabla final del libro y leer los precios sombra y los rangos que informa el solver.
+
+El código no aparece en este libro: cada ejemplo indica el nombre de su notebook.
+
+## Licencia
+
+© 2027 Rodrigo Linfati. Este libro y todo su material (lados A, B, P y J) se distribuyen bajo la
+licencia **Creative Commons Atribución-NoComercial-CompartirIgual 4.0 Internacional (CC BY-NC-SA
+4.0)**. Usted puede copiar, redistribuir y adaptar el material siempre que **reconozca la
+autoría**, **no lo use con fines comerciales** y, si lo modifica, **distribuya su obra con la misma
+licencia**. El texto de la licencia está en
+<https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es>.
+:::
+
+::: {.content-visible when-profile="b"}
+{{< include _introduction-b.qmd >}}
+:::

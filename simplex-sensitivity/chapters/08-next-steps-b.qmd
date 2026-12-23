@@ -1,0 +1,295 @@
+# ¿Y ahora qué? {#sec-b-siguiente}
+
+Ejercicios del capítulo 8 del lado A. Son ejercicios para **mirar hacia adelante**: ver por qué un
+modelo entero no se resuelve redondeando, cómo una desigualdad válida corta el óptimo fraccionario,
+reconocer problemas de redes y resolver los pequeños con su algoritmo específico, y distinguir los
+problemas «fáciles» de los de la lista de Karp. Las técnicas para resolverlos a fondo están en otros
+cuadernos de la serie.
+
+## Ejercicios desarrollados {#sec-b-siguiente-desarrollados}
+
+::: {#exr-b-08-01}
+## Buses eléctricos: la relajación, el redondeo y un corte
+
+Collao Buses comprará buses eléctricos para su terminal de Santiago: **articulados**, de
+**500 MM\$** y **160 pasajeros**, y **estándar**, de **300 MM\$** y **90 pasajeros**. El
+presupuesto es de **1.900 MM\$**, el patio tiene **5 cargadores** (uno por bus) y solo hay
+**3 andenes largos** para buses articulados. Se busca la mayor capacidad total.
+
+a) Plantee el modelo entero y resuelva su relajación lineal.
+b) Redondee la solución de la relajación. ¿Es factible? ¿Es óptima?
+c) Encuentre el óptimo entero enumerando los planes enteros factibles.
+d) Sume el presupuesto y la restricción de los andenes y deduzca una desigualdad válida que corte el
+   óptimo de la relajación. Resuelva de nuevo la relajación con el corte.
+:::
+
+**Solución.** a) Con $x_1$: buses articulados y $x_2$: buses estándar [buses]:
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 160\,x_1 & {}+{} & 90\,x_2 &  &  & \quad [\text{pasajeros}]\\
+\text{s.a.} \quad &  & 5\,x_1 & {}+{} & 3\,x_2 & {}\le{} & 19 & \quad [\text{cientos de MM\$}]\\
+ &  & x_1 & {}+{} & x_2 & {}\le{} & 5 & \quad [\text{cargadores}]\\
+ &  & x_1 &  &  & {}\le{} & 3 & \quad [\text{andenes largos}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad \text{ y enteras} \quad [\text{buses}]
+\end{alignedat}
+$$ {#eq-b-08-01}
+
+La **relajación lineal** es el mismo modelo sin exigir enteros. El simplex primal (lado J) entra
+$x_1$ hasta los andenes, $(3, 0)$, y después $x_2$ hasta el presupuesto: el óptimo es
+$(3, \tfrac43)$, con $z = 480 + 120 = 600$ pasajeros (@fig-b-08-01). Comprar un tercio de bus no
+tiene sentido, pero el 600 sirve: **ningún plan entero supera 600 pasajeros**.
+
+b) Redondear $x_2 = \tfrac43 \approx 1{,}33$ al entero más cercano o hacia abajo da $(3, 1)$:
+factible, con 570 pasajeros. Hacia arriba da $(3, 2)$, que cuesta 2.100 MM\$: no es factible. Pero
+$(3, 1)$ **no es el óptimo**, como muestra la enumeración.
+
+c) Para cada número de articulados, el mayor número de estándar que cabe es el que más conviene
+(@tbl-b-08-01-enum):
+
+| $x_1$ | Presupuesto: $x_2 \le$ | Cargadores: $x_2 \le$ | Mejor plan | $z$ [pasajeros] |
+|:---:|:---:|:---:|:---:|:---:|
+| 0 | $\tfrac{19}{3} \to 6$ | 5 | $(0, 5)$ | 450 |
+| 1 | $\tfrac{14}{3} \to 4$ | 4 | $(1, 4)$ | 520 |
+| 2 | $\tfrac{9}{3} = 3$ | 3 | $(2, 3)$ | **590** |
+| 3 | $\tfrac{4}{3} \to 1$ | 2 | $(3, 1)$ | 570 |
+
+: Buses eléctricos: el mejor plan entero para cada número de articulados. {#tbl-b-08-01-enum}
+
+El óptimo entero es **2 buses articulados y 3 estándar**, con **590 pasajeros**; gasta justo los
+1.900 MM\$ y usa los 5 cargadores. No es un redondeo de $(3, \tfrac43)$: tiene un articulado menos.
+La relajación prometía 600; la diferencia, 10 pasajeros, es el precio de exigir enteros.
+
+d) **Un corte.** Sumando el presupuesto y los andenes, $(5\,x_1 + 3\,x_2) + x_1 \le 19 + 3$, es
+decir, $6\,x_1 + 3\,x_2 \le 22$, y dividiendo por 3:
+
+$$
+2\,x_1 + x_2 \le \tfrac{22}{3} \approx 7{,}33 .
+$$
+
+En un plan entero, $2\,x_1 + x_2$ es entero, así que se puede redondear hacia abajo:
+$2\,x_1 + x_2 \le 7$. **Ningún plan entero se pierde** (los cuatro de la @tbl-b-08-01-enum la
+cumplen: 5, 6, 7 y 7), pero el punto $(3, \tfrac43)$, con $2 \cdot 3 + \tfrac43 = \tfrac{22}{3}$,
+queda fuera. Con el corte, los vértices de la relajación son $(0, 0)$, $(3, 0)$, $(3, 1)$, $(2, 3)$
+y $(0, 5)$, todos enteros, con $z$ igual a 0, 480, 570, **590** y 450: la relajación entrega
+directamente el óptimo entero $(2, 3)$. En la @fig-b-08-01, el corte pasa justo por los planes
+enteros $(3, 1)$ y $(2, 3)$.
+
+![Buses eléctricos: la relajación tiene su óptimo en $(3, \tfrac43)$; el corte $2 x_1 + x_2 \le 7$ lo elimina sin perder ningún plan entero, y el óptimo entero es $(2, 3)$.](../figures-b/fig-b-08-01.svg){#fig-b-08-01 width=70%}
+
+**Lección:** la relajación da una cota (600) y, a veces, una pista; el óptimo entero puede estar
+lejos del redondeo. Un corte agrega una restricción que el óptimo actual no cumple: como en el
+capítulo 7, el simplex dual reoptimiza desde la tabla anterior.
+
+*Código en el lado J: `eb-08-01` (JuMP, Pyomo).*
+
+::: {#exr-b-08-02}
+## Buses a servicios: el método húngaro
+
+Al comenzar el día, tres buses de Collao Buses están en distintos depósitos y deben iniciar tres
+servicios, A, B y C, uno cada uno. Los kilómetros en vacío desde cada depósito hasta el inicio de
+cada servicio son:
+
+| | Servicio A | Servicio B | Servicio C |
+|:---:|:---:|:---:|:---:|
+| Bus 1 | 8 | 5 | 9 |
+| Bus 2 | 3 | 4 | 11 |
+| Bus 3 | 4 | 8 | 12 |
+
+: Kilómetros en vacío de cada bus a cada servicio. {#tbl-b-08-02-datos}
+
+a) ¿Qué tipo de problema es? Escriba su modelo lineal.
+b) Resuélvalo con el método húngaro.
+c) Compruebe el resultado con las seis asignaciones posibles.
+:::
+
+**Solución.** a) Es un problema de **asignación**: cada bus a un servicio y cada servicio a un
+bus, con el menor costo total. Con $x_{ij} = 1$ si el bus $i$ inicia el servicio $j$:
+
+$$
+\begin{aligned}
+\min \quad & z = \sum_{i=1}^{3} \sum_{j \in \{A, B, C\}} d_{ij}\,x_{ij} & & [\text{km en vacío}] \\
+\text{s.a.} \quad & \textstyle\sum_{j} x_{ij} = 1 \quad i = 1, 2, 3 & & [\text{cada bus, un servicio}] \\
+& \textstyle\sum_{i} x_{ij} = 1 \quad j = A, B, C & & [\text{cada servicio, un bus}] \\
+& x_{ij} \ge 0 & &
+\end{aligned}
+$$
+
+No hace falta exigir $x_{ij} \in \{0, 1\}$: es un problema de flujo en redes, y sus vértices son
+enteros (capítulo 8 del lado A).
+
+b) **1. Restar el mínimo de cada fila** (5, 3 y 4) y después **el de cada columna** (0, 0 y 4, en
+la columna C):
+
+$$
+\begin{bmatrix} 8 & 5 & 9\\ 3 & 4 & 11\\ 4 & 8 & 12 \end{bmatrix}
+\ \to\
+\begin{bmatrix} 3 & 0 & 4\\ 0 & 1 & 8\\ 0 & 4 & 8 \end{bmatrix}
+\ \to\
+\begin{bmatrix} 3 & 0 & 0\\ 0 & 1 & 4\\ 0 & 4 & 4 \end{bmatrix}.
+$$
+
+**2. Cubrir los ceros con el menor número de líneas.** Los ceros están en la fila 1 y en la
+columna A: **dos líneas** (la fila 1 y la columna A) los cubren todos. Con dos líneas no se puede
+asignar: los buses 2 y 3 solo tienen ceros en la columna A.
+
+**3. Ajustar.** El menor número no cubierto es 1 (bus 2, servicio B). Se resta de todos los no
+cubiertos y se suma en el cruce de las dos líneas (bus 1, servicio A):
+
+$$
+\begin{bmatrix} 4 & 0 & 0\\ 0 & 0 & 3\\ 0 & 3 & 3 \end{bmatrix}.
+$$
+
+**4. Asignar en los ceros.** El bus 3 solo tiene un cero, en A; el bus 2, descartada la columna A,
+tiene su cero en B; el bus 1 queda con C. La asignación óptima es **bus 1 → C, bus 2 → B, bus 3 →
+A**, con $9 + 4 + 4 = 17$ km en vacío.
+
+Las restas son una **cota inferior**, como los multiplicadores del capítulo 6: toda asignación
+paga al menos lo restado, $5 + 3 + 4 + 4 = 16$ km. El ajuste subió la cota en
+$1 \cdot (3 - 2) = 1$ (el mínimo no cubierto por el número de filas menos el de líneas), a 17, y la
+asignación en los ceros la alcanza: es óptima. Las cantidades restadas son las variables duales.
+
+c) Las seis asignaciones (servicios de los buses 1, 2 y 3) cuestan: A-B-C, 24; A-C-B, 27; B-A-C,
+20; B-C-A, 20; C-A-B, 20; **C-B-A, 17**. El método húngaro encontró la única óptima.
+
+*Código en el lado J: `eb-08-02` (JuMP, Pyomo).*
+
+## Ejercicios resueltos {#sec-b-siguiente-resueltos}
+
+::: {#exr-b-08-03}
+## El camino más rápido al supermercado
+
+Un camión de Collao Alimentos sale de la planta (P) hacia un supermercado (S). Los tiempos de viaje,
+en minutos, por los tramos entre la planta, cuatro cruces (A, B, C y D) y el supermercado son (cada
+tramo se recorre en los dos sentidos):
+
+| Tramo | P–A | P–B | A–B | A–C | B–C | B–D | C–D | C–S | D–S |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| Minutos | 4 | 6 | 3 | 8 | 5 | 9 | 2 | 10 | 4 |
+
+: Tiempos de viaje por tramo [min]. {#tbl-b-08-03}
+
+Encuentre la ruta más rápida con el algoritmo de Dijkstra. Indique en qué orden se fijan los nodos y
+con qué tiempo.
+:::
+
+**Respuesta.** Se fijan P (0), A (4), B (6), C (11, desde B), D (13, desde C) y S (17, desde D). La
+ruta más rápida es **P–B–C–D–S, con 17 minutos**. Las etiquetas provisionales que se mejoran en el
+camino son las de C (de 12, por A, a 11, por B), D (de 15, por B, a 13, por C) y S (de 21, por C, a
+17, por D). La de B no mejora: por A sería 7, más que los 6 que ya tiene desde P.
+
+*Código en el lado J: `eb-08-03` (JuMP, Pyomo).*
+
+::: {#exr-b-08-04}
+## La red de riego más corta
+
+Collao Agro quiere conectar con tubería los cinco potreros de un campo en Ñuble (1 a 5). Las
+conexiones posibles y su largo, en cientos de metros, son: 1–2: 4; 1–3: 6; 2–3: 3; 2–4: 8; 3–4: 5;
+3–5: 8; 4–5: 2; 2–5: 10. Encuentre, con el algoritmo de Kruskal, la red de menor largo total que
+conecta los cinco potreros.
+:::
+
+**Respuesta.** Kruskal toma 4–5 (2), 2–3 (3), 1–2 (4) y 3–4 (5), y descarta 1–3, 2–4, 3–5 y 2–5
+porque cerrarían un ciclo. El árbol de expansión mínima tiene **1.400 m** de tubería (14 cientos de
+metros). El algoritmo de Prim, desde cualquier potrero, entrega el mismo árbol.
+
+::: {#exr-b-08-05}
+## ¿Fácil o de la lista de Karp?
+
+Para cada situación, diga qué problema clásico es y si es «fácil» (hay un algoritmo eficiente:
+diga cuál) o si contiene un problema de la lista de Karp (diga su número en la lista del lado A).
+
+1. Un camión de Collao Alimentos sale de la planta de Chillán, visita 15 almacenes y vuelve,
+   recorriendo la menor distancia.
+2. Collao Minería programa las tronaduras de 12 frentes de una mina; dos frentes vecinos no se
+   pueden tronar el mismo día, y se busca el menor número de días.
+3. Collao Energía ubica cuadrillas de mantención en subestaciones, de modo que cada línea de
+   transmisión tenga una cuadrilla en alguno de sus dos extremos, con el menor número de cuadrillas.
+4. Collao Acuícola elige pedidos de alimento que llenen **exactamente** las 120 t de la bodega de
+   una barcaza.
+5. Collao Buses asigna 40 conductores a 40 servicios, uno a uno, con el menor costo.
+6. Collao Buses forma tríos bus–conductor–servicio, de modo que cada bus, cada conductor y cada
+   servicio estén en exactamente un trío.
+7. Un repartidor de Collao Servicios busca la ruta más rápida de una cafetería a una oficina.
+:::
+
+**Respuesta.** 1. Vendedor viajero: contiene el circuito hamiltoniano (9 y 10). 2. Número
+cromático (12). 3. Cobertura de nodos (5). 4. Mochila en la versión de Karp (18). 5. Asignación:
+**fácil**, con el método húngaro (o el simplex: sus vértices son enteros). 6. Emparejamiento
+tridimensional (17). 7. Camino más corto: **fácil**, con Dijkstra.
+
+## Ejercicios propuestos {#sec-b-siguiente-propuestos}
+
+::: {#exr-b-08-06}
+## Ramificación y acotamiento para los buses
+
+Resuelva el modelo de los buses eléctricos (@exr-b-08-01) con ramificación y acotamiento, sin el
+corte. Ramifique en $x_2 = \tfrac43$: un subproblema con $x_2 \le 1$ y otro con $x_2 \ge 2$.
+Resuelva cada relajación con el método gráfico, dibuje el árbol y diga en qué nodo se poda cada rama
+y por qué. ¿Cuántas relajaciones resolvió? Compare con el corte del @exr-b-08-01.
+:::
+
+::: {#exr-b-08-07}
+## Cuatro supervisores, cuatro cafeterías
+
+Collao Servicios debe asignar cuatro supervisores a cuatro cafeterías de Concepción. Los minutos de
+viaje diario de cada supervisor a cada cafetería son:
+
+| | Cafetería 1 | Cafetería 2 | Cafetería 3 | Cafetería 4 |
+|:---:|:---:|:---:|:---:|:---:|
+| Supervisor 1 | 20 | 35 | 25 | 40 |
+| Supervisor 2 | 30 | 25 | 40 | 35 |
+| Supervisor 3 | 25 | 40 | 30 | 20 |
+| Supervisor 4 | 35 | 30 | 20 | 30 |
+
+: Minutos de viaje de cada supervisor a cada cafetería. {#tbl-b-08-07}
+
+Resuelva con el método húngaro, compruebe con un solver y explique por qué el modelo lineal entrega
+una solución entera sin exigirla.
+:::
+
+::: {#exr-b-08-08}
+## Árbol de caminos más cortos y árbol de expansión mínima
+
+En la red de riego del @exr-b-08-04, encuentre con Dijkstra los caminos más cortos desde el potrero 1
+a todos los demás y dibuje el árbol que forman. ¿Es el mismo árbol que el de expansión mínima?
+Explique la diferencia entre lo que minimiza cada uno.
+:::
+
+::: {#exr-b-08-09}
+## Proyectos de Collao Finanzas
+
+Collao Finanzas evalúa cuatro proyectos, con inversiones de 40, 30, 50 y 20 MM\$ y valores actuales
+netos de 60, 40, 70 y 25 MM\$; el presupuesto es de 100 MM\$ y cada proyecto se hace completo o no se
+hace.
+
+a) Plantee el modelo con variables binarias y resuelva su relajación lineal (ordene los proyectos
+   por valor por peso invertido).
+b) Enumere las combinaciones factibles y encuentre el óptimo entero.
+c) Encuentre una desigualdad válida que corte el óptimo de la relajación.
+d) ¿Qué problema de la lista de Karp contiene este modelo?
+:::
+
+<!--
+Lado J, notebooks de este capítulo (lado B). Resolver con HiGHS y revisar el estado de término.
+
+eb-08-01 · exr-b-08-01 (buses eléctricos, Collao Buses)
+  Modelo entero: max 160 x1 + 90 x2 ; 5 x1 + 3 x2 <= 19 ; x1 + x2 <= 5 ; x1 <= 3 ; x >= 0 enteras.
+  Óptimo entero (2, 3), z = 590. Relajación lineal (las mismas restricciones, x continuas):
+  (3, 4/3), z = 600 (simplex primal: entra x1, sale h3; entra x2, sale h1).
+  Con el corte 2 x1 + x2 <= 7, la relajación da (2, 3), z = 590.
+  Mostrar: la relajación, el modelo entero (Int / within=pyo.NonNegativeIntegers), la enumeración
+  de los puntos enteros factibles (17) y la relajación con el corte.
+
+eb-08-02 · exr-b-08-02 (buses a servicios, asignación)
+  min sum d[i,j] x[i,j] ; d = [8 5 9; 3 4 11; 4 8 12] (filas: buses 1-3; columnas: servicios
+  A, B, C) ; sum_j x[i,j] == 1 ; sum_i x[i,j] == 1 ; x >= 0 (continuas).
+  Óptimo: bus 1 -> C, bus 2 -> B, bus 3 -> A, z = 17 km (la relajación ya es entera).
+  Mostrar también los duales de las restricciones (suman 17).
+
+eb-08-03 · exr-b-08-03 (camino más corto, Collao Alimentos)
+  Nodos P, A, B, C, D, S; tramos en los dos sentidos con tiempos P-A 4, P-B 6, A-B 3, A-C 8,
+  B-C 5, B-D 9, C-D 2, C-S 10, D-S 4. Flujo de costo mínimo de una unidad de P a S:
+  min sum t[a] f[a] ; salida - entrada = 1 en P, -1 en S, 0 en los demás ; f >= 0.
+  Óptimo P-B-C-D-S, 17 min. (Datos en el notebook, sin archivo externo.)
+-->

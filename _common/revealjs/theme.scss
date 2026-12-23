@@ -1,0 +1,63 @@
+/*-- scss:defaults --*/
+// Colores de la serie (los mismos de la portada del lado A)
+$azul: #17354A;
+$naranja: #D76A35;
+$body-color: #1d1d1d;
+$link-color: $naranja;
+$presentation-heading-color: $azul;
+$presentation-font-size-root: 30px;
+$presentation-h2-font-size: 1.5em;
+// Tipos de letra: solo Liberation (declaradas con @font-face en _revealjs/fonts.html)
+$font-family-sans-serif: "Liberation Sans", sans-serif;
+$presentation-heading-font: "Liberation Sans", sans-serif;
+$font-family-monospace: "Liberation Mono", monospace;
+
+/*-- scss:rules --*/
+// reveal.css usa Helvetica en el número de slide y en las notas: también Liberation Sans
+.reveal .slide-number, .reveal .speaker-notes, .reveal .footer { font-family: $font-family-sans-serif; }
+.reveal h2 { border-bottom: 3px solid $naranja; padding-bottom: 0.15em; }
+// Sección del libro sobre el título de cada slide (la pone chapter.lua)
+.reveal .slides section .seccion { position: absolute; top: -0.15em; left: 0; margin: 0;
+  font-size: 0.45em; font-weight: bold; letter-spacing: 0.08em; text-transform: uppercase; color: $naranja; }
+.reveal .slides section:has(> .seccion) > h2 { margin-top: 0.75em; }
+// Pie: el autor a la izquierda, junto al botón del menú (☰); el libro, centrado (texto del pie)
+.reveal .footer .pie-autor { position: absolute; left: 56px; bottom: 0; }
+// Equivalente al \alert de beamer
+.reveal .alerta, .reveal strong.alerta { color: $naranja; font-weight: bold; }
+// Viñeta recién aparecida resaltada (similar a alert@+)
+.reveal .slides section .fragment.current-fragment { color: $naranja; }
+.reveal table { font-size: 0.8em; }
+.reveal .ladoj { font-size: 0.7em; color: #666; }
+.reveal .figura-pendiente { border: 2px dashed $naranja; padding: 0.6em; font-size: 0.65em; color: #555; }
+
+.reveal .title { font-size: 2.2em; }
+
+// Al imprimir a PDF todas las viñetas están visibles: ninguna va en naranja
+.reveal.print-pdf .slides section .fragment.current-fragment,
+html.print-pdf .reveal .slides section .fragment.current-fragment { color: inherit; }
+
+// Portada del deck (misma composición que la portada del libro)
+.reveal .slides section.portada-p { text-align: left !important; height: 720px; top: 0 !important; }
+.reveal .slides section.portada-p > * { text-align: left !important; }
+.portada-p .portada-serie { font-size: 0.45em; letter-spacing: 0.08em; color: $azul; margin-top: 0.4em; }
+.portada-p .portada-barra { width: 2.2em; height: 0.18em; background: $naranja; margin: 0.6em 0 0.8em; }
+.reveal .portada-p h1.title { font-size: 2.1em; font-weight: 700; color: $azul; margin: 0; letter-spacing: -0.02em; }
+.reveal .portada-p .subtitle { font-size: 0.85em; color: $azul; margin: 0.2em 0 0.9em; }
+.portada-p .portada-lado { font-size: 0.6em; font-weight: 700; letter-spacing: 0.08em; color: $naranja; margin: 0.1em 0 0.3em; }
+.portada-p .portada-capitulo { font-size: 1.05em; font-weight: 600; color: $azul; margin: 0.15em 0 0.8em; max-width: 60%; }
+.reveal .portada-p .author { font-size: 0.6em; color: $azul; margin: 0; }
+.reveal .portada-p .date { font-size: 0.45em; color: #666; margin: 0.2em 0 0; }
+.reveal .portada-p .portada-dibujo { position: absolute; right: 0; bottom: 50px; width: 50%; margin: 0; max-height: 330px; object-fit: contain; object-position: right bottom; }
+
+// Texto justificado en las slides (párrafos y viñetas), como en los libros
+.reveal .slides section p,
+.reveal .slides section li { text-align: justify; hyphens: none; }
+.reveal .slides section.portada-p p { text-align: left; }
+
+// Tablas simplex (clase «simplex», la pone ../_common/simplex-tables.lua): una línea bajo la fila z
+// y dos líneas verticales, después de la columna de la base y antes del lado derecho.
+.reveal table.simplex {
+  tbody tr:first-child td { border-bottom: 2px solid #17354A; }
+  td:first-child, th:first-child { border-right: 1px solid #17354A; }
+  td:last-child, th:last-child { border-left: 1px solid #17354A; }
+}

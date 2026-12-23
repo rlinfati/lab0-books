@@ -1,0 +1,478 @@
+# Método gráfico {#sec-b-metodo-grafico}
+
+Ejercicios del capítulo 4 del lado A.
+
+## Ejercicios desarrollados {#sec-b-metodo-grafico-desarrollados}
+
+::: {#exr-b-graf-agro}
+## Trigo y maíz en Collao Agro: dos restricciones redundantes
+
+Collao Agro tiene un campo de **100 hectáreas** en Ñuble y debe decidir cuántas sembrar de trigo
+y cuántas de maíz para la próxima temporada. El agua de riego disponible es de **560 mil m³ por
+temporada**; el trigo necesita **4 mil m³/ha** y el maíz, **8 mil m³/ha**. La empresa tiene
+contratada semilla de maíz para **80 hectáreas** como máximo. El tractor y los implementos están
+disponibles **400 horas por temporada**; el trigo necesita **3 h/ha** y el maíz, **2 h/ha**. La
+utilidad esperada es de **500 M\$/ha** para el trigo y **800 M\$/ha** para el maíz.
+
+Resuelva el modelo con el método gráfico, identifique las restricciones redundantes y explique
+por qué lo son. ¿Conviene eliminarlas del modelo?
+:::
+
+**Solución.** Los datos, con sus unidades, son:
+
+| Recurso | Trigo [por ha] | Maíz [por ha] | Disponible |
+|:---:|---:|---:|:---:|
+| Tierra [ha] | 1 | 1 | 100 ha |
+| Agua [miles de m³] | 4 | 8 | 560 mil m³/temporada |
+| Semilla de maíz [ha] | — | 1 | 80 ha |
+| Maquinaria [h] | 3 | 2 | 400 h/temporada |
+| Utilidad [M\$/ha] | 500 | 800 | |
+
+: Datos de trigo y maíz. {#tbl-b-graf-agro-datos}
+
+Variables:
+
+- $x_1$: hectáreas sembradas con trigo en la temporada [ha];
+- $x_2$: hectáreas sembradas con maíz en la temporada [ha].
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 500\,x_1 & {}+{} & 800\,x_2 &  &  & \quad [\text{M\$/temporada}]\\
+\text{s.a.} \quad &  & x_1 & {}+{} & x_2 & {}\le{} & 100 & \quad [\text{ha}]\\
+ &  & 4\,x_1 & {}+{} & 8\,x_2 & {}\le{} & 560 & \quad [\text{miles de m}^3\text{/temporada}]\\
+ &  &  &  & x_2 & {}\le{} & 80 & \quad [\text{ha}]\\
+ &  & 3\,x_1 & {}+{} & 2\,x_2 & {}\le{} & 400 & \quad [\text{h de maquinaria/temporada}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{ha}]
+\end{alignedat}
+$$ {#eq-b-graf-agro}
+
+La tierra y el agua forman una región de cuatro vértices: $(0, 0)$, $(100, 0)$, $(60, 40)$ y
+$(0, 70)$. Las otras dos restricciones no la cortan (@fig-b-04-01), y cada una es redundante por una razón
+distinta:
+
+- **Semilla de maíz** ($x_2 \le 80$): el agua ya impide sembrar más de 70 hectáreas de maíz
+  ($8\,x_2 \le 560$). La recta $x_2 = 80$ queda por encima de toda la región: otra restricción
+  es más exigente en la misma dirección.
+- **Maquinaria** ($3\,x_1 + 2\,x_2 \le 400$): en los cuatro vértices se usan 0, 300, 260 y 140
+  horas, todas bajo 400. Como la región es convexa y todos sus vértices cumplen la restricción,
+  toda la región la cumple. La recta corta los ejes en $(133{,}3;\ 0)$ y $(0, 200)$, lejos de la
+  región.
+
+![Trigo y maíz: restricciones redundantes.](../figures-b/fig-b-04-01.svg){#fig-b-04-01 width=80%}
+
+| Vértice | $(x_1, x_2)$ | $z$ [M\$/temporada] |
+|:---:|:---:|---:|
+| ejes | $(0, 0)$ | 0 |
+| tierra y eje $x_1$ | $(100, 0)$ | 50.000 |
+| tierra y agua | $(60, 40)$ | **62.000** |
+| agua y eje $x_2$ | $(0, 70)$ | 56.000 |
+
+: Vértices de trigo y maíz. {#tbl-b-graf-agro}
+
+El óptimo es sembrar **60 ha de trigo y 40 ha de maíz**, con una utilidad de **62.000 M\$
+(62 MM\$) por temporada**. La tierra y el agua quedan activas (holgura cero); la semilla tiene
+una holgura de 40 ha y la maquinaria, de 140 h.
+
+*Código en el lado J: `eb-04-01` (JuMP, Pyomo).*
+
+**Discusión.** ¿Conviene, entonces, eliminar las restricciones redundantes del modelo? En
+general, **no**:
+
+- Son redundantes **con estos datos**. Si el próximo año hubiera más agua (por ejemplo,
+  900 mil m³), el agua dejaría de limitar el maíz y la semilla pasaría a ser la restricción que
+  manda: el óptimo sería sembrar 20 ha de trigo y 80 de maíz, con 74.000 M\$ por temporada. Un
+  modelo que se usa todos los años debe conservarlas.
+- Para un solver, unas cuantas restricciones redundantes no son un problema.
+- Documentan el problema: quien lea el modelo sabe que la semilla y la maquinaria se revisaron.
+
+Lo que sí aporta detectar la redundancia es la **interpretación**: comprar más semilla o
+arrendar otro tractor no aumentaría la utilidad; conseguir más agua o más tierra, sí. Compare
+con los tableros del capítulo 4 del lado A: allí la redundancia aparece en un solo recurso; aquí
+hay dos, una porque otra restricción es más exigente en la misma dirección (semilla frente a
+agua) y otra porque su recta queda lejos de toda la región (maquinaria).
+
+::: {#exr-b-graf-yogur}
+## Yogur natural y con frutas: óptimos múltiples
+
+La planta de lácteos de Collao Alimentos produce yogur natural y con frutas en lotes de 1.000
+litros. Cada lote usa 1.000 L de leche (hay **10.000 L/día**); el envasado toma **1 h** por lote
+natural y **2 h** por lote con frutas (hay **14 h/día**), y cada lote con frutas usa **50 kg de
+fruta** (hay **300 kg/día**). La utilidad es de **200 M\$** y **400 M\$** por lote natural y con
+frutas.
+
+Resuelva el modelo con el método gráfico. ¿Cuántas soluciones óptimas tiene?
+:::
+
+**Solución.** Con $x_1$, $x_2$: lotes de yogur natural y con frutas por día [lotes/día]:
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 200\,x_1 & {}+{} & 400\,x_2 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & x_1 & {}+{} & x_2 & {}\le{} & 10 & \quad [\text{miles de L de leche/día}]\\
+ &  & x_1 & {}+{} & 2\,x_2 & {}\le{} & 14 & \quad [\text{h de envasado/día}]\\
+ &  &  &  & 50\,x_2 & {}\le{} & 300 & \quad [\text{kg de fruta/día}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{lotes/día}]
+\end{alignedat}
+$$ {#eq-b-graf-yogur}
+
+Los vértices son $(0, 0)$, $(10, 0)$, C $= (6, 4)$, D $= (2, 6)$ y $(0, 6)$, con $z = 0$, 2.000,
+**2.800**, **2.800** y 2.400 M\$/día. La función objetivo es proporcional al envasado
+($200\,x_1 + 400\,x_2 = 200 \cdot (x_1 + 2\,x_2)$): la isoutilidad es paralela al lado CD y toca
+**todo el lado** a la vez (la figura de óptimos múltiples del capítulo 4 del lado A muestra este
+modelo). Todo punto $\lambda\,(6, 4) + (1 - \lambda)\,(2, 6)$, con $0 \le \lambda \le 1$, es
+óptimo; por ejemplo, $(4, 5)$.
+
+**Lección:** los óptimos múltiples dan flexibilidad para decidir con criterios que el modelo no
+tiene (en C sobra fruta; en D, leche). El solver informa `OPTIMAL` y entrega **uno** de ellos
+(HiGHS entregó D); otro solver puede entregar C, y ninguno está equivocado. Son frágiles: un
+pequeño cambio en una utilidad rompe el empate.
+
+*Código en el lado J: `eb-04-02` (JuMP, Pyomo).*
+
+::: {#exr-b-graf-empanadas}
+## Empanadas para el casino: región no acotada, con y sin óptimo
+
+Collao Alimentos debe entregar a un casino **al menos 30 docenas de empanadas por día**, de pino
+o de queso, y las de pino **no pueden superar el doble** de las de queso. La utilidad es de
+**5 M\$** por docena de pino y **4 M\$** por docena de queso; lo que exceda el contrato se vende
+en los locales de la empresa.
+
+Resuelva el modelo con el método gráfico. Si no tiene óptimo, indique qué falta. ¿Qué pasa si,
+con la misma región, se busca el costo mínimo de cumplir el contrato, con 6 M\$ por docena de
+pino y 9 M\$ por docena de queso?
+:::
+
+**Solución.** Con $x_1$, $x_2$: docenas de pino y de queso por día [docenas/día], un primer
+modelo es:
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 5\,x_1 & {}+{} & 4\,x_2 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & x_1 & {}+{} & x_2 & {}\ge{} & 30 & \quad [\text{docenas/día}]\\
+ &  & x_1 & {}-{} & 2\,x_2 & {}\le{} & 0 & \quad [\text{docenas/día}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{docenas/día}]
+\end{alignedat}
+$$ {#eq-b-graf-empanadas}
+
+La región tiene vértices $(0, 30)$ y $(20, 10)$, pero hacia arriba y a la derecha nada la
+limita: es **no acotada** (vea la figura de región no acotada del capítulo 4 del lado A). Como
+se abre en la dirección en que $z$ crece, siempre hay un punto mejor ($(40, 20)$ da 280 M\$,
+$(400, 200)$ da 2.800 M\$): el problema es **no acotado** y el solver responde
+`DUAL_INFEASIBLE`, que aquí significa no acotado porque el modelo tiene puntos factibles, como
+$(20, 10)$ (si un solver responde `INFEASIBLE_OR_UNBOUNDED`, resuelva con objetivo cero para
+saber si hay alguno). Con el método de los puntos extremos hay que tener cuidado: la mejor esquina, $(20, 10)$ con
+$z = 140$ M\$/día, **no** es el óptimo, porque el teorema supone que hay solución óptima y aquí no la
+hay; desde $(20, 10)$, cada paso $(2, 1)$ por la recta de variedad suma 14 M\$/día sin fin.
+Ninguna empresa gana sin límite: **falta una restricción**. Con la capacidad
+del horno, $x_1 + x_2 \le 60$ [docenas/día], la región se cierra y el óptimo es $(40, 20)$, con
+$z = 280$ M\$/día.
+
+En cambio, con la misma región sin horno, si se busca el **costo mínimo** de cumplir el contrato
+($\min 6\,x_1 + 9\,x_2$ [M\$/día]), la dirección de mejora apunta hacia el origen y el óptimo es
+el vértice $(20, 10)$, con 210 M\$/día: **región no acotada con solución óptima**. Aquí la mejor
+esquina sí es la óptima ($(0, 30)$ cuesta 270 M\$/día) y la isocosto se detiene en ella.
+
+**Lección:** una región no acotada **puede** tener óptimo; el problema es no acotado solo si la
+región se abre **en la dirección de mejora**. Un modelo no acotado casi siempre es un modelo
+incompleto: pregunte qué recurso real falta.
+
+*Código en el lado J: `eb-04-03` (JuMP, Pyomo).*
+
+::: {#exr-b-graf-hotel}
+## Veladores y camarotes para un hotel: modelo infactible
+
+Un hotel pide a Collao Maderas **al menos 25 muebles por semana**, entre veladores y camarotes.
+El taller dispone de **40 h/semana**; un velador requiere **2 h** y un camarote **4 h**. La
+utilidad es de **15 M\$** por velador y **50 M\$** por camarote.
+
+Resuelva el modelo con el método gráfico. ¿Se puede cumplir el pedido? ¿Con cuántas horas de
+taller se podría?
+:::
+
+**Solución.** Con $x_1$, $x_2$: veladores y camarotes por semana [muebles/semana]:
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 15\,x_1 & {}+{} & 50\,x_2 &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.} \quad &  & 2\,x_1 & {}+{} & 4\,x_2 & {}\le{} & 40 & \quad [\text{h de taller/semana}]\\
+ &  & x_1 & {}+{} & x_2 & {}\ge{} & 25 & \quad [\text{muebles/semana}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{muebles/semana}]
+\end{alignedat}
+$$ {#eq-b-graf-hotel}
+
+La recta del taller corta los ejes en $(20, 0)$ y $(0, 10)$; la del pedido, en $(25, 0)$ y
+$(0, 25)$. En el primer cuadrante no hay ningún punto que cumpla ambas: el modelo es
+**infactible** (`INFEASIBLE`; vea la figura del modelo infactible en el capítulo 4 del lado A).
+Con el método de los puntos extremos, **ningún** corte de rectas es esquina: $(20, 0)$,
+$(0, 10)$ y $(0, 0)$ no cumplen el pedido; $(25, 0)$ y $(0, 25)$ no cumplen el taller, y las rectas
+del taller y del pedido se cruzan en $(30, -5)$, que no cumple $x_2 \ge 0$. Es la no negatividad
+(cuya recta es el eje $x_1$) la que completa la infactibilidad: si se olvida $x_2 \ge 0$, el
+solver entregaría una "solución" absurda.
+
+**Lección:** un modelo infactible no está "mal": dice que el pedido no se puede cumplir. Sirve
+para evaluar salidas: con 40 h se pueden hacer a lo más 20 muebles; con 60 h el óptimo sería
+$(20, 5)$, con 550 M\$/semana.
+
+*Código en el lado J: `eb-04-04` (JuMP, Pyomo).*
+
+::: {#exr-b-graf-bebidas}
+## Bebidas de naranja y limonada: vértice degenerado
+
+La embotelladora de Collao Alimentos llena como máximo **10 mil botellas por día**. Cada mil
+botellas de naranja usan **30 kg de azúcar** y cada mil de limonada **10 kg** (hay
+**180 kg/día**); la limonada usa además **50 kg de limón** por mil botellas (hay **300 kg/día**).
+La utilidad es de **80 M\$** y **60 M\$** por mil botellas de naranja y de limonada.
+
+Resuelva el modelo con el método gráfico. ¿Qué tiene de especial el vértice óptimo? ¿Qué recurso
+conviene ampliar?
+:::
+
+**Solución.** Con $x_1$, $x_2$: miles de botellas de naranja y de limonada por día [miles de
+botellas/día]:
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 80\,x_1 & {}+{} & 60\,x_2 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & x_1 & {}+{} & x_2 & {}\le{} & 10 & \quad [\text{miles de botellas/día}]\\
+ &  & 30\,x_1 & {}+{} & 10\,x_2 & {}\le{} & 180 & \quad [\text{kg de azúcar/día}]\\
+ &  &  &  & 50\,x_2 & {}\le{} & 300 & \quad [\text{kg de limón/día}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{miles de botellas/día}]
+\end{alignedat}
+$$ {#eq-b-graf-bebidas}
+
+Con $x_2 = 6$ (limón), el azúcar y el embotellado dan ambos $x_1 = 4$: **tres rectas pasan por
+$(4, 6)$** (vea la figura del vértice degenerado en el capítulo 4 del lado A). Los vértices son
+$(0, 0)$, $(6, 0)$, $(4, 6)$ y $(0, 6)$, con $z = 0$, 480, **680** y 360 M\$/día. El óptimo es
+**4 mil botellas de naranja y 6 mil de limonada por día**, con $z = 680$ M\$/día y holgura cero
+en las tres restricciones.
+
+Un vértice donde se cruzan más rectas que variables es **degenerado**. La misma esquina se
+describe con varias bases (embotellado y azúcar, embotellado y limón, azúcar y limón): por eso en
+álgebra se habla de **base degenerada**. Son el nombre geométrico y el algebraico de lo mismo. En
+el plano, una de las tres rectas sobra: el embotellado solo toca la región en $(4, 6)$
+(redundancia débil). Al contar rectas activas, cuente también los **ejes**: la no negatividad es
+una restricción y su recta es un eje. En este modelo las esquinas sobre los ejes, $(6, 0)$ y
+$(0, 6)$, tienen solo dos rectas activas cada una (un eje y el azúcar, un eje y el limón), así que
+no son degeneradas; el origen tampoco.
+
+**Lección:** en un vértice degenerado, "holgura cero" no basta para decir qué recurso ampliar.
+Con 11 mil botellas de embotellado o con 350 kg de limón la utilidad no sube; solo más azúcar
+(190 kg) la mejora, a $(4{,}5;\ 5{,}5)$ con 690 M\$/día. Pruebe cada cambio re-resolviendo.
+
+*Código en el lado J: `eb-04-05` (JuMP, Pyomo).*
+
+::: {#exr-b-graf-veladores}
+## Collao Maderas agrega veladores: tres variables
+
+Collao Maderas fabrica escritorios y estantes (el ejemplo del capítulo 3 del lado A). Cada
+escritorio usa **2 h de corte**, **1 h de armado** y **3 tableros** y deja **40 M\$**; cada
+estante usa **1 h de corte**, **2 h de armado** y **2 tableros** y deja **30 M\$**. Hay
+**40 h de corte**, **50 h de armado** y **80 tableros por semana**. La empresa evalúa agregar un
+**velador** que usa **1 h de corte**, **1 h de armado** y **1 tablero**, y deja **30 M\$**. Se
+pueden vender **a lo más 6 veladores por semana**.
+
+Describa el poliedro de la región factible, encuentre sus vértices y el plan óptimo. ¿Conviene
+agregar los veladores?
+:::
+
+**Solución.** Con $x_1$, $x_2$, $x_3$: escritorios, estantes y veladores fabricados por semana
+[muebles/semana]:
+
+$$
+\begin{alignedat}{6}
+\max \quad & z ={} & 40\,x_1 & {}+{} & 30\,x_2 & {}+{} & 30\,x_3 &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.} \quad &  & 2\,x_1 & {}+{} & 1\,x_2 & {}+{} & 1\,x_3 & {}\le{} & 40 & \quad [\text{h de corte/semana}]\\
+ &  & 1\,x_1 & {}+{} & 2\,x_2 & {}+{} & 1\,x_3 & {}\le{} & 50 & \quad [\text{h de armado/semana}]\\
+ &  & 3\,x_1 & {}+{} & 2\,x_2 & {}+{} & 1\,x_3 & {}\le{} & 80 & \quad [\text{tableros/semana}]\\
+ &  &  &  &  &  & x_3 & {}\le{} & 6 & \quad [\text{veladores/semana}]\\
+ &  & x_1 & ,\  & x_2 & ,\  & x_3 & {}\ge{} & 0 & \quad [\text{muebles/semana}]
+\end{alignedat}
+$$ {#eq-b-graf-veladores}
+
+Ahora los puntos extremos se obtienen con sistemas de 3×3 ($\binom{7}{3} = 35$ ternas). El
+poliedro (@fig-b-04-02) es un **prisma inclinado**: su piso ($x_3 = 0$) es el cuadrilátero
+A $(0,0,0)$, B $(20,0,0)$, C $(10,20,0)$, D $(0,25,0)$ de los escritorios y estantes, y su
+techo ($x_3 = 6$) es E $(0,0,6)$, F $(17,0,6)$, G $(8,18,6)$, H $(0,22,6)$, algo más pequeño
+porque cada velador consume corte y armado. G sale de corte y armado con $x_3 = 6$:
+$2\,x_1 + x_2 = 34$ y $x_1 + 2\,x_2 = 44$, es decir, $(8, 18)$.
+
+| Vértice | A | B | C | D | E | F | G | H |
+|:---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| $z$ [M\$/semana] | 0 | 800 | 1.000 | 750 | 180 | 860 | **1.040** | 840 |
+
+: Valor de z en los vértices del poliedro. {#tbl-b-graf-veladores}
+
+El poliedro tiene 6 caras, 12 aristas y 8 vértices; los tableros vuelven a ser redundantes (a lo
+más 70 en C).
+
+![Poliedro de tres variables.](../figures-b/fig-b-04-02.svg){#fig-b-04-02 width=90%}
+
+El óptimo es G: **8 escritorios, 18 estantes y 6 veladores por semana**, con $z = 1.040$
+M\$/semana, 40 M\$ más que sin veladores: los 6 veladores aportan 180 M\$ y se dejan de hacer 2
+escritorios y 2 estantes (140 M\$). El límite de ventas queda activo: si se vendieran más
+veladores, convendría hacer más. Agregar un producto puede subir la utilidad aunque se fabriquen
+menos de los antiguos.
+
+*Código en el lado J: `eb-04-06` (JuMP, Pyomo).*
+
+## Ejercicios resueltos {#sec-b-metodo-grafico-resueltos}
+
+::: {#exr-b-graf-arandanos}
+## Cajas de arándanos: una variable
+
+La central de embalaje de Collao Agro empaca arándanos para exportar. Sea $x$ el número de
+**cientos de cajas** empacadas por día. Cada cien cajas usan **0,5 h** de la línea de embalaje
+(disponible **12 h/día**) y **4 m³** de la cámara de frío (hay **80 m³/día**). Un contrato
+obliga a entregar **al menos 800 cajas por día**. Cada cien cajas dejan **150 M\$**.
+
+a) Plantee el modelo, dibuje la región factible en la recta real e indique qué restricciones son
+   redundantes.
+b) Encuentre el óptimo.
+c) ¿Qué pasa si el contrato exige al menos 2.500 cajas por día?
+:::
+
+**Respuesta.** a) $\max z = 150\,x$ [M\$/día], s.a. $0{,}5\,x \le 12$ [h/día], $4\,x \le 80$
+[m³/día], $x \ge 8$ [cientos de cajas/día], $x \ge 0$. La región es el intervalo $[8, 20]$; la
+línea de embalaje ($x \le 24$) y la no negatividad son redundantes. b) $x^* = 20$: **2.000 cajas
+por día**, con $z^* = 3.000$ M\$/día (3 MM\$/día); la cámara queda llena y sobran 2 h de
+embalaje. c) Con $x \ge 25$ el modelo es **infactible**: la cámara permite a lo más 2.000 cajas.
+
+*Código en el lado J: `eb-04-07` (JuMP, Pyomo).*
+
+::: {#exr-b-graf-mermeladas}
+## Mermeladas de frutilla y de mora
+
+Collao Alimentos produce mermelada de **frutilla** y de **mora**, en miles de frascos por día.
+La cocción dispone de **16 h/día**: mil frascos de frutilla usan **2 h** y mil de mora, **1 h**.
+El envasado dispone de **10 h/día** y usa **1 h** por mil frascos de cualquiera. Un cliente
+exige **al menos 2 mil frascos de mora por día**. La utilidad es de **300 M\$** por mil frascos
+de frutilla y **200 M\$** por mil de mora.
+
+Resuelva con el método gráfico: dibuje la región, liste los vértices con su valor de $z$ y
+verifique el óptimo con la recta de isoutilidad.
+:::
+
+**Respuesta.** Con $x_1$, $x_2$: miles de frascos de frutilla y de mora por día: $\max z =
+300\,x_1 + 200\,x_2$ [M\$/día], s.a. $2\,x_1 + x_2 \le 16$, $x_1 + x_2 \le 10$, $x_2 \ge 2$,
+$x_1,\ x_2 \ge 0$. Vértices: $(0, 2)$, $(7, 2)$, $(6, 4)$ y $(0, 10)$, con $z = 400$, 2.500,
+**2.600** y 2.000 M\$/día. El óptimo es **6 mil frascos de frutilla y 4 mil de mora por día**,
+con $z^* = 2.600$ M\$/día; la cocción y el envasado quedan completos y se entregan 2 mil frascos
+de mora más que el mínimo.
+
+*Código en el lado J: `eb-04-08` (JuMP, Pyomo).*
+
+::: {#exr-b-graf-fertilizante}
+## Fertilizante para un potrero: mínimo costo
+
+Collao Agro debe fertilizar un potrero de prueba con al menos **20 kg de nitrógeno**, **11 kg de
+fósforo** y **20 kg de potasio**. Puede comprar sacos a dos proveedores: un saco de **Los
+Lirios** trae 4 kg de nitrógeno, 1 kg de fósforo y 1 kg de potasio, y cuesta **20 M\$**; un saco
+de **Nonguén** trae 1 kg de nitrógeno, 1 kg de fósforo y 4 kg de potasio, y cuesta **12 M\$**.
+
+Resuelva con el método gráfico. ¿La región es acotada? ¿Tiene óptimo? ¿Qué nutriente queda por
+sobre el mínimo?
+:::
+
+**Respuesta.** Con $x_1$, $x_2$: sacos de Los Lirios y de Nonguén: $\min z = 20\,x_1 + 12\,x_2$
+[M\$], s.a. $4\,x_1 + x_2 \ge 20$ [kg de N], $x_1 + x_2 \ge 11$ [kg de P], $x_1 + 4\,x_2 \ge 20$
+[kg de K], $x_1,\ x_2 \ge 0$. La región **no es acotada** (se abre hacia arriba y a la derecha),
+pero tiene óptimo porque se minimiza. Vértices: $(0, 20)$, $(3, 8)$, $(8, 3)$ y $(20, 0)$, con
+$z = 240$, **156**, 196 y 400 M\$. El óptimo es **3 sacos de Los Lirios y 8 de Nonguén**, con
+$z^* = 156$ M\$; el nitrógeno y el fósforo quedan justos y el potasio llega a 35 kg (15 kg sobre
+el mínimo).
+
+*Código en el lado J: `eb-04-09` (JuMP, Pyomo).*
+
+::: {#exr-b-graf-berries}
+## Arándanos y frambuesas: óptimos múltiples
+
+Collao Agro tiene **12 ha** disponibles para plantar **arándanos** y **frambuesas**. Cada hectárea
+de arándanos requiere **2 cientos de jornadas** de trabajo por temporada y cada hectárea de
+frambuesas, **1 ciento**; hay **20 cientos de jornadas** por temporada. El comprador de
+frambuesas acepta la cosecha de **a lo más 9 ha**. La utilidad es de **6 MM\$/ha** para los
+arándanos y **3 MM\$/ha** para las frambuesas.
+
+a) Resuelva con el método gráfico. ¿Cuántas soluciones óptimas hay?
+b) ¿Qué pasa si la utilidad de los arándanos sube a 7 MM\$/ha? ¿Y si baja a 5 MM\$/ha?
+:::
+
+**Respuesta.** a) Con $x_1$, $x_2$: hectáreas de arándanos y de frambuesas: $\max z = 6\,x_1 +
+3\,x_2$ [MM\$/temporada], s.a. $x_1 + x_2 \le 12$ [ha], $2\,x_1 + x_2 \le 20$ [cientos de
+jornadas], $x_2 \le 9$ [ha], $x_1,\ x_2 \ge 0$. Vértices: $(0, 0)$, $(10, 0)$, $(8, 4)$,
+$(3, 9)$ y $(0, 9)$, con $z = 0$, **60**, **60**, 45 y 27 MM\$. Hay **infinitas soluciones
+óptimas**: todo el lado entre $(10, 0)$ y $(8, 4)$, con $z^* = 60$ MM\$/temporada, porque la
+utilidad es proporcional a las jornadas ($6\,x_1 + 3\,x_2 = 3\,(2\,x_1 + x_2)$). b) Con
+7 MM\$/ha el óptimo único es $(10, 0)$, con 70 MM\$; con 5 MM\$/ha es $(8, 4)$, con 52 MM\$.
+
+*Código en el lado J: `eb-04-10` (JuMP, Pyomo).*
+
+## Ejercicios propuestos {#sec-b-metodo-grafico-propuestos}
+
+::: {#exr-b-graf-vertices}
+## Vértices de una región
+
+Considere las restricciones $x_1 + 2\,x_2 \le 8$, $3\,x_1 + x_2 \le 9$ y $x_1,\ x_2 \ge 0$.
+
+a) Dibuje la región factible y encuentre todos sus vértices.
+b) Encuentre el máximo de $z = 2\,x_1 + 3\,x_2$ con el método de los puntos extremos.
+c) Encuentre el máximo de $z = x_1 + 3\,x_2$ con la recta de isoutilidad.
+d) Encuentre una función objetivo para la cual todo el lado entre $(2, 3)$ y $(0, 4)$ sea óptimo.
+:::
+
+::: {#exr-b-graf-sandwiches}
+## Sándwiches para una feria
+
+Collao Servicios prepara sándwiches de **ave** y **vegetarianos** para una feria, en cientos de
+unidades por día. La cocina dispone de **16 h/día**: cien de ave usan **3 h** y cien
+vegetarianos, **2 h**. La cámara refrigerada guarda a lo más **7 cientos** de sándwiches. Los de
+ave **no pueden superar el doble** de los vegetarianos. Cada cien de ave dejan **80 M\$** y cada
+cien vegetarianos, **50 M\$**.
+
+a) Plantee el modelo y dibuje la región; preste atención a la restricción que pasa por el
+   origen.
+b) Resuelva con el método de los puntos extremos y con la recta de isoutilidad.
+c) Verifique su gráfico con una calculadora gráfica (Desmos).
+:::
+
+::: {#exr-b-graf-camiones}
+## Camiones para el concentrado
+
+Collao Minería debe trasladar **al menos 240 toneladas por día** de concentrado de cobre desde la
+planta al puerto de Antofagasta. Arrienda camiones **pequeños** (20 t por viaje diario, 300 M\$
+por día) y **grandes** (40 t por viaje diario, 400 M\$ por día). Por contrato con un transportista
+local, debe arrendar **al menos 2 camiones pequeños**.
+
+a) Plantee el modelo de mínimo costo y dibuje la región. ¿Es acotada?
+b) Encuentre el óptimo con la recta de isocosto.
+c) ¿Qué ocurre si, por error, se escribe $\max$ en lugar de $\min$? ¿Qué respondería el solver?
+d) ¿Qué restricción real falta para que la región sea acotada?
+:::
+
+::: {#exr-b-graf-casos}
+## ¿Qué caso especial es?
+
+Resuelva cada modelo con el método gráfico e indique si tiene óptimo único, óptimos múltiples,
+es no acotado o es infactible. En todos, $x_1,\ x_2 \ge 0$.
+
+a) $\max\  x_1 + x_2$ s.a. $x_1 + x_2 \le 6$, $x_1 - x_2 \le 2$.
+b) $\max\  2\,x_1 + x_2$ s.a. $x_1 + x_2 \ge 4$, $x_1 \ge 6$.
+c) $\max\  3\,x_1 + x_2$ s.a. $x_1 + x_2 \le 8$, $x_1 \ge 10$.
+d) $\min\  2\,x_1 + x_2$ s.a. $x_1 + 2\,x_2 \ge 8$, $x_1 \ge 2$.
+
+Para cada caso, invente una situación de Empresas Collao que podría dar un modelo así.
+:::
+
+::: {#exr-b-graf-tres-jugos}
+## Tres jugos: el poliedro
+
+Collao Alimentos agrega un tercer jugo. Sean $x_1$, $x_2$ y $x_3$ los miles de litros diarios de
+jugo de naranja, de manzana y de durazno. El envasado permite a lo más **10 mil litros por día**
+en total; la pasteurizadora usa **2 h** por mil litros de naranja y **1 h** por mil de manzana
+(el durazno se pasteuriza en otra línea) y dispone de **12 h/día**; hay pulpa de durazno para a
+lo más **4 mil litros por día**. La utilidad es de **30**, **20** y **25 M\$** por mil litros de
+naranja, manzana y durazno.
+
+a) Plantee el modelo y describa el poliedro: ¿cuántas caras tiene?
+b) Encuentre sus vértices resolviendo sistemas de 3×3 y evalúe $z$ en cada uno.
+c) Interprete el óptimo: ¿por qué no conviene producir jugo de manzana?
+:::

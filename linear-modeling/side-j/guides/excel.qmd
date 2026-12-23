@@ -1,0 +1,119 @@
+---
+title: "Solver de Excel"
+---
+
+Microsoft Excel trae un complemento llamado **Solver** que resuelve modelos de optimización
+planteados directamente en la hoja de cálculo. Muchas empresas lo usan para modelos pequeños.
+Esta guía explica cómo activarlo, cómo plantear un modelo en la hoja, cómo configurarlo y leer
+sus informes, y cuándo conviene pasar a JuMP o Pyomo. Usaremos como guía el modelo de escritorios
+y estantes de Collao Maderas (capítulo 3 del lado A):
+
+$$
+\begin{aligned}
+\max \quad & z = 40\,x_1 + 30\,x_2 & & [\text{M\$/semana}] \\
+\text{s.a.} \quad & 2\,x_1 + 1\,x_2 \le 40 & & [\text{h de corte/semana}] \\
+& 1\,x_1 + 2\,x_2 \le 50 & & [\text{h de armado/semana}] \\
+& 3\,x_1 + 2\,x_2 \le 80 & & [\text{tableros/semana}] \\
+& x_1,\ x_2 \ge 0 & & [\text{muebles/semana}]
+\end{aligned}
+$$
+
+Las figuras de esta guía son **esquemas** de Excel en español para Windows, dibujados con código a
+partir del mismo ejemplo; no son capturas. Los rótulos pueden cambiar un poco entre versiones de
+Excel, y en una hoja con coma decimal las fórmulas separan los argumentos con punto y coma
+(`=SUMAPRODUCTO(B4:C4;$B$8:$C$8)`).
+
+## Activar el complemento {#sec-apxc-activar}
+
+El Solver viene con Excel, pero desactivado; se activa una sola vez. Según la ayuda oficial de
+Microsoft ("Cargar el complemento Solver en Excel", <https://support.microsoft.com>):
+
+- **Windows**: **Archivo → Opciones → Complementos**. En **Administrar**, seleccione
+  **Complementos de Excel** y haga clic en **Ir**; active la casilla **Solver** y **Aceptar**.
+- **macOS**: **Herramientas → Complementos de Excel**; active **Complemento Solver** y
+  **Aceptar**.
+
+El botón **Solver** aparece entonces en la pestaña **Datos**, grupo **Análisis**.
+
+![Activar el complemento Solver (Excel para Windows) y el botón Solver en la pestaña Datos.](figures/fig-apxc-01.svg){#fig-apxc-01}
+
+## Plantear el modelo en la hoja {#sec-apxc-plantear}
+
+El Solver no lee ecuaciones: trabaja con **celdas**. Una organización que funciona bien, y que
+conviene usar siempre igual, tiene tres bloques:
+
+1. **Datos.** Una columna por producto, una fila por recurso con el consumo unitario, una columna
+   con la disponibilidad y una fila con la utilidad unitaria. Escriba la **unidad** de cada fila
+   en una columna aparte: Excel no las controla.
+2. **Variables.** Una celda por variable (escritorios y estantes por semana), destacada con un
+   color de fondo. Al principio se dejan en 0: el Solver escribirá ahí la solución.
+3. **Fórmulas.** Para cada recurso, una celda con su **uso**, calculado con `SUMAPRODUCTO` entre
+   la fila de consumos y la fila de variables, y al lado su disponibilidad. Y una celda con la
+   **utilidad total**, también con `SUMAPRODUCTO`.
+
+`SUMAPRODUCTO` multiplica dos rangos elemento a elemento y suma los resultados: es exactamente el
+lado izquierdo de una restricción lineal. Con referencias absolutas a la fila de variables
+(`$B$8:$C$8`, por ejemplo), la fórmula de una restricción se copia a las demás sin errores.
+
+::: {.callout-tip}
+## Pruebe la hoja antes de usar el Solver
+
+Escriba a mano una solución conocida, por ejemplo $(10, 20)$, y verifique que el uso de corte sea
+40, el de armado 50, el de tableros 70 y la utilidad 1.000. Si la hoja no reproduce estos números,
+el error está en las fórmulas, no en el Solver.
+:::
+
+![La hoja del ejemplo con sus tres bloques: datos con unidades, celdas de variables y fórmulas. Arriba, las fórmulas; abajo, los valores con la solución (10, 20).](figures/fig-apxc-02.svg){#fig-apxc-02}
+
+## Configurar el Solver {#sec-apxc-configurar}
+
+Con la hoja lista, haga clic en **Datos → Solver** y complete:
+
+- **Establecer objetivo**: la celda de la utilidad total, con **Máx** (o **Mín** en un problema de
+  costos).
+- **Cambiando las celdas de variables**: el rango de las variables.
+- **Sujeto a las restricciones**: con **Agregar**, cada restricción como "celda de uso ≤ celda de
+  disponibilidad" (o los tres recursos de una vez, comparando rangos).
+- **Convertir variables sin restricciones en no negativas**: déjela **marcada**; es la no
+  negatividad del modelo.
+- **Método de resolución**: **Simplex LP**, el método para modelos lineales. Los otros dos (**GRG
+  no lineal** y **Evolutivo**) son para modelos no lineales y no garantizan el óptimo de un PL.
+
+Haga clic en **Resolver**. Si todo va bien, aparece "Solver encontró una solución", con la opción
+de conservarla y generar **informes**.
+
+![Parámetros de Solver para el ejemplo de escritorios y estantes. Destacados: la no negatividad y el método Simplex LP.](figures/fig-apxc-03.svg){#fig-apxc-03}
+
+*Código en el lado J: `ej-03-01` (Solver de Excel).*
+
+## Leer los informes {#sec-apxc-informes}
+
+El **informe de respuestas** muestra el valor final de la celda objetivo y de las variables y, para
+cada restricción, si está **vinculante** (activa) y su **holgura**. En el ejemplo, corte y armado
+aparecen vinculantes y los tableros con holgura 10.
+
+![Informe de respuestas del ejemplo. Destacados: estado y holgura de cada restricción.](figures/fig-apxc-04.svg){#fig-apxc-04}
+
+Solver ofrece además el **informe de sensibilidad** (precios sombra y costos reducidos) y el
+**informe de límites**. No son parte de este libro: el análisis de sensibilidad se estudia en el
+siguiente de la serie (ver el capítulo 8 del lado A).
+
+## Límites del Solver de Excel {#sec-apxc-limites}
+
+- **Tamaño.** La versión incluida en Excel admite hasta **200 celdas de variables** (ayuda oficial
+  de Microsoft, "Definir y resolver un problema con Solver") y tiene también un límite de
+  restricciones, que depende del tipo de modelo (lineal o no lineal) y de la forma de las
+  restricciones (Frontline Systems, "Standard Excel Solver: Dealing with Problem Size Limits",
+  <https://www.solver.com/standard-excel-solver-dealing-problem-size-limits>). Un modelo con 10 productos, 5 plantas y 12 meses ya tiene 600
+  variables.
+- **Reproducibilidad.** La configuración queda "escondida" en el cuadro de diálogo: quien abre la
+  hoja no ve el modelo, y es fácil olvidar una restricción o desmarcar la no negatividad.
+- **Errores de celdas.** Una referencia mal copiada o un número escrito a mano donde debía ir una
+  fórmula producen un modelo equivocado *que se resuelve sin errores*.
+- **Datos y modelo mezclados.** Si el problema crece, hay que rehacer la hoja; en JuMP o Pyomo, el
+  mismo modelo con índices (capítulo 6 del lado A) sirve para datos de cualquier tamaño.
+
+**¿Cuándo pasar a JuMP o Pyomo?** Cuando el modelo tiene índices, cuando se va a re-resolver
+muchas veces con datos distintos, cuando otra persona tiene que revisarlo o cuando se acerca a los
+límites de tamaño. Para un modelo pequeño, de una sola vez, el Solver sigue siendo una
+herramienta excelente.

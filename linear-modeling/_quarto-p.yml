@@ -1,0 +1,58 @@
+# Perfil p: lado P, las slides. Es otro render de los mismos capítulos del lado A:
+# muestra los bloques content-visible when-profile="p" y oculta los content-hidden.
+# Salida: un HTML (Reveal.js) por capítulo en _output/side-p/. Compilar con --to revealjs.
+project:
+  type: default
+  output-dir: _output/side-p
+  # Un deck por capítulo del lado A
+  render:
+    - chapters/01-operations-research-a.qmd
+    - chapters/02-modeling-a.qmd
+    - chapters/03-anatomy-a.qmd
+    - chapters/04-graphical-method-a.qmd
+    - chapters/05-capacity-demand-blending-a.qmd
+    - chapters/06-indices-a.qmd
+    - chapters/07-periods-shifts-a.qmd
+    - chapters/08-next-steps-a.qmd
+  # Dibujo de la portada, que usa la slide de título
+  resources:
+    - cover/reality-to-equations.svg
+  # Copia las fuentes Liberation (_common/fonts) a _output/side-p/fonts/ (_revealjs/fonts.html)
+  post-render:
+    - python3 _revealjs/copy-fonts.py
+
+# Portada de cada deck (como la del libro): libro, lado, capítulo, autor y fecha de compilación
+title: "Del problema al modelo"
+subtitle: "Cómo plantear modelos de optimización lineal"
+author: "Rodrigo Linfati"
+# Dibujo de la portada en la slide de título (_revealjs/title-slide.html)
+portada-dibujo: cover/reality-to-equations.svg
+portada-alt: "Una planta industrial y sus productos se transforman en líneas y nodos hasta formar una región factible con un vértice destacado."
+date: today
+date-format: "DD-MM-YYYY"
+filters:
+  - ../_common/tables.lua   # formato de las tablas (también en _quarto.yml)
+  - _revealjs/chapter.lua
+  - _revealjs/symbols.lua   # ✓ dibujado en SVG (no está en Liberation Sans)
+
+format:
+  revealjs:
+    template-partials:
+      - _revealjs/title-slide.html
+    theme: [default, _revealjs/theme.scss]
+    # Tipos de letra: Liberation Sans y Liberation Mono, desde archivos propios (no del sistema)
+    include-in-header: _revealjs/fonts.html
+    width: 1280
+    height: 720
+    slide-number: c/t
+    incremental: true          # como el <+-|alert@+> de sus slides: una viñeta a la vez
+    transition: none
+    center: false
+    # MathJax con salida SVG: las fórmulas quedan como trazos (sin fuentes web ni del sistema)
+    html-math-method:
+      method: mathjax
+      url: "https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js"
+    # Pie: autor a la izquierda (.pie-autor, theme.scss), libro al centro, número de slide a la derecha
+    footer: "[Rodrigo Linfati]{.pie-autor}Del problema al modelo"
+    preview-links: false
+    pdf-separate-fragments: false   # al imprimir a PDF: una página por slide (sin pasos)

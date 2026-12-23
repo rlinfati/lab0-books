@@ -1,0 +1,10 @@
+# Sobre el autor {.unnumbered}
+
+{{< include ../_common/author.qmd >}}
+
+<!-- Fin de las páginas iniciales: el capítulo 1 empieza en la página 1 (numeración arábiga). -->
+```{=typst}
+#pagebreak()
+#set page(numbering: "1")
+#counter(page).update(1)
+```

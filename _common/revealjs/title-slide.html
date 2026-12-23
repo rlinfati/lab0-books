@@ -1,0 +1,23 @@
+<section id="$idprefix$title-slide" class="portada-p" data-background-color="#ffffff">
+  <div class="portada-serie">CUADERNOS DE INVESTIGACIÓN OPERATIVA</div>
+  <div class="portada-barra"></div>
+  <h1 class="title">$title$</h1>
+  <p class="portada-lado">LADO P$if(numero)$ · CAPÍTULO $numero$$endif$</p>
+$if(subtitle)$
+  <p class="subtitle">$subtitle$</p>
+$endif$
+$if(capitulo)$
+  <p class="portada-capitulo">$capitulo$</p>
+$endif$
+$for(author)$
+  <p class="author">$author$</p>
+$endfor$
+$if(frase-version)$
+  <p class="date">$frase-version$</p>
+$elseif(date)$
+  <p class="date">Versión del $date$</p>
+$endif$
+$if(portada-dibujo)$
+  <img class="portada-dibujo" src="$portada-dibujo$" alt="$portada-alt$">
+$endif$
+</section>

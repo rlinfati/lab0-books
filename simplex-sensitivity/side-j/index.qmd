@@ -1,0 +1,37 @@
+---
+title: "Jupyter Notebooks en Julia y Python"
+subtitle: "Código de los ejemplos: notebooks en Julia y Python"
+---
+
+El **lado J** reúne el código de *Del modelo a la solución*: un **notebook** por modelo, en
+**Julia con JuMP** y en **Python con Pyomo**, ambos con el solver **HiGHS**. Cada notebook trae un
+solo modelo y es autocontenido: el enunciado, el modelo matemático y el código, explicados en
+paralelo, y se muestra **ya ejecutado**, con la solución. La [lista de notebooks](notebooks.qmd)
+los reúne todos.
+
+En este libro cada notebook hace dos cosas:
+
+1. **Resuelve el modelo con un solver** (secciones 1 a 6, las mismas de toda la serie): el plan
+   óptimo, el valor de $z$ y, desde el capítulo 6, los precios sombra, los costos reducidos y los
+   rangos que informa el solver.
+2. **Repite el cálculo del libro, tabla por tabla** (sección 7): el simplex primal, el simplex
+   dual o el simplex dual–primal, con fracciones exactas, para comprobar cada tabla hecha a mano.
+
+Las tablas usan las funciones de dos archivos del lado J, [`simplex.jl`](simplex.jl) y
+[`simplex.py`](simplex.py), con los mismos nombres en los dos lenguajes: `tabla_inicial`,
+`mostrar`, `pivotear`, `paso_primal`, `paso_dual`, `simplex_primal`, `simplex_dual` y `solucion`.
+Cada notebook los busca en la carpeta del lado J y, en Colab, los descarga solo.
+
+En el libro (lados A y B), cada modelo indica su notebook: *"Código en el lado J: `ej-02-01`"*.
+Cada página del visor tiene el botón **Abrir en Colab** y el enlace para descargar el `.ipynb`.
+
+## Guías
+
+Las guías para ejecutar los notebooks, comunes a los libros de la serie:
+
+- [Julia y JuMP](guides/julia-jump.qmd):
+  cómo ejecutar los notebooks de Julia en Google Colab o en Jupyter Notebook.
+- [Python y Pyomo](guides/python-pyomo.qmd):
+  lo mismo para los notebooks de Python.
+- [Solvers](guides/solvers.qmd):
+  qué solvers existen y qué cambiar para usar otro.

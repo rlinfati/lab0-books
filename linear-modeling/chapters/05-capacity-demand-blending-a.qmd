@@ -1,0 +1,2244 @@
+# Las restricciones más frecuentes {#sec-capacidad}
+
+<!-- Archivo de origen común: lado A (libro) y lado P (slides, perfil "p"). Bloques content-hidden when-profile="p" = solo libro; content-visible when-profile="p" = solo slides; lo que está fuera de ambos aparece en los dos. -->
+
+::: {.content-hidden when-profile="p"}
+
+Con este capítulo empieza la construcción de modelos, un tipo de restricción a la vez. Primero la
+más común: **lo que se usa no puede superar lo que se tiene** (horas de máquina, kilos de materia
+prima), con varios productos que compiten por los mismos recursos (el problema de **mezcla de
+productos** del @sec-anatomia) y con capacidades que vienen como **tasa** ("si solo hiciera A,
+haría 60 al día"). Luego las restricciones de tipo $\ge$ y $=$: cotas de **demanda**, **relaciones
+entre variables** y variables que no son cantidades a producir (**comprar**, **vender**,
+**subcontratar**, **contratar**). Después seguimos el material a lo largo de la planta con
+**ecuaciones de balance** y escribimos las especificaciones de una **mezcla** como restricciones
+lineales. El capítulo cierra con tres **linealizaciones**: el valor absoluto, los objetivos min-max
+y max-min, y las restricciones blandas. Cada idea tiene un ejemplo principal; las variantes están
+desarrolladas en el lado B.
+
+Al terminar este capítulo usted será capaz de:
+
+- escribir el modelo de mezcla de productos a partir de una tabla de consumos y disponibilidades, y leer sus holguras para encontrar los cuellos de botella;
+- convertir una capacidad expresada como tasa en una sola restricción lineal correcta;
+- escribir cotas de demanda máxima, mínima y exacta, y anticipar cuándo vuelven el modelo **infactible**;
+- traducir relaciones como "al menos el doble" o "por cada 2 de A, al menos 1 de B" a restricciones lineales;
+- agregar variables de compra, de venta, de subcontratación y de dotación, y decidir qué costos entran en la función objetivo;
+- escribir rendimientos, coproductos y balances de un proceso, y reconocer el error de olvidar un balance;
+- linealizar proporciones y especificaciones de calidad de una mezcla;
+- linealizar un valor absoluto y un objetivo min-max o max-min, y reconocer cuándo esas linealizaciones son correctas;
+- convertir una restricción dura en blanda con una holgura penalizada.
+
+## La restricción de capacidad {#sec-cap-forma}
+
+Toda restricción de capacidad tiene la misma estructura:
+
+:::
+
+::: {.content-visible when-profile="p"}
+## La restricción de capacidad
+:::
+
+$$
+\underbrace{a_1\,x_1 + a_2\,x_2 + \dots + a_n\,x_n}_{\text{recurso usado}}
+\ \le\ 
+\underbrace{b}_{\text{recurso disponible}}
+$$
+
+::: {.content-visible when-profile="p"}
+- $a_j$: **consumo unitario** [recurso/unidad de producto]
+- $x_j$: cantidad del producto $j$ [unidades/período]
+- $b$: **disponibilidad** en el período [recurso/período]
+
+. . .
+
+[Cada término queda en recurso/período, la misma unidad de $b$.]{.alerta}
+:::
+
+::: {.content-hidden when-profile="p"}
+
+donde $x_j$ es la cantidad que se fabrica del producto $j$, $a_j$ es el **consumo unitario**
+(cuánto recurso usa una unidad del producto $j$) y $b$ es la **disponibilidad** del recurso en el
+período. La unidad de $a_j$ es siempre "recurso por unidad de producto" y, al multiplicarla por
+$x_j$, queda "recurso por período", la misma unidad de $b$.
+
+Hay dos clases de recursos, que en el modelo se escriben igual pero se interpretan distinto:
+
+- **Renovables**: se reponen cada período, se usen o no (horas de un taller, de un horno). Lo que
+  no se usa **se pierde**: una holgura es capacidad ociosa.
+- **Consumibles**: se gastan al usarse (tableros, harina, leche). Lo que no se usa **queda en
+  bodega**: una holgura es inventario para el período siguiente (@sec-periodos).
+
+::: {.callout-tip}
+## Consejo
+
+Al leer un problema, liste los recursos limitados con su unidad y su período. Cada uno será una
+fila de la tabla de datos y una restricción del modelo.
+:::
+
+## Qué producir: dos productos y varios recursos {#sec-cap-dos}
+
+::: {#exm-cap-veladores}
+## Veladores y camarotes en Collao Maderas
+
+La línea de dormitorio de Collao Maderas en Concepción debe decidir cuántos **veladores** y
+**camarotes** fabricar esta semana. El **router CNC** corta las piezas (1 h por velador, 3 h por
+camarote; disponible **48 h/semana**) y la **terminación** las lija, arma y barniza (2 h por
+velador, 3 h por camarote; **60 h/semana**). Cada velador usa 1 tablero de pino y cada camarote
+4; hay **70 tableros**. Todo se vende, con una utilidad de **20 M\$ por velador** y **50 M\$ por
+camarote**. ¿Cuántos muebles de cada tipo conviene fabricar?
+:::
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Dos clases de recursos
+
+- **Renovables**: se reponen cada período (horas de taller, de horno)
+  - Lo que no se usa **se pierde**: la holgura es capacidad ociosa
+- **Consumibles**: se gastan al usarse (tableros, harina, leche)
+  - Lo que no se usa **queda en bodega**: la holgura es inventario
+
+. . .
+
+Cada recurso limitado, con su unidad y período: **una fila** de datos y **una restricción**.
+
+## Veladores y camarotes en Collao Maderas
+
+::: {.nonincremental}
+- **Router CNC** corta las piezas; la **terminación** lija, arma y barniza
+- Cada mueble usa **tableros** de pino
+- Todo se vende
+:::
+
+**¿Cuántos veladores y camarotes fabricar esta semana para ganar lo más posible?**
+
+## Los datos, con sus unidades
+:::
+
+| Recurso | Velador | Camarote | Disponible |
+|:---:|:---:|:---:|:---:|
+| Router CNC | 1 h/velador | 3 h/camarote | 48 h/semana |
+| Terminación | 2 h/velador | 3 h/camarote | 60 h/semana |
+| Tableros | 1 tablero/velador | 4 tableros/camarote | 70 tableros/semana |
+| **Utilidad** | **20 M\$/velador** | **50 M\$/camarote** | |
+
+: Datos de veladores y camarotes. {#tbl-cap-veladores}
+
+::: {.content-hidden when-profile="p"}
+
+**Variables de decisión.**
+
+- $x_1$: veladores fabricados en la semana [veladores/semana];
+- $x_2$: camarotes fabricados en la semana [camarotes/semana].
+
+**Modelo.**
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Variables de decisión
+
+- $x_1$: veladores fabricados en la semana [veladores/semana]
+- $x_2$: camarotes fabricados en la semana [camarotes/semana]
+
+. . .
+
+Una variable por **producto**; una restricción por **recurso**.
+
+## Función objetivo y restricciones
+
+$$\max \  z = 20\,x_1 + 50\,x_2 \qquad [\text{M\$/semana}]$$
+
+. . .
+
+$$1\,x_1 + 3\,x_2 \le 48 \qquad [\text{h de router/semana}]$$
+
+. . .
+
+$$2\,x_1 + 3\,x_2 \le 60 \qquad [\text{h de terminación/semana}]$$
+
+. . .
+
+$$1\,x_1 + 4\,x_2 \le 70 \qquad [\text{tableros/semana}]$$
+
+. . .
+
+[¡No olvide la no negatividad! $x_1,\ x_2 \ge 0$]{.alerta}
+
+## El modelo completo
+:::
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 20\,x_1 & {}+{} & 50\,x_2 &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.} \quad &  & 1\,x_1 & {}+{} & 3\,x_2 & {}\le{} & 48 & \quad [\text{h de router/semana}]\\
+ &  & 2\,x_1 & {}+{} & 3\,x_2 & {}\le{} & 60 & \quad [\text{h de terminación/semana}]\\
+ &  & 1\,x_1 & {}+{} & 4\,x_2 & {}\le{} & 70 & \quad [\text{tableros/semana}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{muebles/semana}]
+\end{alignedat}
+$$ {#eq-cap-veladores}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+(h/velador)·(veladores/semana) + (h/camarote)·(camarotes/semana) = **h/semana**
+
+## Código en el lado J: `ej-05-01`
+
+Notebook ya ejecutado, con la solución, o para ejecutarlo y modificarlo en Colab:
+
+::: {.nonincremental}
+- **Julia (JuMP):** [ver ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/ej-05-01.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/ej-05-01.ipynb)
+- **Python (Pyomo):** [ver ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/ej-05-01.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/ej-05-01.ipynb)
+:::
+
+## Región factible de veladores y camarotes
+
+:::: {.columns}
+::: {.column width="60%"}
+![](../figures-a/fig-05-01.svg){width=100%}
+:::
+::: {.column width="40%"}
+- Router y terminación cierran la región
+- Tableros pasa por fuera
+- Vértice interior: router y terminación
+:::
+::::
+
+## Puntos extremos
+:::
+
+::: {.content-hidden when-profile="p"}
+
+En el router, (h/velador)·(veladores/semana) + (h/camarote)·(camarotes/semana) = h/semana,
+igual que el lado derecho; lo mismo en las otras filas.
+
+![Región factible de veladores y camarotes.](../figures-a/fig-05-01.svg){#fig-05-01 width=80%}
+
+Con el método de los puntos extremos (@sec-metodo-grafico):
+
+:::
+
+| Vértice $(x_1, x_2)$ | Restricciones que se cruzan | $z$ [M\$/semana] |
+|:---:|:---:|---:|
+| $(0, 0)$ | no negatividad | 0 |
+| $(30, 0)$ | terminación y $x_2 = 0$ | 600 |
+| $(12, 12)$ | router y terminación | **840** |
+| $(0, 16)$ | router y $x_1 = 0$ | 800 |
+
+: Vértices de veladores y camarotes. {#tbl-cap-veladores-vertices}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+$(12, 12)$: restar $x_1 + 3\,x_2 = 48$ de $2\,x_1 + 3\,x_2 = 60$
+:::
+
+::: {.content-hidden when-profile="p"}
+
+El vértice $(12, 12)$ sale de restar $x_1 + 3x_2 = 48$ de $2x_1 + 3x_2 = 60$.
+
+*Código en el lado J: `ej-05-01` (JuMP, Pyomo).*
+
+**Solución.** Collao Maderas debe fabricar **12 veladores y 12 camarotes por semana**, con una
+utilidad de **840 M\$ por semana**. Las holguras son:
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Solución y holguras
+
+**Óptimo:** 12 veladores y 12 camarotes por semana, $z = 840$ M\$/semana
+:::
+
+| Restricción | Usado | Disponible | Holgura | ¿Activa? |
+|:---:|:---:|:---:|:---:|:---:|
+| Router CNC | 48 h/semana | 48 h/semana | 0 h/semana | sí |
+| Terminación | 60 h/semana | 60 h/semana | 0 h/semana | sí |
+| Tableros | 60 tableros/semana | 70 tableros/semana | 10 tableros/semana | no |
+
+: Holguras de veladores y camarotes. {#tbl-cap-veladores-holguras}
+
+::: {.content-hidden when-profile="p"}
+
+**Interpretación.** El router y la terminación (renovables) son los cuellos de botella; los 10
+tableros sobrantes quedan en bodega. El camarote deja más por unidad, pero fabricar solo
+camarotes (16, con el router lleno) da 800 M\$, menos que 840 M\$: importa cuánto rinde cada
+mueble **en el recurso escaso**. En el lado B hay un ejercicio desarrollado con tres muebles en el
+que el de mayor utilidad unitaria ni siquiera se fabrica.
+
+## El recurso tiempo: capacidad expresada como tasa {#sec-cap-tiempo}
+
+A menudo la capacidad se informa como una **tasa de producción** ("si el taller solo pintara
+sillas, pintaría 80 al día"). Es natural para quien opera la planta, pero exige traducirla antes
+de escribir el modelo.
+
+::: {#exm-cap-pascua}
+## Pan de pascua y queques en Collao Alimentos
+
+Para Navidad, la planta de Collao Alimentos en Chillán produce **pan de pascua** y **queques
+glaseados** en cajas de 12 unidades. La jornada es de 8 horas y cada caja pasa por dos
+secciones:
+
+- **Horno**: si el horno se dedicara solo a pan de pascua, hornearía **60 cajas al día**; si se
+  dedicara solo a queques, hornearía **40 cajas al día**.
+- **Glaseado y envasado**: si la sección trabajara solo con pan de pascua (que no se glasea, solo
+  se envasa), procesaría **120 cajas al día**; si trabajara solo con queques, que se glasean a
+  mano, procesaría **30 cajas al día**.
+
+La utilidad es de **30 M\$ por caja de pan de pascua** y **60 M\$ por caja de queques**.
+¿Cuántas cajas de cada producto conviene fabricar al día?
+:::
+
+**Variables de decisión.**
+
+- $x_1$: cajas de pan de pascua fabricadas por día [cajas de pan/día];
+- $x_2$: cajas de queques fabricadas por día [cajas de queque/día].
+
+### El error frecuente: una cota por producto
+
+Ante este enunciado, es tentador escribir cuatro restricciones independientes:
+
+$$
+x_1 \le 60, \qquad x_2 \le 40, \qquad x_1 \le 120, \qquad x_2 \le 30. \qquad \text{(¡incorrecto!)}
+$$
+
+El solver responde $x = (60, 30)$ con 3.600 M\$ por día, pero es imposible: 60 cajas de pan
+ocupan toda la jornada del horno.
+
+::: {.callout-warning}
+## Cuidado
+
+"Si solo hiciera A, haría tanto; si solo hiciera B, haría tanto" **no** son dos capacidades:
+son dos formas de gastar **la misma** jornada, y van en **una sola** restricción.
+:::
+
+### Primera forma: fracción de la jornada
+
+Si el horno hornea 60 cajas de pan de pascua en una jornada, cada caja ocupa $\tfrac{1}{60}$ de
+la jornada. Del mismo modo, cada caja de queques ocupa $\tfrac{1}{40}$ de la jornada. La
+fracción de jornada usada no puede superar 1 (la jornada completa):
+
+$$
+\frac{1}{60}\,x_1 + \frac{1}{40}\,x_2 \le 1 \qquad [\text{jornadas de horno/día}]
+$$
+
+El coeficiente $\tfrac{1}{60}$ está en jornadas por caja de pan. La restricción reproduce el
+enunciado ($x_1 \le 60$ si $x_2 = 0$; $x_2 \le 40$ si $x_1 = 0$) y reparte la jornada en los
+casos intermedios: 30 cajas de pan (media jornada) dejan espacio para 20 de queques.
+
+### Segunda forma: horas
+
+Con una jornada de 8 horas, una caja de pan ocupa $8/60 = \tfrac{2}{15}$ h y una de queques
+$8/40 = \tfrac{1}{5}$ h:
+
+$$
+\frac{2}{15}\,x_1 + \frac{1}{5}\,x_2 \le 8 \qquad [\text{h de horno/día}]
+$$
+
+Es la restricción en fracción de jornada multiplicada por 8: ambas son **equivalentes**.
+
+::: {.callout-important}
+## No olvide
+
+**Da lo mismo en qué unidad mida la jornada.** Si la misma capacidad (60 cajas de pan o 40 de
+queques por día) se reparte en $H$ horas, la restricción es
+$\frac{H}{60}\,x_1 + \frac{H}{40}\,x_2 \le H$, la de fracción de jornada multiplicada por $H$:
+la misma recta, con cortes en $(60, 0)$ y $(0, 40)$, y la misma solución. Solo cambia la unidad
+de la holgura. Otra cosa es **alargar** la jornada con la misma tasa por hora: eso aumenta la
+capacidad y cambia la restricción. Lo que **no** puede hacer es usar una duración en los coeficientes y otra en el
+lado derecho de la misma fila.
+:::
+
+:::
+
+::: {.content-visible when-profile="p"}
+## La lección: el recurso escaso manda
+
+- Router y terminación (renovables): los **cuellos de botella**
+- Los 10 tableros que sobran quedan en **bodega**
+- El camarote deja más por unidad, pero **solo camarotes**: 16, con 800 M\$ < 840 M\$
+
+. . .
+
+[Importa cuánto rinde cada mueble **en el recurso escaso**, no su utilidad unitaria.]{.alerta}
+
+## Capacidad como tasa: pan de pascua y queques
+
+::: {.nonincremental}
+- Collao Alimentos, Chillán: cajas de 12 unidades, jornada de **8 h**
+- **Horno**: solo pan de pascua, **60 cajas/día**; solo queques, **40 cajas/día**
+- **Glaseado y envasado**: solo pan, **120 cajas/día**; solo queques, **30 cajas/día**
+- Utilidad: **30 M\$/caja** de pan y **60 M\$/caja** de queques
+:::
+
+- $x_1$: cajas de pan de pascua por día [cajas de pan/día]
+- $x_2$: cajas de queques por día [cajas de queque/día]
+
+## El error frecuente: una cota por producto
+
+$$x_1 \le 60, \qquad x_2 \le 40, \qquad x_1 \le 120, \qquad x_2 \le 30 \qquad \text{(¡incorrecto!)}$$
+
+. . .
+
+- El solver responde $(60, 30)$, con 3.600 M\$/día
+- Imposible: 60 cajas de pan ocupan **toda** la jornada del horno
+
+. . .
+
+[Son dos formas de gastar **la misma** jornada: van en **una sola** restricción.]{.alerta}
+
+## Primera forma: fracción de la jornada
+
+- Cada caja de pan ocupa $\tfrac{1}{60}$ de la jornada; cada caja de queques, $\tfrac{1}{40}$
+
+. . .
+
+$$\frac{1}{60}\,x_1 + \frac{1}{40}\,x_2 \le 1 \qquad [\text{jornadas de horno/día}]$$
+
+. . .
+
+- Reproduce el enunciado: $x_1 \le 60$ si $x_2 = 0$; $x_2 \le 40$ si $x_1 = 0$
+- Reparte la jornada: 30 cajas de pan (media jornada) dejan espacio para 20 de queques
+
+## Segunda forma: horas
+
+- Caja de pan: $8/60 = \tfrac{2}{15}$ h; caja de queques: $8/40 = \tfrac{1}{5}$ h
+
+. . .
+
+$$\frac{2}{15}\,x_1 + \frac{1}{5}\,x_2 \le 8 \qquad [\text{h de horno/día}]$$
+
+. . .
+
+- Es la anterior multiplicada por 8: **equivalentes**
+- Misma capacidad (60 o 40 cajas/día) medida en otra unidad: misma recta, misma solución
+- Alargar la jornada con la misma tasa por hora **sí** cambia la capacidad
+
+. . .
+
+[No use una duración en los coeficientes y otra en el lado derecho de la misma fila.]{.alerta}
+
+## De tasa a tiempo
+:::
+
+| Producto | Horno | Glaseado y envasado | Utilidad |
+|:---:|:---:|:---:|:---:|
+| Pan de pascua | 60 cajas/día → $\tfrac{2}{15}$ h/caja | 120 cajas/día → $\tfrac{1}{15}$ h/caja | 30 M\$/caja |
+| Queques | 40 cajas/día → $\tfrac{1}{5}$ h/caja | 30 cajas/día → $\tfrac{4}{15}$ h/caja | 60 M\$/caja |
+| **Disponible** | 8 h/día | 8 h/día | |
+
+: Datos de Pascua: de tasa a tiempo. {#tbl-cap-pascua}
+
+::: {.content-hidden when-profile="p"}
+
+**Modelo.**
+
+:::
+
+::: {.content-visible when-profile="p"}
+## El modelo completo
+:::
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 30\,x_1 & {}+{} & 60\,x_2 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & \tfrac{2}{15}\,x_1 & {}+{} & \tfrac{1}{5}\,x_2 & {}\le{} & 8 & \quad [\text{h de horno/día}]\\
+ &  & \tfrac{1}{15}\,x_1 & {}+{} & \tfrac{4}{15}\,x_2 & {}\le{} & 8 & \quad [\text{h de glaseado/día}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{cajas/día}]
+\end{alignedat}
+$$ {#eq-cap-pascua}
+
+::: {.content-hidden when-profile="p"}
+
+![Región factible de Pascua.](../figures-a/fig-05-02.svg){#fig-05-02 width=80%}
+
+Para el vértice interior, multiplique ambas restricciones por 15: $2x_1 + 3x_2 = 120$ y
+$x_1 + 4x_2 = 120$, de donde $5x_2 = 120$, $x_2 = 24$ y $x_1 = 24$.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Código en el lado J: `ej-05-02`
+
+Notebook ya ejecutado, con la solución, o para ejecutarlo y modificarlo en Colab:
+
+::: {.nonincremental}
+- **Julia (JuMP):** [ver ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/ej-05-02.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/ej-05-02.ipynb)
+- **Python (Pyomo):** [ver ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/ej-05-02.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/ej-05-02.ipynb)
+:::
+
+## Región factible de pascua
+
+:::: {.columns}
+::: {.column width="60%"}
+![](../figures-a/fig-05-02.svg){width=100%}
+:::
+::: {.column width="40%"}
+- Vértice interior: horno y glaseado
+- Multiplique por 15: $2\,x_1 + 3\,x_2 = 120$ y $x_1 + 4\,x_2 = 120$
+- $5\,x_2 = 120$: $x_2 = 24$ y $x_1 = 24$
+:::
+::::
+
+## Vértices de pascua
+:::
+
+| Vértice $(x_1, x_2)$ | $z$ [M\$/día] |
+|:---:|---:|
+| $(0, 0)$ | 0 |
+| $(60, 0)$ | 1.800 |
+| $(24, 24)$ | **2.160** |
+| $(0, 30)$ | 1.800 |
+
+: Vértices de Pascua. {#tbl-cap-pascua-vertices}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+**Óptimo:** 24 cajas de pan de pascua y 24 de queques por día, $z = 2.160$ M\$/día
+:::
+
+::: {.content-hidden when-profile="p"}
+
+*Código en el lado J: `ej-05-02` (JuMP, Pyomo).*
+
+**Solución.** La planta debe fabricar **24 cajas de pan de pascua y 24 cajas de queques por
+día**, con una utilidad de **2.160 M\$ diarios**. Ambas secciones quedan ocupadas toda la
+jornada: el horno usa $\tfrac{2}{15} \cdot 24 + \tfrac{1}{5} \cdot 24 = 3{,}2 + 4{,}8 = 8$ horas
+y el glaseado, $\tfrac{1}{15} \cdot 24 + \tfrac{4}{15} \cdot 24 = 1{,}6 + 6{,}4 = 8$ horas. Las
+dos holguras son cero.
+
+**Interpretación.** El queque deja el doble por caja, pero usa mucho glaseado: solo queques
+serían 30 cajas (1.800 M\$) con el horno ocioso un cuarto de la jornada. La mejor mezcla combina
+ambos para que **ninguna sección quede ociosa**.
+
+En general, el coeficiente de una restricción de tiempo es el **inverso de la tasa** (o la
+duración del período dividida por la tasa, si viene "por jornada"): con 4 t/h y 120 h/semana,
+$\tfrac{1}{4}\,x \le 120$ [h/semana]. En el lado B hay un ejercicio desarrollado con tres productos
+y tasas en toneladas por hora.
+
+
+:::
+
+::: {.content-visible when-profile="p"}
+## La lección: ninguna sección ociosa
+
+- Horno y glaseado usan las **8 horas**: las dos holguras son cero
+- El queque deja el doble, pero usa mucho glaseado
+- Solo queques: 30 cajas (1.800 M\$), con el horno ocioso un cuarto de la jornada
+
+. . .
+
+[Coeficiente de tiempo = **inverso de la tasa**: con 4 t/h, $\tfrac{1}{4}\,x \le 120$ [h/semana].]{.alerta}
+
+# Demanda y relaciones entre variables {background-color="#17354A"}
+
+## Tres formas de una cota de demanda
+:::
+
+::: {.content-hidden when-profile="p"}
+
+## Cotas de demanda: máximos, mínimos y exactos {#sec-dem-cotas}
+
+Hasta aquí supusimos que todo lo que se fabrica se vende. Pocas veces es así: el mercado compra
+hasta cierta cantidad y no más, un cliente firmó un contrato que obliga a entregarle al menos un
+mínimo, un pedido debe cumplirse exactamente. Aparecen las restricciones de tipo $\ge$ y $=$, y
+con ellas la región factible puede no contener el origen, o ser vacía.
+
+Una restricción de demanda involucra, en su forma más simple, una sola variable y un número:
+
+:::
+
+| Situación | Frase típica | Restricción |
+|:---:|:---:|:---:|
+| El mercado no compra más de $d$ | "la demanda máxima es $d$", "se venden a lo más $d$" | $x \le d$ |
+| Un contrato obliga a entregar al menos $m$ | "se firmó un contrato por al menos $m$" | $x \ge m$ |
+| Un pedido debe cumplirse exactamente | "se deben entregar exactamente $e$" | $x = e$ |
+
+: Tres formas de una cota de demanda. {#tbl-dem-cotas}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+[Un $\le$ admite "no producir nada"; un $\ge$ o un $=$ **obliga** a producir.]{.alerta}
+:::
+
+::: {.content-hidden when-profile="p"}
+
+Una cota máxima es una restricción de capacidad más: el "recurso" escaso es la disposición del
+mercado a comprar. La cota mínima es distinta, porque **obliga** a producir. La igualdad combina
+las dos: $x = e$ equivale a $x \le e$ y $x \ge e$ a la vez.
+
+::: {#exm-dem-nectar}
+## Néctares y aguas saborizadas en Collao Alimentos
+
+La planta de bebidas de Collao Alimentos en Chillán embotella **néctar de durazno** y **agua
+saborizada**, ambos en cajas de 12 botellas. Los datos para un día de operación son:
+
+- la **línea de llenado** está disponible 480 minutos al día; una caja de néctar ocupa
+  2 minutos (el néctar es más espeso) y una caja de agua, 1 minuto;
+- el proveedor entrega **360 cartones** de embalaje al día, y cada caja de producto usa uno;
+- el mercado compra **a lo más 150 cajas de néctar** al día;
+- un **contrato con una cadena de supermercados** obliga a entregar **al menos 100 cajas de agua
+  saborizada** al día.
+
+La utilidad es de **9 M\$ por caja de néctar** y **4 M\$ por caja de agua**. ¿Cuántas cajas de
+cada producto conviene embotellar al día?
+:::
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Collao Alimentos: néctares y aguas
+
+::: {.nonincremental}
+- La planta de Chillán embotella **néctar de durazno** y **agua saborizada** (cajas de 12)
+- Una línea de llenado, y cartones de embalaje limitados
+- El mercado compra **a lo más 150 cajas de néctar** al día
+- Un contrato obliga a entregar **al menos 100 cajas de agua** al día
+:::
+
+**¿Cuántas cajas de cada producto embotellar al día?**
+
+## Los datos, con sus unidades
+:::
+
+| Concepto | Néctar | Agua saborizada | Tipo | Valor |
+|:---:|:---:|:---:|:---:|:---:|
+| Línea de llenado | 2 min/caja | 1 min/caja | $\le$ | 480 min/día |
+| Cartones | 1 cartón/caja | 1 cartón/caja | $\le$ | 360 cartones/día |
+| Mercado de néctar | 1 | — | $\le$ | 150 cajas/día |
+| Contrato de agua | — | 1 | $\ge$ | 100 cajas/día |
+| **Utilidad** | **9 M\$/caja** | **4 M\$/caja** | | |
+
+: Datos de néctares y aguas. {#tbl-dem-nectar}
+
+::: {.content-visible when-profile="p"}
+## Variables y función objetivo
+
+- $x_1$: cajas de néctar embotelladas **por día** [cajas de néctar/día]
+- $x_2$: cajas de agua embotelladas **por día** [cajas de agua/día]
+
+. . .
+
+$$\max \  z = 9\,x_1 + 4\,x_2 \qquad [\text{M\$/día}]$$
+
+## Restricciones: tres $\le$ y un $\ge$
+
+$$2\,x_1 + 1\,x_2 \le 480 \qquad [\text{min de llenado/día}]$$
+
+. . .
+
+$$1\,x_1 + 1\,x_2 \le 360 \qquad [\text{cartones/día}]$$
+
+. . .
+
+$$x_1 \le 150 \quad [\text{mercado de néctar}] \qquad\quad x_2 \ge 100 \quad [\text{contrato de agua}]$$
+
+. . .
+
+[$x_2 \ge 0$ queda "tapada" por el contrato, pero **igual se escribe**.]{.alerta}
+
+## El modelo completo
+:::
+
+::: {.content-hidden when-profile="p"}
+
+**Variables de decisión.** $x_1$: cajas de néctar embotelladas por día [cajas de néctar/día];
+$x_2$: cajas de agua saborizada embotelladas por día [cajas de agua/día]. Suponemos que todo lo
+embotellado se despacha el mismo día.
+
+**Modelo.**
+
+:::
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 9\,x_1 & {}+{} & 4\,x_2 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & 2\,x_1 & {}+{} & 1\,x_2 & {}\le{} & 480 & \quad [\text{min de llenado/día}]\\
+ &  & 1\,x_1 & {}+{} & 1\,x_2 & {}\le{} & 360 & \quad [\text{cartones/día}]\\
+ &  & x_1 &  &  & {}\le{} & 150 & \quad [\text{cajas de néctar/día}]\\
+ &  &  &  & x_2 & {}\ge{} & 100 & \quad [\text{cajas de agua/día}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{cajas/día}]
+\end{alignedat}
+$$ {#eq-dem-nectar}
+
+::: {.content-hidden when-profile="p"}
+
+La no negatividad de $x_2$ queda "tapada" por el contrato, pero igual se escribe: si mañana se
+elimina el contrato, sigue ahí.
+
+![Región factible de néctares y aguas.](../figures-a/fig-05-03.svg){#fig-05-03 width=80%}
+
+La región factible ya no incluye el origen: $(0, 0)$ viola el contrato. Sus vértices son
+$(0, 100)$, $(0, 360)$, $(120, 240)$, $(150, 180)$ y $(150, 100)$, con utilidades 400, 1.440,
+2.040, 2.070 y 1.750 M\$/día.
+
+*Código en el lado J: `ej-05-03` (JuMP, Pyomo).*
+
+**Solución.** La planta debe embotellar **150 cajas de néctar y 180 cajas de agua saborizada
+por día**, con una utilidad de **2.070 M\$ diarios**.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Código en el lado J: `ej-05-03`
+
+Notebook ya ejecutado, con la solución, o para ejecutarlo y modificarlo en Colab:
+
+::: {.nonincremental}
+- **Julia (JuMP):** [ver ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/ej-05-03.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/ej-05-03.ipynb)
+- **Python (Pyomo):** [ver ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/ej-05-03.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/ej-05-03.ipynb)
+:::
+
+## Región factible y solución
+
+:::: {.columns}
+::: {.column width="50%"}
+![](../figures-a/fig-05-03.svg){width=100%}
+:::
+::: {.column width="50%"}
+- La región **no contiene el origen**: $(0, 0)$ viola el contrato
+- Vértices: $(0, 100)$, $(0, 360)$, $(120, 240)$, $(150, 180)$, $(150, 100)$
+- **Óptimo:** 150 cajas de néctar y 180 de agua por día, $z = 2.070$ M\$/día
+:::
+::::
+
+## Holgura y excedente
+:::
+
+| Restricción | Lado izquierdo | Lado derecho | Holgura / excedente | ¿Activa? |
+|:---:|:---:|:---:|:---:|:---:|
+| Llenado ($\le$) | 480 min/día | 480 min/día | holgura 0 min/día | sí |
+| Cartones ($\le$) | 330 cartones/día | 360 cartones/día | holgura 30 cartones/día | no |
+| Mercado de néctar ($\le$) | 150 cajas/día | 150 cajas/día | holgura 0 cajas/día | sí |
+| Contrato de agua ($\ge$) | 180 cajas/día | 100 cajas/día | **excedente** 80 cajas/día | no |
+
+: Holguras de néctares y aguas. {#tbl-dem-nectar-holguras}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+[Contrato con **excedente**: no le cuesta nada a la empresa.]{.alerta}
+:::
+
+::: {.content-hidden when-profile="p"}
+
+**Interpretación.** Se vende todo el néctar que el mercado acepta, y el tiempo de llenado que
+queda se usa en agua. El contrato se cumple **con un excedente de 80 cajas**: el supermercado
+recibe sus 100 y las otras 80 se venden por otros canales. Como el contrato no está activo,
+**no le cuesta nada** a la empresa: sin él, la solución sería la misma.
+
+### El costo de comprometer una venta {#sec-dem-contrato}
+
+Si el supermercado pide subir el contrato a **200 cajas** diarias, el óptimo pasa a $(140, 200)$
+con $z = 2.060$ M\$/día. El contrato queda activo (excedente cero) y la empresa gana **10 M\$
+menos por día**: para llenar 20 cajas más de agua, debe dejar de llenar 10 de néctar. Ese es el
+**costo del contrato**, un dato útil para negociar el precio.
+
+¿Y si pidiera **400 cajas** diarias? Solo hay 360 cartones por día. Ninguna combinación cumple a
+la vez el contrato y los cartones: la región factible es **vacía** y el solver responde que el
+problema es **infactible**.
+
+::: {.callout-important}
+## No olvide
+
+Las restricciones $\le$ de capacidad, solas, siempre admiten "no producir nada". Las $\ge$ y $=$
+no: obligan a hacer algo, y si lo que obligan supera lo que los recursos permiten, el modelo no
+tiene solución. Cuando el solver dice "infactible", revise primero los mínimos y las igualdades.
+:::
+
+### ¿Igualdad o desigualdad? {#sec-dem-igualdades}
+
+Una igualdad es la exigencia más fuerte: reduce la región factible a una recta (o a un plano).
+Úsela solo cuando el problema lo exige de verdad, y pregúntese si la frase del enunciado
+significa "exactamente" o "al menos". Si un hospital es el **único** comprador de un yogur
+especial y pide exactamente 60 cajas, escribir $x \ge 60$ invita al solver a envasar todo lo que
+pueda de ese yogur si es rentable: la utilidad crece en el papel, pero las cajas de más no tienen
+comprador. La elección entre $=$ y $\ge$ es **de contenido**: depende de si lo que se produce de
+más se puede vender. En el lado B encontrará este ejemplo desarrollado completo.
+
+::: {.callout-tip}
+## Consejo
+
+Use $=$ solo cuando una desviación en **cualquiera** de las dos direcciones sea inaceptable. Si
+producir de más es posible (aunque no útil) y producir de menos no lo es, un $\ge$ con una cota de
+mercado suele ser más fiel y menos propenso a la infactibilidad.
+:::
+
+## Relaciones entre variables {#sec-dem-relaciones}
+
+Muchas condiciones reales comparan **una variable con otra**: "las ventas de A no superan a las
+de B en más de 60", "por cada cama se venden al menos dos veladores". No tienen un recurso
+detrás: expresan una política comercial, una relación técnica o una regularidad del mercado. El
+procedimiento para escribirlas es siempre el mismo: (1) escriba la frase con las variables, tal
+como se lee; (2) pase todas las variables a la izquierda y los números a la derecha;
+(3) verifique la frase con un par de valores concretos.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## El costo de comprometer una venta
+
+- Contrato de **200 cajas**: óptimo $(140, 200)$, $z = 2.060$ M\$/día
+- Re-resolviendo sin el contrato: $z$ sube 10 M\$/día; el contrato **cuesta** eso (estar activo no basta para saberlo)
+- Contrato de **400 cajas**: solo hay 360 cartones → región **vacía**
+
+. . .
+
+[Si el solver dice "infactible", revise primero los **mínimos** y las **igualdades**.]{.alerta}
+
+## ¿Igualdad o desigualdad?
+
+- $=$ es la exigencia **más fuerte**: deja una recta (o un plano)
+- ¿La frase dice "**exactamente**" o "**al menos**"?
+- Depende del contenido: ¿lo que se produce de más **se puede vender**?
+
+. . .
+
+[Use $=$ solo si desviarse en **cualquier** dirección es inaceptable.]{.alerta}
+
+## Relaciones entre variables
+
+Escriba la frase tal como se lee → variables a la **izquierda**, números a la **derecha** → **pruebe** con valores concretos
+:::
+
+| Frase | Restricción | Forma con las variables a la izquierda |
+|:---:|:---:|:---:|
+| "$x_2$ no supera a $x_1$ en más de $b$" | $x_2 \le x_1 + b$ | $-x_1 + x_2 \le b$ |
+| "$x_2$ es al menos el doble de $x_1$" | $x_2 \ge 2\,x_1$ | $-2\,x_1 + x_2 \ge 0$ |
+| "por cada 2 de $x_1$, al menos 1 de $x_2$" | $x_2 \ge \tfrac{1}{2}\,x_1$ | $-\tfrac{1}{2}\,x_1 + x_2 \ge 0$ |
+
+: Relaciones frecuentes entre variables. {#tbl-dem-relaciones}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+[Con lado derecho cero fijan **proporciones**, no cantidades.]{.alerta}
+:::
+
+::: {.content-hidden when-profile="p"}
+
+La primera limita solo cuánto puede superar $x_2$ a $x_1$, no al revés; su recta es paralela a
+la diagonal $x_2 = x_1$, desplazada $b$ hacia arriba (en el lado B hay un ejercicio desarrollado con
+ella). Las otras dos, con lado derecho cero, pasan por el origen.
+
+::: {#exm-dem-dormitorio}
+## Juegos de dormitorio en Collao Maderas
+
+Collao Maderas vende **camas** de dos plazas, **veladores** y **cómodas** a una cadena de tiendas.
+La cadena pone dos condiciones a su pedido semanal, basadas en cómo arma sus vitrinas y en lo que
+compran sus clientes:
+
+- los veladores deben ser **al menos el doble** de las camas;
+- **por cada 2 camas, al menos 1 cómoda**.
+
+Los consumos, disponibilidades y utilidades están en la @tbl-dem-dormitorio. ¿Qué cantidad de
+cada mueble conviene fabricar en la semana?
+:::
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Collao Maderas: juegos de dormitorio
+
+::: {.nonincremental}
+- Camas, veladores y cómodas para una **cadena de tiendas**
+- La cadena pone dos condiciones a su pedido semanal:
+  - los veladores, **al menos el doble** de las camas
+  - **por cada 2 camas, al menos 1 cómoda**
+:::
+
+**¿Qué cantidad de cada mueble fabricar en la semana?**
+
+## Los datos, con sus unidades
+:::
+
+| Recurso | Cama | Velador | Cómoda | Disponible |
+|:---:|---:|---:|---:|:---:|
+| Router CNC [h/mueble] | 3 | 1 | 3 | 170 h/semana |
+| Terminación [h/mueble] | 3 | 1 | 2 | 110 h/semana |
+| Tableros [tableros/mueble] | 4 | 2 | 5 | 230 tableros/semana |
+| **Utilidad [M\$/mueble]** | **80** | **10** | **60** | |
+
+: Datos de los juegos de dormitorio. {#tbl-dem-dormitorio}
+
+::: {.content-visible when-profile="p"}
+## Variables y relaciones
+
+- $x_1$, $x_2$, $x_3$: camas, veladores y cómodas por semana [muebles/semana]
+
+. . .
+
+- $x_2 \ge 2\,x_1 \ \Rightarrow\  -2\,x_1 + x_2 \ge 0$ — prueba: 10 camas → al menos 20 veladores
+- $x_3 \ge \tfrac{1}{2}\,x_1 \ \Rightarrow\  -\tfrac{1}{2}\,x_1 + x_3 \ge 0$ — prueba: 10 camas → al menos 5 cómodas
+- El 2 tiene unidad: **veladores por cama**
+
+## Error frecuente: la relación al revés
+
+- "Por cada 2 camas, al menos 1 cómoda" **no** es $2\,x_1 \le x_3$
+- Eso exige **dos cómodas por cama**: con 10 camas, 20 cómodas
+
+. . .
+
+[Pregúntese: ¿**quién es el mínimo de quién**?]{.alerta}
+
+## El modelo completo
+:::
+
+::: {.content-hidden when-profile="p"}
+
+**Variables de decisión.** $x_1$, $x_2$, $x_3$: camas, veladores y cómodas fabricados en la
+semana [muebles/semana].
+
+**Las relaciones.** "Los veladores al menos el doble de las camas" es $x_2 \ge 2\,x_1$, es decir,
+$-2\,x_1 + x_2 \ge 0$. El coeficiente 2 tiene unidad, **veladores por cama**, así que $2\,x_1$
+está en veladores/semana, igual que $x_2$. Prueba: con 10 camas se exigen al menos 20 veladores.
+
+"Por cada 2 camas, al menos 1 cómoda" es $x_3 \ge \tfrac{1}{2}\,x_1$, es decir,
+$-\tfrac{1}{2}\,x_1 + x_3 \ge 0$, con el coeficiente en cómodas por cama. Prueba: con 10 camas se
+exigen al menos 5 cómodas.
+
+::: {.callout-warning}
+## Error frecuente
+
+"Por cada 2 camas, al menos 1 cómoda" se escribe muchas veces al revés: $2\,x_1 \le x_3$ (que
+exigiría **dos cómodas por cama**). Pruebe la restricción con un número: si con 10 camas exige
+20 cómodas, está invertida. La pregunta que ayuda es: *¿quién es el mínimo de quién?* Aquí, las
+cómodas tienen un mínimo que depende de las camas.
+:::
+
+**Modelo.**
+
+:::
+
+$$
+\begin{alignedat}{6}
+\max \quad & z ={} & 80\,x_1 & {}+{} & 10\,x_2 & {}+{} & 60\,x_3 &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.} \quad &  & 3\,x_1 & {}+{} & 1\,x_2 & {}+{} & 3\,x_3 & {}\le{} & 170 & \quad [\text{h de router/semana}]\\
+ &  & 3\,x_1 & {}+{} & 1\,x_2 & {}+{} & 2\,x_3 & {}\le{} & 110 & \quad [\text{h de terminación/semana}]\\
+ &  & 4\,x_1 & {}+{} & 2\,x_2 & {}+{} & 5\,x_3 & {}\le{} & 230 & \quad [\text{tableros/semana}]\\
+ &  & -2\,x_1 & {}+{} & 1\,x_2 &  &  & {}\ge{} & 0 & \quad [\text{veladores/semana}]\\
+ &  & -\tfrac{1}{2}\,x_1 &  &  & {}+{} & 1\,x_3 & {}\ge{} & 0 & \quad [\text{cómodas/semana}]\\
+ &  & x_1 & ,\  & x_2 & ,\  & x_3 & {}\ge{} & 0 & \quad [\text{muebles/semana}]
+\end{alignedat}
+$$ {#eq-dem-dormitorio}
+
+::: {.content-hidden when-profile="p"}
+
+Las dos relaciones tienen lado derecho cero: no limitan cuánto se produce, sino **en qué
+proporción**. Las volveremos a ver, como porcentajes, en la @sec-mezclas.
+
+*Código en el lado J: `ej-05-04` (JuMP, Pyomo).*
+
+**Solución.** Conviene fabricar **10 camas, 20 veladores y 30 cómodas por semana**, con una
+utilidad de **2.800 M\$ semanales**.
+
+| Restricción | Lado izquierdo | Lado derecho | Holgura / excedente | ¿Activa? |
+|:---:|:---:|:---:|:---:|:---:|
+| Router ($\le$) | 140 h/semana | 170 h/semana | holgura 30 h/semana | no |
+| Terminación ($\le$) | 110 h/semana | 110 h/semana | holgura 0 h/semana | sí |
+| Tableros ($\le$) | 230 tableros/semana | 230 tableros/semana | holgura 0 | sí |
+| Veladores $\ge 2 \cdot$ camas | 20 veladores | 20 veladores | excedente 0 veladores | sí |
+| Cómodas $\ge \tfrac12 \cdot$ camas | 30 cómodas | 5 cómodas | excedente 25 cómodas | no |
+
+: Holguras de los juegos de dormitorio. {#tbl-dem-dormitorio-holguras}
+
+**Interpretación.** Los veladores son poco rentables y se fabrican justo los que exige la regla.
+Las cómodas son rentables por sí mismas y se fabrican muy por encima del mínimo. Sin las reglas
+de la cadena, el solver entrega unas 12,86 camas, ningún velador y 35,71 cómodas, con unos
+3.171 M\$ por semana: un plan sin sentido comercial (la cadena no compraría camas sin veladores).
+La diferencia, unos 371 M\$ semanales, es lo que "cuesta" atender a este cliente con sus
+condiciones.
+
+## Comprar y vender: variables que no son producción {#sec-mas-variables}
+
+Hasta ahora, cada producto tenía una "utilidad unitaria" dada, que resume un cálculo previo:
+precio de venta menos **costos variables** unitarios (los que aparecen solo si se fabrica una
+unidad más: materiales, energía, embalaje, flete). Cuando el modelo tiene variables de compra,
+de venta o de contratación, cada una aporta su propio ingreso o costo, y es más claro escribir la
+función objetivo **por partes**:
+
+$$
+z = \underbrace{\sum \text{precio} \cdot \text{ventas}}_{\text{ingresos}}
+  - \underbrace{\sum \text{costo variable} \cdot \text{producción}}_{\text{costos de producir}}
+  - \underbrace{\sum \text{precio de compra} \cdot \text{compras}}_{\text{costos de comprar}}
+  - \dots
+$$
+
+Cada término tiene la misma unidad (por ejemplo, M\$/semana), es un parámetro por una variable y
+es un monto **que cambia con la decisión**.
+
+### Comprar un recurso adicional {#sec-mv-comprar}
+
+Cuando un recurso se puede comprar, la restricción de capacidad cambia de "uso ≤ disponible" a
+"uso ≤ disponible + compras", es decir, **uso − compras ≤ disponible**, y las compras entran en la
+función objetivo con signo negativo, multiplicadas por su precio.
+
+::: {#exm-mv-mecedoras}
+## Sillas y mecedoras: ¿comprar más tableros?
+
+El taller de tornería de Collao Maderas fabrica **sillas** y **mecedoras** de pino. Para la
+próxima semana:
+
+- en bodega hay **100 tableros** de pino, comprados el mes pasado a 7 M\$ cada uno. Una silla usa
+  2 tableros y una mecedora, 5;
+- un distribuidor vende **tableros adicionales a 12 M\$ cada uno**, en la cantidad que se pida;
+- el **torno** está disponible 80 horas a la semana; una silla usa 1 hora y una mecedora, 2;
+- la **terminación** dispone de 120 horas; una silla y una mecedora usan 2 horas cada una;
+- un restaurante de Concepción encargó **al menos 20 sillas** para esta semana.
+
+Cada silla se vende en **45 M\$** y cada mecedora en **120 M\$**. Los otros costos variables
+(barniz, tornillos, lijas, energía) son 15 M\$ por silla y 30 M\$ por mecedora. ¿Cuántas sillas y
+mecedoras fabricar, y cuántos tableros comprar?
+:::
+
+**Variables de decisión.** $x_1$: sillas fabricadas en la semana [sillas/semana]; $x_2$:
+mecedoras fabricadas en la semana [mecedoras/semana]; $y$: tableros adicionales comprados en la
+semana [tableros/semana].
+
+**La función objetivo.** Ingresos menos costos variables de producción menos costo de compra:
+
+$$
+z = \underbrace{45\,x_1 + 120\,x_2}_{\text{ingresos}}
+  - \underbrace{(15\,x_1 + 30\,x_2)}_{\text{otros costos variables}}
+  - \underbrace{12\,y}_{\text{compra de tableros}}
+  = 30\,x_1 + 90\,x_2 - 12\,y
+$$
+
+¿Y los 100 tableros que ya están en bodega? **No aparecen en la función objetivo.** Se pagaron el
+mes pasado y nada de lo que se decida esta semana recupera ese dinero: es un **costo hundido**.
+Lo que sí importa de esos tableros es que están disponibles, y eso entra en la restricción.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Código en el lado J: `ej-05-04`
+
+Notebook ya ejecutado, con la solución, o para ejecutarlo y modificarlo en Colab:
+
+::: {.nonincremental}
+- **Julia (JuMP):** [ver ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/ej-05-04.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/ej-05-04.ipynb)
+- **Python (Pyomo):** [ver ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/ej-05-04.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/ej-05-04.ipynb)
+:::
+
+## Solución
+
+**Óptimo:** 10 camas, 20 veladores y 30 cómodas por semana, $z = 2.800$ M\$/semana
+
+- Veladores: **justo** los que exige la regla (poco rentables)
+- Cómodas: muy **por encima** del mínimo (rentables por sí mismas)
+- Sin las reglas: 12,86 camas, ningún velador, 3.171 M\$/semana
+
+. . .
+
+[Atender a la cadena con sus condiciones "cuesta" unos **371 M\$/semana**.]{.alerta}
+
+# Comprar y vender {background-color="#17354A"}
+
+## Sillas y mecedoras: ¿comprar más tableros?
+
+::: {.nonincremental}
+- Taller de tornería de Collao Maderas: **sillas** y **mecedoras** de pino
+- En bodega: **100 tableros**, pagados el mes pasado a 7 M\$ cada uno
+- Un distribuidor vende tableros adicionales a **12 M\$** cada uno
+- Torno, terminación y un pedido de **al menos 20 sillas**
+- Precio: 45 M\$/silla y 120 M\$/mecedora; otros costos: 15 y 30 M\$
+:::
+
+**¿Cuántas sillas y mecedoras fabricar, y cuántos tableros comprar?**
+
+## Variables y función objetivo
+
+- $x_1$, $x_2$: sillas y mecedoras fabricadas por semana
+- $y$: tableros adicionales **comprados** por semana [tableros/semana]
+
+. . .
+
+$$z = \underbrace{45\,x_1 + 120\,x_2}_{\text{ingresos}}
+  - \underbrace{(15\,x_1 + 30\,x_2)}_{\text{otros costos variables}}
+  - \underbrace{12\,y}_{\text{compra}}
+  = 30\,x_1 + 90\,x_2 - 12\,y \quad [\text{M\$/semana}]$$
+
+. . .
+
+[Los 100 tableros de bodega **no** entran en $z$: son un **costo hundido**.]{.alerta}
+
+## Los datos, con sus unidades
+:::
+
+| Concepto | Silla | Mecedora | Tablero comprado | Disponible |
+|:---:|:---:|:---:|:---:|:---:|
+| Tableros | 2 tableros/silla | 5 tableros/mecedora | $+1$ a lo disponible | 100 tableros/semana |
+| Torno | 1 h/silla | 2 h/mecedora | — | 80 h/semana |
+| Terminación | 2 h/silla | 2 h/mecedora | — | 120 h/semana |
+| **Aporte a $z$** | **30 M\$/silla** | **90 M\$/mecedora** | **$-12$ M\$/tablero** | |
+
+: Datos de sillas y mecedoras. {#tbl-mv-mecedoras}
+
+::: {.content-visible when-profile="p"}
+## El modelo completo
+:::
+
+::: {.content-hidden when-profile="p"}
+
+**Modelo.**
+
+:::
+
+$$
+\begin{aligned}
+\max \quad & z = 30\,x_1 + 90\,x_2 - 12\,y & & [\text{M\$/semana}] \\
+\text{s.a.} \quad & 2\,x_1 + 5\,x_2 \le 100 + y & & [\text{tableros/semana}] \\
+& 1\,x_1 + 2\,x_2 \le 80 & & [\text{h de torno/semana}] \\
+& 2\,x_1 + 2\,x_2 \le 120 & & [\text{h de terminación/semana}] \\
+& x_1 \ge 20 & & [\text{sillas/semana}] \\
+& x_1,\ x_2,\ y \ge 0 & & [\text{sillas, mecedoras, tableros/semana}]
+\end{aligned}
+$$ {#eq-mv-mecedoras}
+
+::: {.content-hidden when-profile="p"}
+
+En la primera restricción, (tableros/silla)·(sillas/semana) + (tableros/mecedora)·(mecedoras/semana)
+da tableros/semana, igual que el lado derecho: los 100 de bodega más los $y$ comprados. La no negatividad de $y$ es
+esencial: sin ella, el solver podría "comprar $-50$ tableros", es decir, venderlos a 12 M\$.
+
+*Código en el lado J: `ej-05-05` (JuMP, Pyomo).*
+
+**Solución.** Conviene fabricar **20 sillas y 30 mecedoras**, y **comprar 90 tableros**. La
+utilidad es de **2.220 M\$ por semana**. Tableros, torno y el contrato de sillas quedan activos;
+la terminación tiene una holgura de 20 h/semana.
+
+**Interpretación.** Se fabrican solo las sillas del contrato; el resto del torno se dedica a
+mecedoras, y para eso se usan 190 tableros (100 de bodega y 90 comprados). Sin la opción de
+comprar, el óptimo sería 20 sillas y 12 mecedoras, con 1.680 M\$: la compra agrega **540 M\$ por
+semana**. Conviene pagar 12 M\$ por un tablero porque cada mecedora aporta 90 M\$ y usa
+5 tableros: cada tablero "rinde" 18 M\$ en mecedoras. Con el tablero a 20 M\$, el solver no
+compraría ninguno.
+
+**El error del costo hundido.** Suponga que alguien argumenta: "los tableros de bodega costaron
+7 M\$; hay que descontarlos de cada mueble". La silla aportaría $30 - 2 \cdot 7 = 16$ M\$ y la
+mecedora $90 - 5 \cdot 7 = 55$ M\$. Con esos coeficientes, el solver elige **no comprar** y
+fabricar 20 sillas y 12 mecedoras: al cobrar 7 M\$ por cada tablero usado, el modelo cobra también
+los comprados, que quedan a $7 + 12 = 19$ M\$, más que los 18 M\$ que rinden. Pero esos 7 M\$ ya
+se pagaron. La decisión equivocada deja la utilidad real en 1.680 M\$ en vez de 2.220 M\$:
+**540 M\$ por semana perdidos** por incluir un costo que no depende de la decisión.
+
+::: {.callout-warning}
+## Error frecuente
+
+Incluir en la función objetivo lo que se pagó por recursos que ya están en bodega. El recurso en
+bodega entra en las **restricciones** (cuánto hay), no en la **función objetivo** (cuánto cuesta).
+:::
+
+### Vender en varios destinos {#sec-mv-vender}
+
+Cuando un producto tiene varios destinos posibles (por ejemplo, fruta que se exporta en fresco, se
+congela o se vende para jugo), el modelo necesita una variable por destino y un **balance** que
+reparta el total disponible: lo que entra es igual a lo que sale. En el lado B, capítulo 5, hay un
+ejercicio desarrollado con este caso.
+
+### Hacer o comprar, y la dotación como variable {#sec-mv-subcontratar}
+
+Dos variantes más completan el repertorio; ambas están desarrolladas en el lado B.
+
+- **Hacer o comprar.** Cuando la capacidad propia no alcanza para un pedido, se puede encargar
+  parte a un taller externo. Para cada producto $p$ aparecen dos variables, lo que se **hace**
+  ($x_p$) y lo que se **compra** hecho ($y_p$), y la demanda se cumple con la suma:
+  $x_p + y_p = d_p$. Las $y_p$ no aparecen en las restricciones de capacidad propia, y su precio
+  entra como costo. Con demanda fija, el ingreso es constante y maximizar la utilidad equivale a
+  **minimizar el costo**. Lo que decide qué se fabrica adentro no es el ahorro por unidad, sino el
+  ahorro **por hora de los recursos escasos**.
+- **La dotación como variable.** Si la empresa decide cuántas personas contratar, el número de trabajadores $w$ es una variable, la restricción de mano de obra queda
+  "horas requeridas ≤ $40\,w_1 + 20\,w_2$" (jornada completa y media jornada), con un **lado
+  derecho que también es una decisión**, y los sueldos entran en la función objetivo. Si el
+  óptimo pide 6,67 personas, redondear no es la solución: el modelo correcto exige variables
+  **enteras**, como veremos en el @sec-turnos.
+
+### Costos que entran y costos que no {#sec-mv-costos}
+
+Cada coeficiente de la función objetivo responde a la pregunta "¿cuánto cambia $z$ si esta
+variable aumenta en una unidad?". Por eso el modelo usa el **costo marginal** (cuánto aumenta el
+costo total si se hace una unidad más), no el **costo promedio** (el costo total dividido por las
+unidades). En el @exm-mv-mecedoras, el costo marginal de un tablero comprado es 12 M\$ y el de
+uno en bodega, cero; el promedio de los 190 usados, unos 9,37 M\$, mezcla unidades cuyo costo ya
+no depende de la decisión y, además, depende de cuánto se compra, que es lo que se quiere decidir.
+
+Un **costo fijo** (arriendo, sueldo del jefe de planta, seguros) se paga igual en un rango de
+decisiones. Restarlo de $z$ desplaza todos los valores por igual y no cambia el óptimo: se deja
+fuera y se resta al final, al informar la utilidad neta. Lo que **no** se debe hacer es
+**prorratearlo** por unidad ("cada silla absorbe 15 M\$ de arriendo"): el modelo creería que
+fabricar una silla menos ahorra arriendo, y podría dejar de fabricar productos rentables. Un costo
+fijo sí importa cuando la decisión es si pagarlo o no (abrir una planta, arrendar una máquina),
+pero esa decisión se modela con variables binarias, tema del libro de programación entera.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Código en el lado J: `ej-05-05`
+
+Notebook ya ejecutado, con la solución, o para ejecutarlo y modificarlo en Colab:
+
+::: {.nonincremental}
+- **Julia (JuMP):** [ver ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/ej-05-05.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/ej-05-05.ipynb)
+- **Python (Pyomo):** [ver ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/ej-05-05.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/ej-05-05.ipynb)
+:::
+
+## Solución
+
+- Restricción de tableros: **uso − compras ≤ disponible**
+- [$y \ge 0$ es esencial: sin ella, el solver "vende" tableros a 12 M\$]{.alerta}
+
+. . .
+
+**Óptimo:** 20 sillas, 30 mecedoras y **comprar 90 tableros**; $z = 2.220$ M\$/semana
+
+- Sin la opción de comprar: 1.680 M\$/semana → la compra vale **540 M\$/semana**
+- Cada tablero "rinde" $90 / 5 = 18$ M\$ en mecedoras, más que los 12 M\$ que cuesta
+
+## El error del costo hundido
+
+- "Los tableros de bodega costaron 7 M\$: descontémoslos de cada mueble"
+- Silla: $30 - 2 \cdot 7 = 16$; mecedora: $90 - 5 \cdot 7 = 55$ M\$
+- El solver elige **no comprar**: 20 sillas y 12 mecedoras
+- Utilidad real: 1.680 M\$ en vez de 2.220 M\$
+
+. . .
+
+[El recurso en bodega va en las **restricciones**, no en la **función objetivo**.]{.alerta}
+
+## Otras variables que no son producción
+
+- **Varios destinos**: una variable por destino y un **balance**: lo que entra = lo que sale
+- **Hacer o comprar**: $x_p + y_p = d_p$; el taller externo no usa capacidad propia
+- **Dotación**: horas requeridas $\le 40\,w_1 + 20\,w_2$, con sueldos en $z$
+
+. . .
+
+[Si el óptimo pide 6,67 personas, **redondear no es la solución**: hacen falta variables enteras.]{.alerta}
+
+## Costo marginal, costo fijo
+
+- Cada coeficiente de $z$ responde: ¿cuánto cambia $z$ si la variable **aumenta en una unidad**?
+- Se usa el **costo marginal**, no el promedio: tablero comprado 12 M\$, tablero en bodega 0
+- **Costo fijo** (arriendo, seguros): no cambia el óptimo; se resta al final
+- **No prorratearlo** por unidad: el modelo creería que fabricar menos ahorra arriendo
+- Decidir **si** pagar un costo fijo (abrir una planta) requiere variables binarias
+
+## Costos que entran y costos que no
+:::
+
+| Tipo de costo | Ejemplo en el capítulo | ¿Entra en la función objetivo? |
+|:---:|:---:|:---:|
+| Variable (marginal) | 12 M\$ por tablero comprado; 15 M\$ de barniz por silla | Sí, multiplicado por su variable |
+| Fijo | Arriendo del galpón | No (se resta al final) |
+| Hundido | Tableros en bodega, pagados a 7 M\$ | No |
+| De oportunidad | Precio al que se podría revender un tablero propio | Sí, a través de una variable de venta |
+
+: Tipos de costo en el modelo. {#tbl-mv-costos}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+[Pregúntese: si la variable aumenta en una unidad, ¿**este costo aumenta**?]{.alerta}
+:::
+
+::: {.content-hidden when-profile="p"}
+
+::: {.callout-tip}
+## Consejo
+
+Para cada costo del enunciado, pregúntese: *si la variable aumenta en una unidad, ¿este costo
+aumenta?* Si la respuesta es sí, va en la función objetivo como coeficiente de esa variable. Si
+es no, porque ya se pagó o se pagará igual, queda fuera.
+:::
+:::
+
+::: {.content-visible when-profile="p"}
+# Procesos y balance de materia {background-color="#17354A"}
+:::
+
+::: {.content-hidden when-profile="p"}
+## Procesos y balance de materia {#sec-procesos}
+
+En las secciones anteriores la materia prima "desaparecía" dentro de una restricción de
+capacidad, o se repartía entre varios destinos de venta (@sec-mv-vender). En muchas industrias eso no basta: el trigo se muele y se convierte en harina y
+afrecho; la harina se vende o se hornea como pan. Para seguir el material se usa una idea que
+usted ya conoce: **la masa se conserva**. En cada etapa, lo que entra es igual a lo que sale (más
+lo que se pierde). Esas igualdades se llaman **ecuaciones de balance**.
+
+### Rendimientos, mermas y coproductos {#sec-proc-conceptos}
+
+- El **rendimiento** de una etapa es la cantidad de producto que se obtiene por unidad de insumo.
+  Si de cada tonelada de trigo se obtienen 750 kg de harina, el rendimiento es $0{,}75$ t de
+  harina/t de trigo. **El rendimiento siempre tiene unidad**: "0,75" sin más no permite saber si
+  es harina por trigo o trigo por harina.
+- Un **coproducto** es otro producto con valor que sale de la misma etapa: al moler trigo sale
+  también **afrecho**, que se vende como alimento para animales.
+- La **merma** es lo que se pierde (humedad, polvo, material que queda en los equipos).
+
+La conservación de masa en la molienda dice que
+
+$$
+\underbrace{1}_{\text{t de trigo}} = \underbrace{0{,}75}_{\text{t de harina}} + \underbrace{0{,}23}_{\text{t de afrecho}} + \underbrace{0{,}02}_{\text{t de merma}}.
+$$
+
+::: {.callout-tip}
+### Revise que el balance cierre
+
+Sume todas las salidas de una etapa por unidad de entrada. Si no suman 1, falta una salida o hay
+un dato mal copiado; si suman más de 1, entra algo que no se anotó (agua, aceite, otro insumo).
+:::
+
+En el modelo, el rendimiento es una **restricción de igualdad** entre variables: si $T$ son las
+toneladas de trigo molidas y $H$ las de harina, $H = 0{,}75\,T$. Verificación dimensional:
+$0{,}75$ [t de harina/t de trigo] por $T$ [t de trigo/día] da [t de harina/día], igual que $H$.
+Esta restricción **pasa por el origen** y no limita cuánto se produce: **liga** dos variables. Por
+eso los modelos de procesos tienen más variables que los anteriores, y muchas igualdades.
+
+### Un proceso de dos etapas: del trigo al pan {#sec-proc-molino}
+
+::: {#exm-proc-molino}
+## Molino y panadería de Collao Alimentos
+
+La planta de Collao Alimentos en Chillán tiene un **molino** y una **panadería industrial**.
+
+- El molino compra trigo a 300 M\$/t y puede moler hasta **40 t de trigo por día**. Por cada
+  tonelada de trigo obtiene 0,75 t de harina y 0,23 t de afrecho; el resto (0,02 t) se pierde como
+  merma.
+- El afrecho se vende a criadores de animales a 150 M\$/t. Se vende todo lo que se produce.
+- La harina tiene dos destinos: **venderse en sacos** a 600 M\$/t (los distribuidores compran a lo
+  más **24 t de harina por día**) o **pasar a la panadería**.
+- En la panadería, cada tonelada de harina, con agua, levadura y sal, produce **1,4 t de pan**.
+  Esos otros insumos, la energía del horno y el envase cuestan 300 M\$ por tonelada de pan. El pan
+  se vende a 1.500 M\$/t. El horno puede producir hasta **14 t de pan por día**.
+
+¿Cuánto trigo conviene moler y qué destino dar a la harina para maximizar la utilidad diaria?
+:::
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Rendimientos, coproductos y mermas
+
+- **Rendimiento**: producto por unidad de insumo, **siempre con unidad**: $0{,}75$ t de harina/t de trigo
+- **Coproducto**: otra salida con valor (el **afrecho** al moler trigo)
+- **Merma**: lo que se pierde (humedad, polvo, restos en los equipos)
+- Conservación de masa: $1 \text{ t de trigo} = 0{,}75 \text{ (harina)} + 0{,}23 \text{ (afrecho)} + 0{,}02 \text{ (merma)}$
+- En el modelo: $H = 0{,}75\,T$, una **igualdad** que pasa por el origen y **liga** dos variables
+- [Revise que el balance cierre: las salidas por unidad de entrada suman 1]{.alerta}
+
+## Collao Alimentos: molino y panadería
+
+::: {.nonincremental}
+- **Molino**: compra trigo y obtiene harina, afrecho y merma
+- El afrecho se vende todo; la harina se vende **en sacos** o pasa a la **panadería**
+- **Panadería**: harina con agua, levadura y sal se convierte en **pan**
+- Topes: molino, horno y demanda de sacos
+:::
+
+**¿Cuánto trigo moler y qué destino dar a la harina para ganar lo más posible cada día?**
+
+## Los datos, con sus unidades
+:::
+
+| Dato | Valor | Unidad |
+|:---:|---:|:---:|
+| Costo del trigo | 300 | M\$/t de trigo |
+| Capacidad del molino | 40 | t de trigo/día |
+| Rendimiento en harina | 0,75 | t de harina/t de trigo |
+| Rendimiento en afrecho | 0,23 | t de afrecho/t de trigo |
+| Merma de molienda | 0,02 | t/t de trigo |
+| Precio del afrecho | 150 | M\$/t de afrecho |
+| Precio de la harina en sacos | 600 | M\$/t de harina |
+| Demanda máxima de harina en sacos | 24 | t de harina/día |
+| Rendimiento en pan | 1,4 | t de pan/t de harina |
+| Costo de panificación (otros insumos, energía, envase) | 300 | M\$/t de pan |
+| Precio del pan | 1.500 | M\$/t de pan |
+| Capacidad del horno | 14 | t de pan/día |
+
+: Datos del molino y la panadería. {#tbl-proc-molino}
+
+::: {.content-hidden when-profile="p"}
+
+![Diagrama de flujo del molino y la panadería.](../figures-a/fig-05-04.svg){#fig-05-04 width=90%}
+
+**Variables.** Un buen método es **poner una variable en cada flecha** del diagrama (@fig-05-04):
+
+- $T$: trigo molido [t de trigo/día];
+- $H$: harina producida por el molino [t de harina/día];
+- $A$: afrecho producido y vendido [t de afrecho/día];
+- $H^{v}$: harina vendida en sacos [t de harina/día];
+- $H^{p}$: harina enviada a la panadería [t de harina/día];
+- $P$: pan producido y vendido [t de pan/día].
+
+Algunas son redundantes ($H$ y $A$ quedan determinadas por $T$), pero **las variables "de más"
+hacen el modelo más fácil de leer y de revisar**, y el solver las maneja sin problema.
+
+**Modelo.**
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Una variable en cada flecha
+
+![](../figures-a/fig-05-04.svg){width=72%}
+
+:::: {.columns}
+::: {.column width="50%"}
+::: {.nonincremental}
+- $T$: trigo molido [t de trigo/día]
+- $H$: harina producida [t de harina/día]
+- $A$: afrecho vendido [t de afrecho/día]
+:::
+:::
+::: {.column width="50%"}
+::: {.nonincremental}
+- $H^{v}$: harina en sacos [t de harina/día]
+- $H^{p}$: harina a la panadería [t de harina/día]
+- $P$: pan producido y vendido [t de pan/día]
+:::
+:::
+::::
+
+## El modelo (1 de 2): objetivo y flujos
+
+$$
+\begin{aligned}
+\max \quad & z = 600\,H^{v} + 150\,A + (1.500 - 300)\,P - 300\,T & & [\text{M\$/día}] \\
+\text{s.a.} \quad & H = 0{,}75\,T & & \text{(rendimiento en harina)} \\
+& A = 0{,}23\,T & & \text{(coproducto)} \\
+& H = H^{v} + H^{p} & & \text{(balance de la harina)} \\
+& P = 1{,}4\,H^{p} & & \text{(rendimiento en pan)}
+\end{aligned}
+$$
+
+## El modelo (2 de 2): capacidades y dominio
+
+$$
+\begin{aligned}
+& T \le 40 & & [\text{t de trigo/día}] \quad \text{(molino)} \\
+& P \le 14 & & [\text{t de pan/día}] \quad \text{(horno)} \\
+& H^{v} \le 24 & & [\text{t de harina/día}] \quad \text{(demanda de sacos)} \\
+& T,\ H,\ A,\ H^{v},\ H^{p},\ P \ge 0 & & [\text{t/día}]
+\end{aligned}
+$$
+
+[Toda la harina que llega sale por algún destino: **balance**.]{.alerta}
+:::
+
+::: {.content-hidden when-profile="p"}
+$$
+\begin{aligned}
+\max \quad & z = 600\,H^{v} + 150\,A + (1.500 - 300)\,P - 300\,T & & [\text{M\$/día}] \\
+\text{s.a.} \quad & H = 0{,}75\,T & & [\text{t de harina/día}] \quad \text{(rendimiento en harina)} \\
+& A = 0{,}23\,T & & [\text{t de afrecho/día}] \quad \text{(coproducto)} \\
+& H = H^{v} + H^{p} & & [\text{t de harina/día}] \quad \text{(balance de la harina)} \\
+& P = 1{,}4\,H^{p} & & [\text{t de pan/día}] \quad \text{(rendimiento en pan)} \\
+& T \le 40 & & [\text{t de trigo/día}] \quad \text{(molino)} \\
+& P \le 14 & & [\text{t de pan/día}] \quad \text{(horno)} \\
+& H^{v} \le 24 & & [\text{t de harina/día}] \quad \text{(demanda de sacos)} \\
+& T,\ H,\ A,\ H^{v},\ H^{p},\ P \ge 0 & & [\text{t/día}]
+\end{aligned}
+$$ {#eq-proc-molino}
+:::
+
+::: {.content-hidden when-profile="p"}
+
+Hay tres tipos de restricción: **rendimientos** (ligan la salida de una etapa con su entrada),
+el **balance de un nodo** (toda la harina que llega sale por alguno de sus destinos) y las
+**capacidades y demandas** de siempre. La merma no necesita variable: basta con que los
+rendimientos no sumen 1.
+
+El rendimiento de 1,4 t de pan por tonelada de harina parece violar la conservación de masa, pero
+en la panadería entran también agua, levadura y sal: el coeficiente **resume** ese balance. Si el
+agua fuera escasa o cara, habría que darle su propia variable. Cuando interesa un **componente**
+(el agua, la materia seca, el cobre contenido), se escribe además su balance con la fracción del
+componente en cada flujo: en un secador, por ejemplo, el agua se evapora pero la materia seca se
+conserva. En el lado B encontrará un ejercicio desarrollado con ese tipo de balance, una planta de
+pellet para salmones.
+
+*Código en el lado J: `ej-05-06` (JuMP, Pyomo).*
+
+**Solución.**
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Código en el lado J: `ej-05-06`
+
+Notebook ya ejecutado, con la solución, o para ejecutarlo y modificarlo en Colab:
+
+::: {.nonincremental}
+- **Julia (JuMP):** [ver ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/ej-05-06.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/ej-05-06.ipynb)
+- **Python (Pyomo):** [ver ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/ej-05-06.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/ej-05-06.ipynb)
+:::
+
+## Solución del molino y la panadería
+:::
+
+| Flujo | Valor | Unidad |
+|:---:|---:|:---:|
+| Trigo molido $T$ | 40 | t/día |
+| Harina producida $H$ | 30 | t/día |
+| Afrecho vendido $A$ | 9,2 | t/día |
+| Merma | 0,8 | t/día |
+| Harina vendida en sacos $H^v$ | 20 | t/día |
+| Harina a panadería $H^p$ | 10 | t/día |
+| Pan $P$ | 14 | t/día |
+
+: Solución del molino y la panadería. {#tbl-proc-molino-sol}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+$z = 18.180$ M\$/día. El molino cierra: $40 = 30 + 9{,}2 + 0{,}8$; la harina también: $30 = 20 + 10$.
+
+## La lección
+
+- Tres tipos de restricción: **rendimientos**, **balance de un nodo**, **capacidades y demandas**
+- La merma no necesita variable: basta con que los rendimientos **no sumen 1**
+- Harina en sacos: 600 M\$/t; convertida en pan: $1{,}4 \times (1.500 - 300) = 1.680$ M\$/t
+- El horno se llena (10 t de harina) y el resto va a sacos
+- El molino trabaja al **máximo**: cada t de trigo deja 184,5 M\$ aun vendiendo todo en sacos
+- 1,4 t de pan por t de harina: el coeficiente **resume** el agua, la levadura y la sal
+- Si interesa un **componente** (agua, materia seca), se escribe su balance con su fracción en cada flujo
+
+## [El error de olvidar un balance]{.alerta}
+
+Sin $H = H^{v} + H^{p}$, el modelo sigue siendo un PL válido y el solver no reclama...
+
+. . .
+
+- ... pero la respuesta es **no moler trigo**, vender 24 t de harina en sacos y llevar 10 t a la panadería (14 t de pan)
+- Utilidad aparente: $600 \cdot 24 + 1.200 \cdot 14 = 31.200$ M\$/día: el modelo **inventa harina gratis**
+- [Para cada nodo del diagrama: una restricción "lo que entra = lo que sale"]{.alerta}
+
+# Proporciones y mezclas de ingredientes {background-color="#17354A"}
+:::
+
+::: {.content-hidden when-profile="p"}
+
+La utilidad es de **18.180 M\$ por día**. El molino cierra: entran 40 t de trigo y salen
+$30 + 9{,}2 + 0{,}8 = 40$ t. El nodo harina también: llegan 30 t y salen $20 + 10 = 30$ t.
+
+Una tonelada de harina vendida en sacos deja 600 M\$; convertida en pan deja
+$1{,}4 \times (1.500 - 300) = 1.680$ M\$. Por eso la panadería recibe toda la harina que el horno
+puede procesar (10 t, que dan las 14 t del tope) y el resto se vende en sacos. El molino trabaja al
+máximo, porque cada tonelada de trigo deja $0{,}75 \times 600 + 0{,}23 \times 150 - 300 = 184{,}5$
+M\$ aun vendiendo toda su harina en sacos. La demanda de sacos tiene 4 t/día de holgura. Si el
+horno pudiera producir 21 t de pan por día, la utilidad subiría a 23.580 M\$/día, con 15 t de
+harina a cada destino: el molino sigue siendo el cuello de botella.
+
+**El error de olvidar un balance.** Si se omite $H = H^{v} + H^{p}$, el modelo sigue siendo un PL
+válido y el solver lo resuelve sin quejarse. Pero la respuesta es **no moler trigo** ($T = 0$),
+vender 24 t de harina en sacos y llevar 10 t de harina a la panadería, que dan 14 t de pan:
+$600 \cdot 24 + 1.200 \cdot 14 = 31.200$ M\$/día. Sin el balance, el modelo "inventa" harina
+gratis.
+
+::: {.callout-warning}
+### Un balance faltante crea material de la nada
+
+Si una solución vende o usa algo que nadie produjo, falta un balance. Para cada producto
+intermedio (cada nodo del diagrama), compruebe que existe una restricción "lo que entra = lo que
+sale".
+:::
+
+## Proporciones y mezclas de ingredientes {#sec-mezclas}
+
+Muchas reglas se expresan en porcentajes: "el arándano no puede superar el 30 % de la superficie
+sembrada", "el concentrado debe tener al menos 27 % de cobre". Un porcentaje es una división, y en
+un modelo lineal no se puede dividir una variable por otra. Sin embargo, casi todas estas reglas se
+pueden **reescribir** como restricciones lineales. El caso donde los porcentajes son el corazón del
+modelo es el **problema de mezcla**: combinar ingredientes con distintas características para
+obtener un producto que cumpla especificaciones de calidad. En Chile aparece en la minería del
+cobre, en la salmonicultura y en la industria de alimentos.
+
+### De la proporción a la restricción lineal {#sec-mez-linealizar}
+
+Si $x$ e $y$ son cantidades no negativas y la regla es "$x$ no puede ser más del 30 % del total":
+
+$$
+\frac{x}{x + y} \le 0{,}3
+\quad \Longleftrightarrow \quad
+x \le 0{,}3\,(x + y)
+\quad \Longleftrightarrow \quad
+0{,}7\,x - 0{,}3\,y \le 0.
+$$
+
+Se multiplicó por $x + y$, que es no negativo, así que el sentido de la desigualdad no cambia. (Si
+el denominador pudiera ser negativo, el paso no sería válido: otra razón para declarar siempre el
+dominio de las variables.) La forma lineal tiene un **cero a la derecha**, y la misma receta sirve
+para cualquier proporción:
+
+:::
+
+::: {.content-visible when-profile="p"}
+## De la proporción a la restricción lineal
+
+"$x$ no puede ser más del 30 % del total" (con $x, y \ge 0$):
+
+$$\frac{x}{x + y} \le 0{,}3 \quad \Longleftrightarrow \quad x \le 0{,}3\,(x + y) \quad \Longleftrightarrow \quad 0{,}7\,x - 0{,}3\,y \le 0$$
+
+- Se multiplica por el total $x + y \ge 0$: el sentido **no cambia**
+- La forma lineal tiene un **cero a la derecha**
+- La recta de borde **pasa por el origen**: limita **en qué proporción**, no **cuánto**
+
+## La misma receta para cualquier proporción
+:::
+
+| Regla en palabras | Forma con división | Forma lineal |
+|:---:|:---:|:---:|
+| "$x$ es a lo más el $\alpha$ del total" | $\dfrac{x}{x+y} \le \alpha$ | $(1-\alpha)\,x - \alpha\,y \le 0$ |
+| "$x$ es al menos el $\alpha$ del total" | $\dfrac{x}{x+y} \ge \alpha$ | $(1-\alpha)\,x - \alpha\,y \ge 0$ |
+| "al menos $k$ de $x$ por cada 1 de $y$" | $\dfrac{x}{y} \ge k$ | $x - k\,y \ge 0$ |
+| "$x_1$ es a lo más el $\alpha$ de un total de $n$ variables" | $\dfrac{x_1}{x_1 + x_2 + \dots + x_n} \le \alpha$ | $x_1 - \alpha\,(x_1 + x_2 + \dots + x_n) \le 0$ |
+
+: Linealización de proporciones. {#tbl-mez-proporciones}
+
+::: {.content-hidden when-profile="p"}
+
+Geométricamente, la recta de borde de estas restricciones **pasa por el origen**
+($0{,}7\,x - 0{,}3\,y = 0$ es $y = \tfrac{7}{3}\,x$). A diferencia de una capacidad, una
+proporción **no limita cuánto** se produce, sino **en qué proporción**. Cuando $x = y = 0$ la
+fracción no está definida, pero la forma lineal se cumple: acepta "no producir nada".
+
+::: {.callout-warning}
+### Errores frecuentes con porcentajes
+
+1. **Escribir el porcentaje como cota fija**: "$x \le 0{,}3$" (0,3 hectáreas) o "$x \le 30$" (supone
+   que el total es 100, aunque el modelo podría usar menos).
+2. **Olvidar que el total incluye a la propia variable**: "$x \le 0{,}3\,y$" dice "a lo más el 30 %
+   *de lo otro*", que es una regla distinta.
+3. **Medir sobre la capacidad y no sobre lo usado**: si la regla habla del total sembrado y hay
+   tierra sin sembrar, "30 % de las 100 ha disponibles" permite más de lo pedido.
+:::
+
+### Especificaciones de calidad: el promedio ponderado {#sec-mez-calidad}
+
+Si se mezclan $x_1, x_2, \dots, x_n$ toneladas de $n$ materiales con leyes de cobre
+$q_1, q_2, \dots, q_n$ (fracción), la ley de la mezcla es el **promedio ponderado**
+$(q_1\,x_1 + \dots + q_n\,x_n) / (x_1 + \dots + x_n)$. Exigir que sea al menos $L$ se linealiza
+igual que antes, multiplicando por el total:
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Errores frecuentes con porcentajes
+
+1. **Porcentaje como cota fija**: "$x \le 0{,}3$" o "$x \le 30$"
+2. **Olvidar que el total incluye a la propia variable**: "$x \le 0{,}3\,y$" es "a lo más el 30 % **de lo otro**"
+3. **Medir sobre la capacidad y no sobre lo usado**: "30 % de las 100 ha disponibles"
+
+. . .
+
+[Un porcentaje siempre es "de algo": aclare de qué.]{.alerta}
+
+## Calidad de una mezcla: el promedio ponderado
+
+Ley de la mezcla $\ge L$, con $x_1, \dots, x_n$ toneladas de materiales de leyes $q_1, \dots, q_n$:
+:::
+
+$$
+\frac{q_1\,x_1 + \dots + q_n\,x_n}{x_1 + \dots + x_n} \ge L
+\quad \Longleftrightarrow \quad
+q_1\,x_1 + \dots + q_n\,x_n \ge L\,(x_1 + \dots + x_n)
+\quad \Longleftrightarrow \quad
+(q_1 - L)\,x_1 + \dots + (q_n - L)\,x_n \ge 0.
+$$ {#eq-mez-promedio}
+
+::: {.content-visible when-profile="p"}
+- Ingredientes **más ricos** que la especificación ($q > L$) "aportan"; los **más pobres** "restan"
+- Especificación máxima (una impureza): $\le$; un **rango**: dos restricciones
+- Si el total está **fijo** (base de cálculo), es una cota simple
+:::
+
+::: {.content-hidden when-profile="p"}
+
+Los ingredientes **más ricos** que la especificación ($q > L$) tienen coeficiente positivo y
+"aportan"; los **más pobres** "restan". Para una especificación máxima (una impureza) se usa $\le$.
+Un **rango** ("entre 30 % y 34 %") son dos restricciones sobre la misma expresión.
+
+::: {.callout-tip}
+### Si el total es fijo, es más simple
+
+Si la cantidad total está fijada (una receta para exactamente 1.000 kg, la **base de cálculo**),
+el denominador es un número: "al menos 37 % de proteína" pasa a ser "al menos 370 kg de proteína
+por tonelada". Cuando el total es una variable, como en el @exm-mez-cobre, hay que usar la
+@eq-mez-promedio.
+:::
+
+### Mezcla de concentrados de cobre {#sec-mez-cobre}
+
+El cobre chileno se exporta en buena parte como **concentrado**: un polvo con alrededor de 25 a 30 %
+de cobre que se funde en el país de destino. Los compradores exigen una ley mínima y castigan o
+rechazan las **impurezas**, sobre todo el **arsénico**: los contratos fijan un contenido máximo. Los concentrados con
+mucho arsénico solo se pueden vender mezclándolos con concentrados más limpios.
+
+::: {#exm-mez-cobre}
+## Embarque de concentrados en Collao Minería
+
+La planta de Collao Minería en Antofagasta compra concentrados a cuatro faenas mineras (C1 a C4), los
+mezcla y despacha la mezcla en barco. El próximo embarque admite **a lo más 10.000 t** de concentrado.
+
+El contrato con la fundición compradora exige una ley de cobre de **al menos 27 %** y un contenido de
+arsénico de **a lo más 0,5 %**. La fundición paga **8.000 M\$ por tonelada de cobre contenido** (el
+cobre "fino" que trae el concentrado). Los datos de cada concentrado están en la @tbl-mez-cobre.
+
+¿Cuántas toneladas de cada concentrado conviene incluir en el embarque?
+:::
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Collao Minería: un embarque de concentrados
+
+::: {.nonincremental}
+- Se mezclan concentrados de **cuatro faenas** (C1 a C4) y se despachan en barco
+- El embarque admite **a lo más 10.000 t**
+- Contrato: ley de cobre **al menos 27 %** y arsénico **a lo más 0,5 %**
+- La fundición paga **8.000 M\$ por t de cobre contenido** (cobre "fino")
+:::
+
+**¿Cuántas toneladas de cada concentrado incluir en el embarque?**
+
+## Los datos de los concentrados
+:::
+
+| Concentrado | Ley de cobre $q$ [%] | Arsénico $s$ [%] | Disponible [t] | Costo $k$ [M\$/t] |
+|:---:|---:|---:|---:|---:|
+| C1 (limpio, alta ley) | 30 | 0,1 | 2.000 | 2.200 |
+| C2 (alta ley, con arsénico) | 32 | 1,2 | 5.000 | 1.900 |
+| C3 (limpio, baja ley) | 22 | 0,2 | 6.000 | 1.400 |
+| C4 (intermedio) | 26 | 0,4 | 4.000 | 1.800 |
+
+: Datos de los concentrados de cobre. {#tbl-mez-cobre}
+
+::: {.content-hidden when-profile="p"}
+
+Las faenas y los datos son ficticios, pero las magnitudes son del orden de las reales. El valor de
+8.000 M\$ por tonelada de cobre fino representa el precio del cobre menos los cargos de fundición y
+refinación, simplificados en un solo número.
+
+**Datos.** Para cada concentrado, la @tbl-mez-cobre da su ley de cobre $q$ [t de Cu/t de
+concentrado], su contenido de arsénico $s$ [t de As/t de concentrado], su disponibilidad [t] y su
+costo $k$ [M\$/t]. Además, $p = 8.000$ M\$/t de Cu fino, el embarque admite 10.000 t, la ley mínima
+es $L = 0{,}27$ y el arsénico máximo, $U = 0{,}005$.
+
+**Variables.** $x_1$, $x_2$, $x_3$ y $x_4$: toneladas de los concentrados C1, C2, C3 y C4 incluidas
+en el embarque [t].
+
+**Coeficientes.** El margen por tonelada de cada concentrado es $p\,q - k$; para C1,
+$8.000 \cdot 0{,}30 - 2.200 = 200$ M\$/t, y para C2 a C4, 660, 360 y 280 M\$/t. En la ley mínima
+(@eq-mez-promedio), cada concentrado lleva el coeficiente $q - L$: $0{,}03$, $0{,}05$, $-0{,}05$ y
+$-0{,}01$. En el arsénico, $s - U$: $-0{,}004$, $0{,}007$, $-0{,}003$ y $-0{,}001$.
+
+**Modelo.**
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Variables y función objetivo
+
+- $x_1, x_2, x_3, x_4$: toneladas de C1, C2, C3 y C4 en el embarque [t]
+- Datos: $p = 8.000$ M\$/t de Cu; embarque de 10.000 t; $L = 0{,}27$; $U = 0{,}005$
+- Margen por tonelada: $p\,q - k$ = 200, 660, 360 y 280 M\$/t para C1 a C4
+- Ley mínima: coeficientes $q - L$; arsénico: coeficientes $s - U$
+- Unidades: [M\$/t de Cu] · [t de Cu/t de concentrado] = [M\$/t de concentrado]
+
+## El modelo completo
+:::
+
+$$
+\begin{aligned}
+\max \quad & z = 200\,x_1 + 660\,x_2 + 360\,x_3 + 280\,x_4 & & [\text{M\$/embarque}] \\
+\text{s.a.} \quad & x_1 \le 2.000, \quad x_2 \le 5.000 & & [\text{t}] \\
+& x_3 \le 6.000, \quad x_4 \le 4.000 & & [\text{t}] \\
+& x_1 + x_2 + x_3 + x_4 \le 10.000 & & [\text{t}] \\
+& 0{,}03\,x_1 + 0{,}05\,x_2 - 0{,}05\,x_3 - 0{,}01\,x_4 \ge 0 & & [\text{t de Cu}] \quad \text{(ley mínima)} \\
+& -0{,}004\,x_1 + 0{,}007\,x_2 - 0{,}003\,x_3 - 0{,}001\,x_4 \le 0 & & [\text{t de As}] \quad \text{(arsénico máximo)} \\
+& x_1,\ x_2,\ x_3,\ x_4 \ge 0 & & [\text{t}]
+\end{aligned}
+$$ {#eq-mez-cobre}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+En el arsénico, [solo C2 "ensucia" la mezcla]{.alerta}: es el único coeficiente positivo
+:::
+
+::: {.content-hidden when-profile="p"}
+
+Verificación dimensional de la función objetivo: $p\,q$ es [M\$/t de Cu] × [t de Cu/t de
+concentrado] = [M\$/t de concentrado], igual que $k$. En la restricción de arsénico solo C2
+"ensucia" la mezcla (coeficiente positivo); los demás tienen menos arsénico que el límite y "hacen
+espacio" para C2. Con muchos concentrados, escribir término a término se vuelve largo: la forma
+compacta, con conjuntos e índices, se explica en el @sec-indices.
+
+*Código en el lado J: `ej-05-07` (JuMP, Pyomo).*
+
+**Solución.**
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Código en el lado J: `ej-05-07`
+
+Notebook ya ejecutado, con la solución, o para ejecutarlo y modificarlo en Colab:
+
+::: {.nonincremental}
+- **Julia (JuMP):** [ver ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/ej-05-07.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/ej-05-07.ipynb)
+- **Python (Pyomo):** [ver ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/ej-05-07.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/ej-05-07.ipynb)
+:::
+
+## Solución del embarque
+:::
+
+| Concentrado | Toneladas [t] | Cobre fino [t] | Arsénico [t] | Margen [M\$] |
+|:---:|---:|---:|---:|---:|
+| C1 | 2.000 (todo) | 600 | 2 | 400.000 |
+| C2 | 3.000 | 960 | 36 | 1.980.000 |
+| C3 | 4.000 | 880 | 8 | 1.440.000 |
+| C4 | 1.000 | 260 | 4 | 280.000 |
+| **Mezcla** | **10.000** | **2.700 (27,0 %)** | **50 (0,50 %)** | **4.100.000** |
+
+: Solución de los concentrados. {#tbl-mez-cobre-sol}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+Margen: **4.100 MM\$**. Activas: embarque lleno, ley justo 27 %, arsénico justo 0,5 % y todo C1.
+
+## La lección
+
+- El más rentable, **C2**, es también el **más contaminante**: hay que "diluirlo"
+- C1 se compra completo, aunque tiene el menor margen propio
+- C3 ayuda con el arsénico y perjudica la ley: se usa **justo lo que equilibra**
+- Con arsénico a lo más 0,4 %: el margen cae a unos 2.820 MM\$ y el embarque **no se llena**
+- [Ninguna regla simple ("primero el de mayor margen") llega a esta mezcla]{.alerta}
+
+:::
+
+::: {.content-hidden when-profile="p"}
+
+El margen del embarque es de **4.100.000 M\$ = 4.100 MM\$**. Son activas: el embarque lleno, la ley
+mínima (exactamente 27 %), el arsénico máximo (exactamente 0,5 %) y la disponibilidad de C1.
+
+**El ingrediente más rentable, C2, es también el más contaminante.** Sin el límite de arsénico, el
+embarque llevaría todo el C2 disponible; el límite obliga a "diluirlo" con concentrados limpios. C1
+(limpio y de alta ley) se compra completo, aunque es el de menor margen propio. C3 es limpio pero
+pobre: ayuda con el arsénico y perjudica la ley, y el solver usa justo la cantidad que equilibra
+ambas especificaciones. Ninguna regla simple ("compre primero el de mayor margen") llega a esta
+mezcla.
+
+**Qué pasa si se endurece el límite de arsénico.** Con 0,4 % en vez de 0,5 %, el margen cae a unos
+2.820 MM\$ (un 31 % menos) y el embarque **ya no se llena**: solo se pueden armar unas 8.667 t que
+cumplan ambas especificaciones. Si, en cambio, la ley mínima bajara a 26 %, el margen subiría a unos
+4.356 MM\$. El límite de arsénico vale mucho más que la ley: es la cifra que el área comercial
+necesita para negociar.
+
+:::
+
+::: {.content-visible when-profile="p"}
+# Linealizaciones {background-color="#17354A"}
+:::
+
+::: {.content-hidden when-profile="p"}
+
+## Linealizaciones útiles {#sec-linealizaciones}
+
+Hasta aquí, todos los modelos se escribieron con funciones lineales: sumas de parámetros
+multiplicados por variables. La proporción y la calidad de una mezcla ya mostraron que algo que
+parece no lineal (un cociente) puede reescribirse como lineal. Muchas otras preguntas de la vida
+real tampoco suenan lineales. "Queremos quedar **lo más cerca posible** de la meta", "que **el
+equipo más cargado** termine pronto", "que **al sector peor atendido** le llegue la mayor cantidad
+de agua posible", "si no alcanzamos el pedido, pagamos una multa". Las expresiones "lo más cerca",
+"el más cargado" o "el peor atendido" esconden un valor absoluto, un máximo o un mínimo, y
+ninguna de esas funciones es lineal.
+
+La buena noticia es que, en muchos casos, estas expresiones **se pueden reescribir como un modelo
+lineal equivalente**, agregando unas pocas variables y restricciones. A esa reescritura se le
+llama **linealización**. En esta sección veremos las más útiles, y veremos también **cuándo
+funcionan y cuándo no**, que es la parte que más errores produce. Los ejemplos completos (un
+centro de distribución sobre la Ruta 5, el reparto de un pedido entre equipos, el agua de riego
+con equidad y pedidos que no caben en la planta) están desarrollados en el lado B, capítulo 5.
+
+### Valor absoluto: distancia a una meta {#sec-lin-abs}
+
+El valor absoluto $|y|$ mide **cuánto se aleja $y$ de cero**, sin importar hacia qué lado. Cuando
+escribimos $|x - a|$ medimos cuánto se aleja $x$ de una meta o de un punto $a$. Su gráfico es una
+"V" con el vértice en $x = a$: no es una recta, así que no es lineal. Sin embargo, es una función
+**convexa** (vea la clasificación de modelos en el @sec-anatomia), y esa es la
+propiedad que permite linealizarla cuando se minimiza.
+
+![Valor absoluto: una «V».](../figures-a/fig-05-05.svg){#fig-05-05 width=70%}
+
+La @fig-05-05 sugiere la idea clave: **el valor absoluto es el mayor de dos expresiones lineales**,
+
+$$
+|x - a| = \max\{\, x - a,\ \ a - x \,\}.
+$$
+
+Hay dos formas estándar de aprovecharlo.
+
+**Forma 1: una variable que acota por ambos lados.** Se reemplaza $|x - a|$ por una variable nueva
+$d \ge 0$ y se agregan dos restricciones:
+
+$$
+d \ge x - a, \qquad d \ge a - x.
+$$ {#eq-lin-abs-cota}
+
+Así, $d$ es *al menos* tan grande como $|x - a|$. Si además el objetivo quiere que $d$ sea lo más
+pequeña posible, el solver la "baja" hasta tocar la mayor de las dos cotas, es decir, hasta
+$d = |x - a|$.
+
+**Forma 2: parte positiva y parte negativa.** Se escribe la diferencia como resta de dos
+variables no negativas:
+
+$$
+x - a = u - v, \qquad u \ge 0,\ v \ge 0,
+$$ {#eq-lin-abs-pm}
+
+y se reemplaza $|x - a|$ por $u + v$. Aquí $u$ es "cuánto se pasó $x$ de la meta" y $v$ es "cuánto
+le faltó". En la literatura se escriben también $x^+$ y $x^-$. Si $x = 75$ y $a = 60$, lo natural
+es $u = 15$, $v = 0$; pero la ecuación también acepta $u = 20$, $v = 5$, con $u + v = 25 \ne 15$.
+Nada en las restricciones impide que $u$ y $v$ sean positivas a la vez. De nuevo, lo que salva la
+situación es el objetivo: si se minimiza $u + v$, al solver le conviene que una de las dos sea
+cero, y entonces $u + v = |x - a|$.
+
+### Cuándo funciona esta linealización {#sec-lin-abs-cuando}
+
+Las dos formas del valor absoluto tienen una condición escondida: **solo son correctas si el
+modelo "empuja" a que el valor absoluto sea pequeño**. Esto ocurre en tres situaciones típicas:
+
+1. se **minimiza** una suma (con pesos positivos) de valores absolutos, como al ubicar un centro
+   de distribución para que los camiones recorran la menor distancia total;
+2. se **maximiza** una utilidad **menos** una penalización positiva por la desviación, como
+   $\max\ 8\,x - 3\,|x - 100|$;
+3. el valor absoluto está **acotado por arriba** en una restricción:
+   $|x - a| \le b$ equivale a $-b \le x - a \le b$, es decir, a las dos restricciones lineales
+   $x - a \le b$ y $a - x \le b$. Esta no necesita variable nueva.
+
+Y falla en las situaciones contrarias:
+
+- **Maximizar un valor absoluto** ("que el centro quede lo más lejos posible de una ciudad"). Con
+  la forma 2, $\max\ u + v$ sujeto a $x - a = u - v$ es **no acotado**: basta subir $u$ y $v$ en
+  la misma cantidad, sin mover $x$. El solver lo reporta así, aunque $x$ esté acotada. Con la
+  forma 1 ocurre lo mismo: nada impide que $d$ crezca.
+- **Acotar un valor absoluto por abajo**: $|x - a| \ge b$ ("el centro debe quedar a más de 20 km de
+  la planta") significa $x \le a - b$ **o** $x \ge a + b$. Esa "o" describe una región partida en
+  dos pedazos, que no es convexa, y ningún modelo lineal continuo la representa. Se necesita una
+  variable binaria, tema del libro de programación entera.
+
+::: {.callout-important}
+## Regla práctica
+
+Antes de linealizar un valor absoluto, pregúntese: *si el solver pudiera hacer trampa e inflar la
+variable auxiliar, ¿le convendría?* Si la respuesta es "no, porque aumentaría el costo o
+disminuiría la utilidad", la linealización es correcta. Si es "sí", el modelo está mal.
+:::
+
+### Min-max y max-min: mejorar lo peor {#sec-lin-minmax}
+
+Muchas decisiones no se juzgan por el promedio, sino por **el peor caso**: el equipo que más
+tarda, el sector peor regado, el camión más cargado. Un objetivo del tipo
+
+$$
+\min\ \max\{\, f_1(x),\ f_2(x),\ \dots,\ f_k(x) \,\}
+$$
+
+con cada $f_1, \dots, f_k$ lineal se linealiza con **una sola variable auxiliar** $T$ que representa "lo peor":
+
+$$
+\min\ T \qquad \text{s.a.}\quad f_1(x) \le T,\ \ f_2(x) \le T,\ \ \dots,\ \ f_k(x) \le T.
+$$ {#eq-lin-minmax}
+
+Cada restricción dice "$T$ es al menos esta $f$"; por lo tanto $T$ es al menos el máximo. Como se
+minimiza $T$, el solver la baja hasta tocar el máximo. Es la misma idea de la forma 1 del valor
+absoluto, y por la misma razón funciona: el objetivo empuja a $T$ hacia abajo. El caso simétrico,
+**max-min**, se escribe $\max\ F$ con $f_1(x) \ge F, \dots, f_k(x) \ge F$.
+
+La solución de un min-max o de un max-min **suele no ser única**: una vez que lo peor queda en su
+mejor valor, al modelo le da lo mismo qué pasa con el resto, y el solver puede entregar una
+solución poco sensata (por ejemplo, dejar agua sin usar). La corrección es resolver **en dos
+etapas**: primero se obtiene el mejor valor de lo peor; después se fija ese valor como cota y se
+optimiza un segundo criterio.
+
+::: {.callout-tip}
+## Qué se puede y qué no
+
+- $\min\ \max\{\cdots\}$ y $\max\ \min\{\cdots\}$: **sí**, con una variable auxiliar.
+- $\max\ \max\{\cdots\}$ ("que el equipo más cargado tenga la mayor carga posible") y
+  $\min\ \min\{\cdots\}$: **no**; el solver inflaría la variable auxiliar. Igual que con el valor
+  absoluto, se necesitan variables binarias.
+:::
+
+### Restricciones duras y restricciones blandas {#sec-lin-blandas}
+
+Una **restricción dura** es una condición que **no se puede violar**, ya sea por una ley física
+(el túnel no procesa más de 400 docenas), legal (la jornada máxima) o técnica. Una **restricción
+blanda** es una condición **deseable**, que se puede violar pagando un costo: una multa, una
+venta perdida, un cliente molesto.
+
+Escribir como dura una restricción que en realidad es blanda es uno de los errores más comunes:
+el modelo resulta infactible, o el plan es peor de lo necesario. La técnica para ablandarla es agregar
+una **holgura penalizada**.
+
+$$
+\underbrace{g(x) \ge b}_{\text{dura}}
+\qquad \longrightarrow \qquad
+\underbrace{g(x) + s \ge b,\quad s \ge 0,\quad \text{con } -p\,s \text{ en el objetivo de máximo}}_{\text{blanda}}
+$$ {#eq-lin-blanda}
+
+La variable $s$ es "cuánto le falta a la restricción para cumplirse" y $p$ es el costo por unidad
+de incumplimiento. Si $p$ es pequeño, el solver la viola cuando le conviene; mientras más grande
+es $p$, menos conveniente le resulta violarla, aunque ningún valor fijo lo garantiza por sí solo
+(depende también de los coeficientes y las unidades de la restricción). Un contrato mínimo
+(@sec-dem-cotas) es el caso típico: si el pedido no cabe en la planta, como restricción dura el
+modelo es infactible; como restricción blanda, con la multa del contrato como penalización, el
+solver decide a quién dejar corto.
+
+::: {.callout-tip}
+## ¿Cuánto vale la penalización?
+
+- Si la violación tiene un costo real (multa, venta perdida, flete urgente), **use ese costo**.
+- Si no lo tiene pero la condición es casi obligatoria, use una penalización **grande en relación
+  con los demás coeficientes** del objetivo (por ejemplo, 100 veces el mayor margen). Es una
+  regla práctica, sin garantía: el tamaño adecuado depende también de los coeficientes y las
+  unidades de la restricción. Si cumplir debe tener prioridad, resuelva en dos etapas (como en el
+  max-min): primero minimice el incumplimiento y luego maximice la utilidad sin empeorarlo. La
+  holgura $s > 0$ le indicará a usted **dónde** está el problema. Es una excelente herramienta de diagnóstico de modelos infactibles: en lugar de un
+  "no se puede", el solver le dice qué restricción falla y por cuánto.
+- Evite penalizaciones absurdamente grandes ($10^{12}$): causan problemas numéricos en el solver.
+:::
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Valor absoluto: distancia a una meta
+
+- $|x - a| = \max\{\, x - a,\ a - x \,\}$: una "V", **convexa**
+- **Forma 1**: una variable $d$ con $d \ge x - a$ y $d \ge a - x$
+- **Forma 2**: $x - a = u - v$, con $u, v \ge 0$, y se reemplaza $|x - a|$ por $u + v$
+
+. . .
+
+[Correcto solo si el objetivo **empuja** a que el valor absoluto sea pequeño.]{.alerta}
+
+## La «V» del valor absoluto
+
+![](../figures-a/fig-05-05.svg){width=60%}
+
+- $|x - a|$ es el **mayor** de dos expresiones lineales: $x - a$ y $a - x$
+- Es **convexa**: por eso se puede linealizar cuando se minimiza
+
+## Cuándo funciona esta linealización
+
+- **Sí**: minimizar una suma de valores absolutos; restarlo con peso positivo en un máximo;
+  acotarlo **por arriba** ($|x - a| \le b$ es $-b \le x - a \le b$)
+- **No**: maximizar un valor absoluto (el modelo queda **no acotado**); acotarlo **por abajo**
+  (la región queda partida en dos)
+
+. . .
+
+[¿Le convendría al solver inflar la variable auxiliar? Si la respuesta es sí, el modelo está mal.]{.alerta}
+
+## Min-max y max-min: mejorar lo peor
+
+$$\min\ \max\{\, f_1(x), \dots, f_k(x) \,\} \quad \longrightarrow \quad \min\ T \quad \text{s.a.} \quad f_1(x) \le T, \dots, f_k(x) \le T$$
+
+- Max-min: $\max\ F$ con $f_1(x) \ge F, \dots, f_k(x) \ge F$
+- La solución **suele no ser única**: una segunda etapa elige una sensata
+- $\max \max$ y $\min \min$: **no** se linealizan así
+
+## Restricciones duras y restricciones blandas
+
+- **Dura**: no se puede violar (ley física, legal o técnica)
+- **Blanda**: deseable; se puede violar pagando un costo
+
+$$g(x) \ge b \quad \longrightarrow \quad g(x) + s \ge b,\quad s \ge 0,\quad -p\,s \text{ en el objetivo de máximo}$$
+
+. . .
+
+[Use el costo real de violarla; la holgura $s > 0$ muestra **dónde** está el problema.]{.alerta}
+
+## ¿Cuánto vale la penalización?
+
+- Si violarla tiene un **costo real** (multa, venta perdida, flete urgente): use ese costo
+- Si no, una penalización **grande respecto de los demás coeficientes** (p. ej. 100 veces el mayor margen)
+- Es una regla práctica, **sin garantía**: depende de los coeficientes y las unidades de la restricción
+- Si cumplir tiene prioridad: dos etapas, primero el incumplimiento mínimo, luego la utilidad
+- Diagnóstico de infactibles: el solver dice **qué restricción falla y por cuánto**
+- Evite penalizaciones absurdas ($10^{12}$): causan problemas numéricos
+:::
+
+::: {.content-hidden when-profile="p"}
+
+## Discusión {#sec-cap-discusion}
+
+- **La capacidad es compartida.** Si dos productos pasan por la misma máquina, van en la misma
+  restricción. Pruebe la solución en el enunciado: si "60 cajas de pan y 30 de queques" exige
+  1,75 jornadas de horno, el modelo está mal.
+- **La unidad de tiempo es una elección.** Fracción de jornada u horas dan la misma recta; use
+  la que entienda quien lee el modelo, de forma consistente en toda la fila.
+- **La utilidad unitaria engaña.** El camarote y el queque dejan más por unidad y aun así
+  conviene mezclarlos: con varios recursos escasos, la respuesta la da el modelo, no un cociente.
+- **¿Qué recurso ampliar?** En el @exm-cap-veladores, con 66 h de terminación el óptimo es
+  $(18, 10)$ con $z = 860$ M\$: unos 3,3 M\$ por hora extra. Más tableros no sirven de nada. En
+  el @sec-mas-variables esta pregunta se convierte en una variable.
+- **¿Fracciones?** Los óptimos son enteros porque los datos se diseñaron así; volveremos a ello
+  en el @sec-turnos.
+- **Cada compromiso tiene un precio.** El contrato de agua no cuesta nada mientras tiene
+  excedente; al subirlo a 200 cajas, cuesta 10 M\$ diarios. Las reglas de la cadena de tiendas
+  cuestan unos 371 M\$ semanales; la opción de comprar tableros vale 540 M\$. Comparar el modelo
+  con y sin una condición es la forma más directa de calcular cuánto vale o cuánto cuesta.
+- **Relaciones que vienen de datos.** Los coeficientes 2 y $\tfrac12$ del @exm-dem-dormitorio
+  salen de lo que compran los clientes de la cadena: si eso cambia, cambian los coeficientes. Y el
+  orden de las palabras importa ("al menos el doble" no es "el doble"): la prueba con números
+  detecta casi todos los errores de traducción.
+- **Infactible no es un error del solver.** Es un mensaje: los requisitos son incompatibles con
+  los recursos. Re-resuelva quitando o relajando un mínimo o una igualdad a la vez para ver cuál
+  es el responsable. Cómo convertir requisitos rígidos en metas que se pueden incumplir con una
+  penalización se explica en la @sec-lin-blandas.
+- **Cotas que faltan.** Supusimos que el distribuidor vende todos los tableros que se pidan y que
+  el comprador de un producto se lleva todo lo que se le ofrezca. Cuando una variable de compra o de venta toma un valor
+  grande, pregunte si es creíble; si no, falta una cota.
+- **Precios que cambian con la cantidad.** Si el tablero cuesta 12 M\$ los primeros 50 y 15 M\$
+  los siguientes, bastan dos variables de compra con su propia cota: el solver usará primero el
+  tramo barato. Si el segundo tramo fuera **más barato** (descuento por volumen), se necesitan
+  variables enteras.
+- **Una variable por flecha.** El @exm-proc-molino podría escribirse con dos variables,
+  sustituyendo los balances a mano, pero entonces ya no se puede revisar contra el diagrama y un
+  cambio en un rendimiento obliga a rehacer las cuentas. La regla práctica es: una variable por
+  flecha y una ecuación de balance por caja. Si el material vuelve a una etapa anterior (reciclo),
+  basta una flecha y un término más.
+- **¿Son constantes los coeficientes?** Rendimientos, leyes y tasas se suponen fijos. En la
+  realidad el rendimiento del molino depende del trigo, la ley de un concentrado se mide por
+  muestreo con error. Conviene probar escenarios y volver a resolver con datos actualizados.
+- **¿Las propiedades se mezclan linealmente?** Para contenidos en masa (cobre, arsénico, proteína)
+  el promedio ponderado es exacto, porque la masa se conserva. Para otras propiedades (viscosidad,
+  octanaje) puede ser solo una aproximación.
+- **Un óptimo en el borde es frágil.** En el @exm-mez-cobre la ley y el arsénico quedan justo en su
+  límite: cualquier error de medición deja el embarque fuera de norma. En la práctica se planifica
+  con un margen de seguridad (por ejemplo, 27,3 % para reducir el riesgo de quedar bajo 27 %).
+- **Restricciones de política.** El límite de arsénico que se negocia o la regla del
+  30 % no son leyes físicas: el modelo permite medir su costo re-resolviendo, para discutir si
+  valen la pena.
+- **La linealización siempre agrega algo.** El valor absoluto agrega una variable y dos
+  restricciones por término; el min-max, una variable y una restricción por expresión. Es el
+  precio de mantener el modelo lineal, y es barato: un modelo lineal grande se resuelve mucho más
+  rápido que uno no lineal pequeño.
+- **El objetivo hace el trabajo.** En las linealizaciones de la @sec-linealizaciones, las
+  restricciones solas permiten valores "inflados" de las variables auxiliares; es el objetivo el
+  que las ajusta. Si cambia el sentido del objetivo (de mínimo a máximo), la linealización deja de
+  ser válida. Revíselo cada vez que modifique un modelo.
+- **Duro o blando es una decisión de negocio, no matemática.** ¿Un pedido es realmente
+  negociable? ¿Qué pasa con la relación comercial si se entrega menos? La penalización de una
+  holgura es un precio: si es inventada, la decisión también lo es. El modelo dice cuánto cuesta
+  cada alternativa; la decisión final es de quien conoce al cliente.
+
+## Resumen {#sec-cap-resumen}
+
+- Una restricción de capacidad dice que el recurso **usado** no supera el **disponible** en el
+  período.
+- La **mezcla de productos** tiene una variable por producto y una restricción por recurso.
+- Los recursos **renovables** se pierden si no se usan; los **consumibles** quedan para el
+  período siguiente.
+- Una capacidad expresada como **tasa** se convierte en una sola restricción,
+  $x_A/60 + x_B/40 \le 1$ jornada o su equivalente en horas: el coeficiente es el **inverso de la
+  tasa**. Escribir una cota por producto es un error que el solver no detecta.
+- El producto con mayor utilidad unitaria no siempre conviene.
+- Las restricciones **activas** son **candidatas** a cuello de botella; confírmelo re-resolviendo
+  con más recurso antes de decidir dónde invertir (en un vértice degenerado, alguna no lo es).
+- La **demanda máxima** se escribe $x \le d$; un **contrato mínimo**, $x \ge m$; un **pedido
+  exacto**, $x = e$. Un contrato con excedente no cuesta nada; uno activo **puede** costar
+  (confírmelo re-resolviendo sin él).
+- Con restricciones $\ge$ o $=$, la región factible puede no contener el origen y el modelo puede
+  ser **infactible**. Use $=$ solo cuando desviarse en cualquier dirección sea inaceptable.
+- "$x_2$ al menos el doble de $x_1$" es $-2\,x_1 + x_2 \ge 0$; "por cada 2 de A, al menos 1 de B"
+  es $-\tfrac12\,x_A + x_B \ge 0$. Fijan **proporciones**, no cantidades. Toda relación se
+  verifica con valores concretos.
+- Comprar, vender, subcontratar y contratar se modelan con variables propias, con su unidad y su
+  no negatividad; la función objetivo es **ingresos menos costos variables**.
+- Un recurso que se puede comprar cambia su restricción a "uso − compras ≤ disponible"; un
+  producto con varios destinos se reparte con un **balance** "lo que entra = lo que sale".
+- El modelo usa **costos marginales**. Los **costos fijos** se restan al final y los **costos
+  hundidos** nunca entran: incluirlos puede cambiar la decisión.
+- Un proceso se representa con un diagrama: cada flecha es una variable y cada caja, una o más
+  **ecuaciones de balance**. El **rendimiento** ($H = 0{,}75\,T$) liga salida y entrada, siempre
+  tiene unidad y pasa por el origen.
+- Los **coproductos** son otras salidas con valor; la **merma** es lo que se pierde. El balance de
+  un **componente** (materia seca, agua) usa la fracción del componente en cada flujo.
+- Olvidar un balance no produce un error del solver: produce un modelo que **crea material de la
+  nada**.
+- Una proporción $\frac{x}{x+y} \le \alpha$ se linealiza multiplicando por el total:
+  $(1-\alpha)\,x - \alpha\,y \le 0$. Un porcentaje siempre es "de algo": aclare de qué.
+- Una especificación de calidad es un **promedio ponderado**: $(q_1 - L)\,x_1 + \dots + (q_n - L)\,x_n \ge 0$
+  (mínimo) o $\le 0$ (máximo). Si el total está fijo, se vuelve una cota simple.
+- Un **valor absoluto** $|x - a|$ se linealiza con una variable $d \ge x - a$, $d \ge a - x$, o con
+  $x - a = u - v$ y $u + v$, con $u, v \ge 0$.
+- Esas linealizaciones son correctas **solo si el objetivo empuja a hacer pequeño** el valor
+  absoluto (minimizarlo, restarlo con peso positivo en un máximo, o acotarlo por arriba). Maximizar
+  un valor absoluto o acotarlo por abajo no se puede con un modelo lineal continuo.
+- **Min-max** y **max-min** se linealizan con una variable auxiliar que representa "lo peor". La
+  solución puede no ser única; una segunda etapa ayuda a elegir una sensata.
+- Una **restricción dura** no se puede violar; una **blanda** se viola pagando un costo, y se
+  modela con una holgura penalizada en el objetivo.
+- Una holgura con penalización grande es una herramienta de **diagnóstico**: muestra qué
+  restricción hace infactible el modelo.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Discusión (1 de 2)
+
+- **La capacidad es compartida**: dos productos en la misma máquina van en la misma restricción
+- **La utilidad unitaria engaña**: con varios recursos escasos, la respuesta la da el modelo
+- **¿Qué recurso ampliar?** Con 66 h de terminación, $(18, 10)$ y 860 M\$: unos 3,3 M\$ por hora extra
+- **Cada compromiso tiene un precio**: compare el modelo con y sin la condición
+- **Infactible no es un error del solver**: relaje un mínimo o una igualdad a la vez
+- **Cotas que faltan**: si una compra o una venta toma un valor enorme, ¿es creíble?
+
+## Discusión (2 de 2)
+
+- **Una variable por flecha** y un balance por caja; el reciclo es una flecha más
+- **¿Coeficientes constantes?** Rendimientos y leyes se miden con error: pruebe escenarios
+- **¿Se mezclan linealmente?** Contenidos en masa sí; viscosidad u octanaje, solo aproximadamente
+- **Un óptimo en el borde es frágil**: planifique con margen (27,3 % para cumplir 27 %)
+- **El objetivo hace el trabajo** en las linealizaciones: si cambia su sentido, deje de confiar en ellas
+- **Duro o blando** es una decisión de negocio; penalizar es poner precios
+
+## Resumen: capacidad y demanda
+
+- Capacidad: el recurso **usado** no supera el **disponible** en el período
+- Mezcla de productos: una variable por **producto**, una restricción por **recurso**
+- **Renovables** se pierden; **consumibles** quedan en bodega
+- Capacidad como **tasa**: **una sola** restricción, coeficiente = inverso de la tasa
+- El producto con mayor utilidad unitaria **no siempre** conviene
+- Las restricciones **activas** son **candidatas** a cuello de botella: confírmelo re-resolviendo
+- Demanda: **máximo** $x \le d$, **contrato** $x \ge m$, **pedido** $x = e$
+- Con $\ge$ o $=$ el modelo puede ser **infactible**
+- Relaciones: variables a la izquierda; fijan **proporciones**; pruébelas con números
+- Comprar, vender, contratar: variables propias, con unidad y **no negatividad**
+- $z$ = **ingresos − costos variables** (costos marginales)
+- Costos **fijos** se restan al final; costos **hundidos** nunca entran
+
+## Resumen: procesos, mezclas y linealizaciones
+
+- **Procesos**: una variable por flecha y un **balance** por nodo; el rendimiento tiene unidad
+- Olvidar un balance **crea material de la nada**, y el solver no reclama
+- **Proporción**: multiplique por el total, $(1-\alpha)\,x - \alpha\,y \le 0$
+- **Calidad de una mezcla**: $(q_1 - L)\,x_1 + \dots + (q_n - L)\,x_n \ge 0$ (mínimo) o $\le 0$ (máximo)
+- **Valor absoluto**: $d \ge x - a$, $d \ge a - x$, o $x - a = u - v$; solo si el objetivo lo empuja a ser pequeño
+- **Min-max** y **max-min**: una variable auxiliar para "lo peor"
+- **Restricción blanda**: holgura con penalización en el objetivo
+
+## Para seguir
+
+::: {.nonincremental}
+- **Lado A:** capítulo 5 completo
+- **Lado B:** ejercicios del capítulo 5 (tres muebles; tasas en t/h; yogur; hacer o comprar; dotación; destinos de venta; pellet; mezclas; valor absoluto, min-max y restricciones blandas)
+- **Lado J:** código de los ejemplos `ej-05-01` a `ej-05-07` (JuMP, Pyomo)
+:::
+:::

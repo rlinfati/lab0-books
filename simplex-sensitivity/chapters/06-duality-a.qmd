@@ -1,0 +1,1230 @@
+# Dualidad: el precio de los recursos {#sec-dualidad}
+
+<!-- Archivo de origen común: lado A (libro) y lado P (slides, perfil "p"). Bloques content-hidden when-profile="p" = solo libro; content-visible when-profile="p" = solo slides; lo que está fuera de ambos aparece en los dos. -->
+
+::: {.content-hidden when-profile="p"}
+
+En el capítulo 2 vimos que los multiplicadores simplex de la tabla óptima combinan las
+restricciones y dan una cota de la función objetivo: $40x_1 + 30x_2 \le 1.000$. En el capítulo 3,
+que el simplex dual mantiene siempre una cota válida y la empeora hasta alcanzarla. Este capítulo
+responde la pregunta que conecta todo: **¿cuáles son los mejores multiplicadores?** Buscarlos es
+otro modelo lineal, el **problema dual**, y entenderlo explica qué son los precios sombra, por qué
+el simplex dual se llama así y cómo se certifica un óptimo.
+
+Al terminar este capítulo usted será capaz de:
+
+- construir el problema dual de un modelo lineal;
+- enunciar y usar la dualidad débil y la dualidad fuerte, y deducir de ellas los resultados
+  posibles de un par primal–dual;
+- aplicar las holguras complementarias para obtener la solución dual a partir de la primal;
+- interpretar las variables duales como precios de los recursos, y el costo reducido como costo de
+  oportunidad menos lo que deja una actividad;
+- leer la solución dual en la tabla óptima del primal, y distinguir el multiplicador simplex, la
+  variable dual y el precio sombra, con sus signos;
+- elegir el método según los signos del lado derecho y de la fila $z$ de una tabla, y explicar la relación entre el simplex dual
+  y el simplex primal aplicado al dual;
+- probar con un certificado que un modelo es infactible (lema de Farkas) o no acotado, y leer ese
+  certificado en una tabla y en un solver.
+
+## Del multiplicador al dual: la mejor cota {#sec-dualidad-cota}
+
+Tome multiplicadores $y_1$, $y_2$, $y_3 \ge 0$ para las restricciones de corte, armado y tableros,
+y sume:
+
+$$
+y_1\,(2x_1 + x_2) + y_2\,(x_1 + 2x_2) + y_3\,(3x_1 + 2x_2) \le 40\,y_1 + 50\,y_2 + 80\,y_3 .
+$$
+
+Agrupando por variable, el lado izquierdo es
+$(2y_1 + y_2 + 3y_3)\,x_1 + (y_1 + 2y_2 + 2y_3)\,x_2$. Si el coeficiente de $x_1$ es al menos 40 y
+el de $x_2$ al menos 30, como $x_1$ y $x_2$ no son negativas, el lado izquierdo es al menos
+$40x_1 + 30x_2$, y la suma da una cota de $z$:
+
+$$
+z = 40\,x_1 + 30\,x_2 \le 40\,y_1 + 50\,y_2 + 80\,y_3 .
+$$
+
+Algunas cotas: con $y = (30, 0, 0)$, $z \le 1.200$; con $y = (0, 0, 20)$, $z \le 1.600$; con los
+multiplicadores simplex $y = (\tfrac{50}{3}, \tfrac{20}{3}, 0)$, $z \le 1.000$. La **mejor** cota
+es la más baja, y buscarla es un modelo lineal:
+
+:::
+
+::: {.content-visible when-profile="p"}
+## ¿Cuáles son los mejores multiplicadores?
+
+- Los multiplicadores simplex combinan las restricciones y dan una **cota** de $z$ (capítulo 2)
+- El simplex dual mantiene una cota válida y la empeora hasta alcanzarla (capítulo 3)
+- Buscar la **mejor** cota es otro modelo lineal: el **problema dual**
+- Explica los **precios sombra**, el nombre del simplex dual y cómo se **certifica** un óptimo
+
+## La mejor cota
+
+Multiplicadores $y_1$, $y_2$, $y_3 \ge 0$ para corte, armado y tableros:
+
+$$
+y_1\,(2x_1 + x_2) + y_2\,(x_1 + 2x_2) + y_3\,(3x_1 + 2x_2) \le 40\,y_1 + 50\,y_2 + 80\,y_3
+$$
+
+- Si $2y_1 + y_2 + 3y_3 \ge 40$ e $y_1 + 2y_2 + 2y_3 \ge 30$, como $x \ge 0$:
+
+$$
+z = 40\,x_1 + 30\,x_2 \le 40\,y_1 + 50\,y_2 + 80\,y_3
+$$
+
+- $y = (30, 0, 0)$: $z \le 1.200$; $y = (0, 0, 20)$: $z \le 1.600$; $y = (\tfrac{50}{3}, \tfrac{20}{3}, 0)$: $z \le 1.000$
+
+## El problema dual del caso
+
+La **mejor** cota es la más baja:
+:::
+
+$$
+\begin{alignedat}{6}
+\min\quad & w ={} & 40\,y_1 & {}+{} & 50\,y_2 & {}+{} & 80\,y_3\\
+\text{s.a.}\quad &  & 2\,y_1 & {}+{} & y_2 & {}+{} & 3\,y_3 & {}\ge{} & 40\\
+ &  & y_1 & {}+{} & 2\,y_2 & {}+{} & 2\,y_3 & {}\ge{} & 30\\
+ &  & y_1 & ,\  & y_2 & ,\  & y_3 & {}\ge{} & 0
+\end{alignedat}
+$$ {#eq-dual-caso}
+
+::: {.content-hidden when-profile="p"}
+
+Es el **problema dual** del caso; el caso es el **problema primal**. Su óptimo, que calcularemos
+con el simplex dual en @sec-dualidad-sdual, es $y = (\tfrac{50}{3}, \tfrac{20}{3}, 0)$ con
+$w = 1.000$: los multiplicadores simplex del primal, y el mismo valor óptimo.
+
+*Código en el lado J: `ej-06-01` (JuMP, Pyomo).*
+
+## Una interpretación económica {#sec-dualidad-economica}
+
+El dual tiene una lectura propia. Una empresa vecina quiere arrendar por una semana toda la capacidad
+de Collao Maderas: sus 40 h de corte, sus 50 h de armado y sus 80 tableros. Ofrece pagar $y_1$
+M\$ por hora de corte, $y_2$ por hora de armado e $y_3$ por tablero, y quiere pagar lo menos
+posible: $\min\ 40y_1 + 50y_2 + 80y_3$.
+
+Collao Maderas acepta solo si el arriendo le conviene tanto como fabricar. Los recursos de un
+escritorio (2 h de corte, 1 h de armado, 3 tableros) le dejarían 40 M\$ si los usara; por ellos
+exige recibir al menos eso: $2y_1 + y_2 + 3y_3 \ge 40$. Lo mismo con un estante:
+$y_1 + 2y_2 + 2y_3 \ge 30$.
+
+El mínimo que la empresa vecina puede pagar es 1.000 M\$, exactamente lo que Collao Maderas gana fabricando.
+Los precios que lo logran, $\tfrac{50}{3} \approx 16{,}7$ M\$ por hora de corte,
+$\tfrac{20}{3} \approx 6{,}7$ por hora de armado y 0 por tablero, son el **valor de cada recurso**
+para Collao Maderas: los **precios sombra** que informa un solver. Los tableros valen 0 porque sobran:
+nadie paga por un recurso que no se usa por completo.
+
+**Costo de oportunidad.** Con estos precios se puede valorar cualquier uso de los recursos. Los
+recursos de un escritorio valen $2 \cdot \tfrac{50}{3} + \tfrac{20}{3} + 3 \cdot 0 = 40$ M\$: es su
+**costo de oportunidad**, lo que Collao Maderas deja de ganar al dedicar esas horas y esos tableros
+al escritorio en vez de darles su mejor uso alternativo. El escritorio deja justo 40 M\$, y el
+estante, cuyos recursos valen $\tfrac{50}{3} + 2 \cdot \tfrac{20}{3} + 2 \cdot 0 = 30$ M\$, deja justo
+30: los dos productos que se fabrican cubren su costo de oportunidad, ni más ni menos. La diferencia
+entre el costo de oportunidad de una actividad y lo que deja, $y^{\mathsf T} a_j - c_j$, es su
+**costo reducido** (capítulo 5). Si es positivo, la actividad usa recursos que valen más de lo que
+deja, y no conviene; si es negativo, deja más de lo que valen sus recursos, y conviene. Por eso el
+criterio de optimalidad pide que ningún costo reducido sea negativo, y el capítulo 7 usa la misma
+cuenta para decidir si conviene un producto nuevo.
+
+## Construir el dual {#sec-dualidad-construir}
+
+El razonamiento anterior se generaliza. Al primal en forma canónica
+
+$$
+\max\ c^{\mathsf T} x \qquad \text{s.a.}\quad A\,x \le b,\quad x \ge 0
+$$
+
+le corresponde el dual
+
+$$
+\min\ b^{\mathsf T} y \qquad \text{s.a.}\quad A^{\mathsf T} y \ge c,\quad y \ge 0 .
+$$ {#eq-dual-general}
+
+Cada restricción del primal tiene una variable dual, y cada variable del primal, una restricción
+dual. Los coeficientes de la función objetivo de uno son los lados derechos del otro, y la matriz se
+transpone. El dual del dual es el primal.
+
+Cuando el primal no está en forma canónica, conviene no transformarlo: el signo de cada variable
+dual y el sentido de cada restricción dual siguen reglas fijas.
+
+:::
+
+::: {.content-visible when-profile="p"}
+- El caso es el **primal**; su óptimo: $y = (\tfrac{50}{3}, \tfrac{20}{3}, 0)$, $w = 1.000$
+- Los multiplicadores simplex del primal, y el **mismo valor óptimo**
+
+## Código en el lado J: `ej-06-01`
+
+Notebook ya ejecutado, con la solución, o para ejecutarlo y modificarlo en Colab:
+
+::: {.nonincremental}
+- **Julia (JuMP):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-06-01.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-06-01.ipynb)
+- **Python (Pyomo):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-06-01.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-06-01.ipynb)
+:::
+
+## Una interpretación económica: arrendar la planta
+
+- Una empresa vecina quiere arrendar por una semana las 40 h de corte, las 50 h de armado y los 80 tableros
+- Paga $y_1$, $y_2$, $y_3$ M\$ por unidad, y quiere pagar lo menos posible: $\min\ 40y_1 + 50y_2 + 80y_3$
+- Collao Maderas acepta si le conviene tanto como fabricar: por los recursos de un escritorio, al menos 40 M\$, $2y_1 + y_2 + 3y_3 \ge 40$; por los de un estante, $y_1 + 2y_2 + 2y_3 \ge 30$
+
+. . .
+
+- Mínimo: **1.000 M\$**, lo mismo que gana fabricando
+- Precios: $\tfrac{50}{3} \approx 16{,}7$ M\$/h de corte, $\tfrac{20}{3} \approx 6{,}7$ M\$/h de armado, 0 por tablero: los **precios sombra**
+- [Los tableros valen 0 porque sobran.]{.alerta}
+
+## Costo de oportunidad
+
+- Los recursos de un escritorio, a esos precios: $2 \cdot \tfrac{50}{3} + \tfrac{20}{3} + 3 \cdot 0 = 40$ M\$: su **costo de oportunidad**
+- Lo que se deja de ganar al no dar a esos recursos su mejor uso alternativo
+- Escritorio: deja 40, cuesta 40; estante: deja 30, cuesta 30
+
+. . .
+
+- **Costo reducido** $=$ costo de oportunidad $-$ lo que deja $= y^{\mathsf T} a_j - c_j$
+- Positivo: los recursos valen más de lo que deja, [no conviene]{.alerta}; negativo: conviene
+
+## Construir el dual
+
+$$
+\max\ c^{\mathsf T} x \quad \text{s.a.}\quad A\,x \le b,\quad x \ge 0
+\qquad\longleftrightarrow\qquad
+\min\ b^{\mathsf T} y \quad \text{s.a.}\quad A^{\mathsf T} y \ge c,\quad y \ge 0
+$$
+
+- Cada restricción del primal tiene una **variable dual**; cada variable del primal, una **restricción dual**
+- Los coeficientes de la función objetivo de uno son los **lados derechos** del otro
+- La matriz se **transpone**; el dual del dual es el primal
+
+## Reglas de conversión
+
+Sin forma canónica, el signo de cada variable dual y el sentido de cada restricción dual siguen reglas fijas:
+:::
+
+| Primal (máximo) | Dual (mínimo) |
+|:---:|:---:|
+| Restricción $i$ con $\le$ | Variable $y_i \ge 0$ |
+| Restricción $i$ con $\ge$ | Variable $y_i \le 0$ |
+| Restricción $i$ con $=$ | Variable $y_i$ libre |
+| Variable $x_j \ge 0$ | Restricción $j$ con $\ge$ |
+| Variable $x_j \le 0$ | Restricción $j$ con $\le$ |
+| Variable $x_j$ libre | Restricción $j$ con $=$ |
+
+: Reglas de conversión del primal al dual. {#tbl-conversion}
+
+::: {.content-hidden when-profile="p"}
+
+Si el primal es un **mínimo**, la tabla se lee de derecha a izquierda: el primal ocupa la columna
+«Dual (mínimo)», y su dual es un máximo que ocupa la columna «Primal (máximo)». Por ejemplo, en un
+mínimo una restricción $\ge$ da una variable dual $\ge 0$, y una variable $x_j \ge 0$ da una
+restricción dual $\le$.
+
+::: {#exm-dual-contrato}
+## El dual del caso con una restricción $\ge$
+
+Tome el modelo del capítulo 4 con la demanda mínima (@eq-caso-demanda): corte, armado y
+$x_1 \ge 12$. Según la @tbl-conversion, la variable dual $y_3$ de la restricción $\ge$ es no
+positiva:
+
+$$
+\begin{aligned}
+\min\quad & w = 40\,y_1 + 50\,y_2 + 12\,y_3\\
+\text{s.a.}\quad & 2\,y_1 + y_2 + y_3 \ge 40\\
+& y_1 + 2\,y_2 \ge 30\\
+& y_1,\ y_2 \ge 0,\quad y_3 \le 0
+\end{aligned}
+$$
+
+*Código en el lado J: `ej-06-02` (JuMP, Pyomo).*
+
+Su óptimo es $y = (30, 0, -20)$ con $w = 30 \cdot 40 - 20 \cdot 12 = 960$, el valor óptimo del
+primal con contrato (capítulo 4). El signo de $y_3$ tiene sentido: exigir un escritorio más en el
+contrato **reduce** la utilidad en 20 M\$. En la tabla óptima del simplex dual–primal
+(capítulo 4, repetida en la @tbl-dual-contrato-opt) aparecen 30 bajo $h_1$ y 20 bajo $h_4$, la
+holgura del contrato escrito como $-x_1 \le -12$ (se llama $h_4$, como en el capítulo 4, donde $h_3$
+era la holgura de los tableros, aunque su variable dual aquí sea $y_3$); escrito como $x_1 \ge 12$, el multiplicador cambia
+de signo (@sec-dualidad-signos).
+:::
+
+::: {#exm-dual-aserraderos}
+## El dual de la compra de tableros
+
+La compra de tableros del capítulo 3 (@eq-aserraderos) es un mínimo con restricciones $\ge$. El
+patio no limita en el óptimo (sobran 3 cargas) y su precio es cero, así que lo dejamos fuera. Con
+multiplicadores $u_1,\ u_2 \ge 0$ para los pallets de primera y de segunda, la mejor cota
+**inferior** del costo es otro modelo lineal:
+
+$$
+\begin{alignedat}{5}
+\max\quad &  & 24\,u_1 & {}+{} & 16\,u_2\\
+\text{s.a.}\quad &  & 4\,u_1 & {}+{} & 2\,u_2 & {}\le{} & 700 & \quad [\text{carga de Los Lirios}]\\
+ &  & u_1 & {}+{} & u_2 & {}\le{} & 300 & \quad [\text{carga de Nonguén}]\\
+ &  & u_1 & ,\  & u_2 & {}\ge{} & 0
+\end{alignedat}
+$$
+
+*Código en el lado J: `ej-06-03` (JuMP, Pyomo).*
+
+Tiene su propia lectura. Un distribuidor ofrece vender pallets sueltos, a $u_1$ M\$ los de primera
+y a $u_2$ M\$ los de segunda. Para que Collao Maderas le compre a él y no a los aserraderos, el
+contenido de una carga no puede costarle más que la carga: $4u_1 + 2u_2 \le 700$ y
+$u_1 + u_2 \le 300$. El distribuidor quiere vender los pallets que Collao necesita al mayor precio
+posible. Su óptimo es $u = (50, 250)$, con ingresos de $24 \cdot 50 + 16 \cdot 250 = 5.200$ M\$:
+el costo mínimo de la compra, y los multiplicadores de la tabla final del capítulo 3 (@tbl-asr-t2).
+Con dos variables, este dual se puede resolver con el método gráfico.
+:::
+
+## Dualidad débil y dualidad fuerte {#sec-dualidad-teoremas}
+
+::: {.callout-important}
+## Dualidad débil
+
+Si $x$ es factible para el primal (máximo) e $y$ es factible para el dual (mínimo), entonces
+$c^{\mathsf T} x \le b^{\mathsf T} y$.
+:::
+
+La demostración es la suma de la primera sección:
+$c^{\mathsf T} x \le (A^{\mathsf T} y)^{\mathsf T} x = y^{\mathsf T} (A\,x) \le y^{\mathsf T} b$.
+Cualquier plan factible da una cota inferior del dual, y cualquier conjunto de precios factibles da
+una cota superior del primal. En el caso, el plan $(20, 0)$ y los precios $(30, 0, 0)$ dicen, sin
+resolver nada, que el óptimo está entre 800 y 1.200.
+
+::: {.callout-important}
+## Dualidad fuerte
+
+Si el primal tiene óptimo, el dual también, y los valores óptimos son iguales:
+$c^{\mathsf T} x^* = b^{\mathsf T} y^*$.
+:::
+
+El simplex lo demuestra: en la tabla óptima, los multiplicadores $y^{\mathsf T} = c_B^{\mathsf T}
+B^{-1}$ son factibles para el dual (eso dice el criterio de optimalidad, capítulo 5) y dan
+$y^{\mathsf T} b = z$.
+
+Los dos teoremas dicen también qué pasa cuando uno de los dos problemas no tiene óptimo. Según el
+teorema fundamental (capítulo 1), cada problema termina de una de tres maneras: con óptimo, no
+acotado o infactible. Para el par hay entonces nueve combinaciones; los teoremas descartan cinco y
+dejan cuatro. La @tbl-resultados-par se lee por filas: parte del resultado del primal y dice qué
+resultados puede tener el dual, cuáles no y por qué:
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Ejemplo: el dual del caso con una restricción $\ge$
+
+:::: {.columns}
+::: {.column width="45%"}
+**Primal** (capítulo 4)
+
+$$
+\begin{alignedat}{5}
+\max\quad & z ={} & 40\,x_1 & {}+{} & 30\,x_2\\
+\text{s.a.}\quad &  & 2\,x_1 & {}+{} & x_2 & {}\le{} & 40\\
+ &  & x_1 & {}+{} & 2\,x_2 & {}\le{} & 50\\
+ &  & x_1 &  &  & {}\ge{} & 12\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0
+\end{alignedat}
+$$
+:::
+::: {.column width="55%"}
+**Dual**: la restricción $\ge$ da $y_3 \le 0$
+
+$$
+\begin{aligned}
+\min\quad & w = 40\,y_1 + 50\,y_2 + 12\,y_3\\
+\text{s.a.}\quad & 2\,y_1 + y_2 + y_3 \ge 40\\
+& y_1 + 2\,y_2 \ge 30\\
+& y_1,\ y_2 \ge 0,\quad y_3 \le 0
+\end{aligned}
+$$
+:::
+::::
+
+- Óptimo: $y = (30, 0, -20)$, $w = 30 \cdot 40 - 20 \cdot 12 = 960$, el óptimo del primal con contrato
+- [Exigir un escritorio más **reduce** la utilidad en 20 M\$.]{.alerta}
+
+## Código en el lado J: `ej-06-02`
+
+Notebook ya ejecutado, con la solución, o para ejecutarlo y modificarlo en Colab:
+
+::: {.nonincremental}
+- **Julia (JuMP):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-06-02.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-06-02.ipynb)
+- **Python (Pyomo):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-06-02.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-06-02.ipynb)
+:::
+
+## Ejemplo: el dual de la compra de tableros
+
+:::: {.columns}
+::: {.column width="45%"}
+**Primal** (capítulo 3), sin el patio
+
+$$
+\begin{alignedat}{5}
+\min\quad & z ={} & 700\,x_1 & {}+{} & 300\,x_2\\
+\text{s.a.}\quad &  & 4\,x_1 & {}+{} & x_2 & {}\ge{} & 24\\
+ &  & 2\,x_1 & {}+{} & x_2 & {}\ge{} & 16\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0
+\end{alignedat}
+$$
+:::
+::: {.column width="55%"}
+**Dual**: la mejor cota **inferior** del costo
+
+$$
+\begin{alignedat}{5}
+\max\quad &  & 24\,u_1 & {}+{} & 16\,u_2\\
+\text{s.a.}\quad &  & 4\,u_1 & {}+{} & 2\,u_2 & {}\le{} & 700\\
+ &  & u_1 & {}+{} & u_2 & {}\le{} & 300\\
+ &  & u_1 & ,\  & u_2 & {}\ge{} & 0
+\end{alignedat}
+$$
+:::
+::::
+
+- Un distribuidor vende pallets sueltos: el contenido de una carga no puede costar más que la carga
+- Óptimo: $u = (50, 250)$, con $24 \cdot 50 + 16 \cdot 250 = 5.200$ M\$, el costo mínimo de la compra
+
+## Código en el lado J: `ej-06-03`
+
+Notebook ya ejecutado, con la solución, o para ejecutarlo y modificarlo en Colab:
+
+::: {.nonincremental}
+- **Julia (JuMP):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-06-03.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-06-03.ipynb)
+- **Python (Pyomo):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-06-03.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-06-03.ipynb)
+:::
+
+## Dualidad débil y dualidad fuerte
+
+::: {.nonincremental}
+- **Débil:** si $x$ es factible para el primal (máximo) e $y$ para el dual (mínimo), $c^{\mathsf T} x \le b^{\mathsf T} y$
+:::
+
+$$
+c^{\mathsf T} x \le (A^{\mathsf T} y)^{\mathsf T} x = y^{\mathsf T} (A\,x) \le y^{\mathsf T} b
+$$
+
+- En el caso, el plan $(20, 0)$ y los precios $(30, 0, 0)$: el óptimo está **entre 800 y 1.200**, sin resolver nada
+
+. . .
+
+::: {.nonincremental}
+- **Fuerte:** si el primal tiene óptimo, el dual también, y $c^{\mathsf T} x^* = b^{\mathsf T} y^*$
+:::
+
+- El simplex lo demuestra: en la tabla óptima, $y^{\mathsf T} = c_B^{\mathsf T} B^{-1}$ es factible para el dual y $y^{\mathsf T} b = z$
+
+## Resultados posibles de un par primal–dual
+
+Cada problema termina con óptimo, no acotado o infactible. Según cómo termina el primal, ¿cómo puede terminar el dual?
+:::
+
+| Si el primal es… | el dual puede ser… | el dual no puede ser… | Por qué |
+|:---:|:---:|:---:|:---:|
+| **Óptimo** | **óptimo**, con el mismo valor | no acotado ni infactible | Dualidad fuerte |
+| **No acotado** | **infactible** | óptimo ni no acotado | Dualidad débil: un $y$ factible sería una cota de $z$ |
+| **Infactible** | **no acotado** o **infactible** | óptimo | Dualidad fuerte en el dual: si el dual tuviera óptimo, el primal también |
+
+: Resultados posibles de un par primal–dual: para cada resultado del primal, lo que puede y lo que no puede pasar con el dual. Como el dual del dual es el primal, la tabla también se lee al revés. {#tbl-resultados-par}
+
+::: {.content-visible when-profile="p"}
+## Combinación por combinación
+
+- **Óptimo y óptimo:** dualidad fuerte; en el caso, 1.000 M\$ los dos
+- **Óptimo con otra cosa:** imposible; si uno tiene óptimo, el otro también
+- **No acotado y no acotado:** imposible; un $y$ factible sería una cota del primal
+- **No acotado e infactible:** posible; el modelo sin los talleres del capítulo 2, $\max\ 40x_1 + 30x_2$ con $-x_1 + x_2 \le 10$ y $x_2 \le 25$, tiene un dual que pide $-y_1 \ge 40$
+- **Infactible e infactible:** posible; los teoremas hablan de soluciones factibles
+
+## Infactible y no acotado: el patio de 6 cargas
+
+La compra de tableros con un patio de 6 cargas, $-x_1 - x_2 \ge -6$, es infactible. Su dual:
+
+$$
+\begin{alignedat}{6}
+\max\quad &  & 24\,u_1 & {}+{} & 16\,u_2 & {}-{} & 6\,u_3\\
+\text{s.a.}\quad &  & 4\,u_1 & {}+{} & 2\,u_2 & {}-{} & u_3 & {}\le{} & 700\\
+ &  & u_1 & {}+{} & u_2 & {}-{} & u_3 & {}\le{} & 300\\
+ &  & u_1 & ,\  & u_2 & ,\  & u_3 & {}\ge{} & 0
+\end{alignedat}
+$$
+
+- $u = (0, t, 2t)$ es factible para todo $t \ge 0$ y vale $16t - 12t = 4t$: **no acotado**
+- Con $t = 1$: $(2x_1 + x_2) + 2\,(-x_1 - x_2) = -x_2 \ge 4$, imposible: 6 cargas traen a lo más 12 pallets de segunda, y hacen falta 16
+
+## Infactible e infactible
+
+$$
+\begin{aligned}
+\max\quad & x_1 + x_2 && \qquad & \min\quad & -y_1 - y_2\\
+\text{s.a.}\quad & x_1 - x_2 \le -1 && & \text{s.a.}\quad & y_1 - y_2 \ge 1\\
+& -x_1 + x_2 \le -1 && & & -y_1 + y_2 \ge 1\\
+& x_1,\ x_2 \ge 0 && & & y_1,\ y_2 \ge 0
+\end{aligned}
+$$
+
+- Sumando las restricciones del primal, $0 \le -2$; sumando las del dual, $0 \ge 2$
+- Ninguno de los dos tiene soluciones factibles
+
+## Código en el lado J: `ej-06-04`
+
+Notebook ya ejecutado, con la solución, o para ejecutarlo y modificarlo en Colab:
+
+::: {.nonincremental}
+- **Julia (JuMP):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-06-04.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-06-04.ipynb)
+- **Python (Pyomo):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-06-04.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-06-04.ipynb)
+:::
+
+## La tabla de resultados se lee en los dos sentidos
+
+- El dual del dual es el primal: al cambiar filas por columnas queda la misma tabla
+- Si uno tiene **óptimo** o es **no acotado**, se sabe qué pasa con el otro: óptimo con el mismo valor, o infactible
+- Por eso, en el lenguaje de JuMP, un problema no acotado suele aparecer como `DUAL_INFEASIBLE` (según el solver, también como `INFEASIBLE_OR_UNBOUNDED`)
+- Si uno es **infactible**, el otro puede ser no acotado o infactible: hay que revisarlo
+:::
+
+::: {.content-hidden when-profile="p"}
+
+Cada combinación de un resultado del primal con uno del dual se justifica así:
+
+- **Óptimo y óptimo: posible, con el mismo valor.** Es la dualidad fuerte. En el caso, el plan
+  $(10, 20)$ y los precios $(\tfrac{50}{3}, \tfrac{20}{3}, 0)$ valen 1.000 M\$ los dos.
+- **Óptimo con no acotado o con infactible: imposible.** Si el primal tiene óptimo, la dualidad
+  fuerte asegura que el dual también lo tiene; no puede terminar de otra manera. Lo mismo vale al
+  revés: si el dual tiene óptimo, el primal también.
+- **No acotado y no acotado: imposible.** Un dual no acotado tiene, en particular, algún vector de
+  precios factible $y$, y por la dualidad débil ningún plan del primal pasa de $b^{\mathsf T} y$: el
+  primal no podría ser no acotado.
+- **No acotado e infactible: posible.** Por el mismo argumento, si el primal es no acotado, ningún
+  $y$ puede ser factible (daría una cota), así que el dual es infactible. Un ejemplo es el modelo sin
+  los talleres del capítulo 2 (@tbl-spx-noacot): $\max\ 40x_1 + 30x_2$ con $-x_1 + x_2 \le 10$ y
+  $x_2 \le 25$. Su dual pide $-y_1 \ge 40$ (la restricción de $x_1$) e $y_1 + y_2 \ge 30$, con
+  $y_1,\ y_2 \ge 0$, y la primera es imposible. En el lenguaje del arriendo: un escritorio no consume
+  nada de lo que limitan las dos restricciones (en la primera incluso libera capacidad), así que
+  ningún precio que se les ponga llega a los 40 M\$ que deja. Es la misma columna sin coeficientes positivos con la que el
+  simplex primal detecta que el problema es no acotado.
+- **Infactible y no acotado: posible.** Es la casilla anterior vista desde el otro lado. Un ejemplo
+  es la compra de tableros con el patio de 6 cargas (@sec-sdual-infactible), un primal infactible.
+  Escriba el patio como $-x_1 - x_2 \ge -6$, para que las tres restricciones sean $\ge$, con
+  multiplicadores $u_1,\ u_2,\ u_3 \ge 0$ (como en @exm-dual-aserraderos). El dual es
+  $$
+  \begin{alignedat}{6}
+\max\quad &  & 24\,u_1 & {}+{} & 16\,u_2 & {}-{} & 6\,u_3\\
+\text{s.a.}\quad &  & 4\,u_1 & {}+{} & 2\,u_2 & {}-{} & u_3 & {}\le{} & 700\\
+ &  & u_1 & {}+{} & u_2 & {}-{} & u_3 & {}\le{} & 300\\
+ &  & u_1 & ,\  & u_2 & ,\  & u_3 & {}\ge{} & 0
+\end{alignedat}
+  $$
+  Los precios $u = (0, t, 2t)$ son factibles para todo $t \ge 0$ ($2t - 2t = 0 \le 700$ y
+  $t - 2t = -t \le 300$) y valen $16t - 12t = 4t$, que crece sin límite. Con $t = 1$, esos mismos
+  multiplicadores prueban que el primal es infactible: la restricción de segunda más dos veces la
+  del patio dan $(2x_1 + x_2) + 2\,(-x_1 - x_2) = -x_2 \ge 16 - 12 = 4$, imposible con
+  $x_2 \ge 0$. Dicho con palabras: 6 cargas traen a lo más 12 pallets de segunda, y hacen falta 16.
+- **Infactible e infactible: posible.** Los dos teoremas hablan de soluciones factibles; si ninguno de los
+  dos problemas las tiene, no dicen nada, y eso puede ocurrir:
+  $$
+  \begin{aligned}
+  \max\quad & x_1 + x_2 && \qquad & \min\quad & -y_1 - y_2\\
+  \text{s.a.}\quad & x_1 - x_2 \le -1 && & \text{s.a.}\quad & y_1 - y_2 \ge 1\\
+  & -x_1 + x_2 \le -1 && & & -y_1 + y_2 \ge 1\\
+  & x_1,\ x_2 \ge 0 && & & y_1,\ y_2 \ge 0
+  \end{aligned}
+  $$
+  Sumando las dos restricciones del primal se obtiene $0 \le -2$, y sumando las del dual, $0 \ge 2$:
+  ninguno de los dos tiene soluciones factibles. *Código en el lado J: `ej-06-04` (JuMP, Pyomo).*
+
+La tabla se lee en los dos sentidos. Como el dual del dual es el primal, lo que dice del primal
+frente al dual vale también del dual frente al primal. Pero no todas las filas informan lo mismo.
+Si se sabe que uno de los dos tiene óptimo o es no acotado, la columna «el dual puede ser…» tiene
+un solo resultado, y se sabe qué pasa con el otro: óptimo con el mismo valor, o infactible. Por eso, en el lenguaje de JuMP, un problema
+no acotado suele aparecer como `DUAL_INFEASIBLE` (el dual es infactible), aunque según el solver
+también puede aparecer como `INFEASIBLE_OR_UNBOUNDED`. Si se sabe que uno es infactible, en cambio, quedan dos resultados posibles:
+el otro puede ser no acotado o infactible, y hay que revisarlo.
+
+## Holguras complementarias {#sec-dualidad-holguras}
+
+En el óptimo, la cota es exacta: las dos desigualdades de la cadena de la dualidad débil se vuelven
+igualdades y, como cada término de esas sumas es un producto de dos factores no negativos, cada uno
+vale cero. Resulta una condición que se puede revisar término a término:
+
+::: {.callout-important}
+## Holguras complementarias
+
+En un par de soluciones óptimas: si una restricción del primal tiene holgura, su variable dual vale
+cero; y si una variable del primal es positiva, su restricción dual se cumple con igualdad. Lo mismo
+al revés, del dual al primal.
+:::
+
+En el caso, los tableros sobran ($h_3 = 10$), así que $y_3 = 0$: **un recurso que sobra tiene precio
+cero**. Y como $x_1 = 10 > 0$ y $x_2 = 20 > 0$, las dos restricciones duales se cumplen con
+igualdad:
+
+$$
+2\,y_1 + y_2 = 40, \qquad y_1 + 2\,y_2 = 30 \qquad\Rightarrow\qquad
+y_1 = \tfrac{50}{3},\quad y_2 = \tfrac{20}{3} .
+$$
+
+Así se obtiene la solución dual a partir de la primal, resolviendo un sistema de ecuaciones. En
+términos económicos: un producto que se fabrica deja exactamente lo que valen sus recursos; si
+dejara más, convendría fabricar más, y si dejara menos, no convendría fabricarlo.
+
+## El dual en la tabla del primal {#sec-dualidad-tabla}
+
+La tabla óptima del primal contiene las dos soluciones. Es la tabla final del simplex primal del
+capítulo 2 (@tbl-spx-t2), que repetimos aquí:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $\tfrac{50}{3}$ | $\tfrac{20}{3}$ | $0$ | $1.000$ |
+| $x_1$ | $1$ | $0$ | $\tfrac{2}{3}$ | $-\tfrac{1}{3}$ | $0$ | $10$ |
+| $x_2$ | $0$ | $1$ | $-\tfrac{1}{3}$ | $\tfrac{2}{3}$ | $0$ | $20$ |
+| $h_3$ | $0$ | $0$ | $-\tfrac{4}{3}$ | $-\tfrac{1}{3}$ | $1$ | $10$ |
+
+: La tabla óptima del caso (@tbl-spx-t2): el plan en el lado derecho; los precios y los excedentes del dual en la fila $z$. {#tbl-dual-spx-t2 .simplex}
+
+
+Se lee en cuatro lugares:
+
+- **El plan, en el lado derecho.** Las básicas valen $x_1 = 10$, $x_2 = 20$ y $h_3 = 10$; las no
+  básicas, $h_1 = h_2 = 0$. Es la solución del primal.
+- **Los precios, en la fila $z$ bajo las holguras.** Bajo $h_1$, $h_2$ y $h_3$ están
+  $y_1 = \tfrac{50}{3}$, $y_2 = \tfrac{20}{3}$ e $y_3 = 0$: la solución del dual. La razón está en el
+  capítulo 5: el costo reducido de una columna $a_j$ con costo $c_j$ es
+  $c_B^{\mathsf T} B^{-1} a_j - c_j = y^{\mathsf T} a_j - c_j$. La columna original de la holgura
+  $h_i$ es la columna $i$ de la identidad, con costo 0, así que su costo reducido es $y_i$.
+- **Los excedentes del dual, en la fila $z$ bajo las variables de decisión.** Con la misma fórmula,
+  el costo reducido de $x_j$ es lo que valen, a los precios $y$, los recursos de una unidad del
+  producto $j$, menos lo que deja: el excedente de la restricción dual $j$. Bajo $x_1$,
+  $2 \cdot \tfrac{50}{3} + \tfrac{20}{3} + 3 \cdot 0 - 40 = 0$; bajo $x_2$,
+  $\tfrac{50}{3} + 2 \cdot \tfrac{20}{3} + 2 \cdot 0 - 30 = 0$. Las dos restricciones duales se
+  cumplen con igualdad.
+- **El valor, en la esquina.** El 1.000 del lado derecho de la fila $z$ es a la vez $z$ y
+  $w = 40 \cdot \tfrac{50}{3} + 50 \cdot \tfrac{20}{3} + 80 \cdot 0$.
+
+Leído así, el criterio de optimalidad es la factibilidad del dual: si la fila $z$ no tiene
+negativos, los precios no son negativos (bajo las holguras) y cumplen todas las restricciones del
+dual (bajo las variables de decisión). Al revés, un negativo en la fila $z$ es una restricción dual
+que no se cumple. En la tabla inicial (@tbl-spx-t0), el $-40$ bajo $x_1$ dice que, con precios
+$(0, 0, 0)$, los recursos de un escritorio valen 0 y el escritorio deja 40: falta $40$ para cumplir
+$2y_1 + y_2 + 3y_3 \ge 40$, y conviene fabricar escritorios.
+
+Cada variable del primal tiene una pareja en el dual: cada variable de decisión, el excedente de su
+restricción dual; cada holgura, la variable dual de su restricción. En la tabla óptima, la pareja
+está en la misma columna: el valor primal en el lado derecho (si es básica) y el valor dual en la
+fila $z$ (@tbl-dual-parejas).
+
+| Columna | Valor primal | Fila $z$ | Pareja en el dual | Producto |
+|:---:|:---:|:---:|:---:|:---:|
+| $x_1$ | $10$ | $0$ | $e_1$ | $0$ |
+| $x_2$ | $20$ | $0$ | $e_2$ | $0$ |
+| $h_1$ | $0$ | $\tfrac{50}{3}$ | $y_1$ | $0$ |
+| $h_2$ | $0$ | $\tfrac{20}{3}$ | $y_2$ | $0$ |
+| $h_3$ | $10$ | $0$ | $y_3$ | $0$ |
+
+: Las parejas primal–dual en la tabla óptima (@tbl-dual-spx-t2): en cada columna, uno de los dos es cero. {#tbl-dual-parejas}
+
+En cada pareja, uno de los dos vale cero: son las holguras complementarias, leídas columna por
+columna. Ocurre en toda tabla simplex, no solo en la óptima: una básica tiene un cero en la fila
+$z$, y una no básica vale cero. Lo que distingue a la tabla óptima es que, además, los dos lados
+son factibles: el lado derecho y la fila $z$ no tienen negativos.
+
+La tabla óptima del dual (@tbl-min-t2, en la próxima sección) contiene la del primal de la misma
+manera: en su fila $-w$, bajo los excedentes $e_1$ y $e_2$, están $x_1 = 10$ y $x_2 = 20$; bajo
+$y_3$, la holgura de los tableros, $h_3 = 10$; bajo $y_1$ e $y_2$, que son básicas, ceros, como
+$h_1 = h_2 = 0$. Las dos bases se complementan: son básicas en el dual $y_1$ e $y_2$, las parejas de
+las holguras que no son básicas en el primal. Basta resolver uno de los dos problemas.
+
+## Los signos: multiplicador, variable dual y precio sombra {#sec-dualidad-signos}
+
+Tres nombres designan números muy parecidos, y sus signos se confunden con facilidad. En un
+máximo:
+
+- **Multiplicador simplex.** Es $y^{\mathsf T} = c_B^{\mathsf T} B^{-1}$, el número de la fila $z$
+  bajo la holgura $h_i$. Se refiere a la restricción **tal como está en la tabla**: escrita como
+  $\le$, con su holgura. En una tabla óptima no es negativo, porque la tabla es dual factible.
+- **Variable dual.** Es la variable $y_i$ del problema dual, asociada a la restricción **tal como
+  está en el modelo**. Su signo lo fija la @tbl-conversion: $y_i \ge 0$ si la restricción es $\le$,
+  $y_i \le 0$ si es $\ge$, libre si es $=$. Si la restricción es $\le$, su variable dual es su
+  multiplicador simplex. Si es $\ge$ y para la tabla se escribe como $-a_i^{\mathsf T} x \le -b_i$
+  (capítulo 4), el multiplicador es el de la restricción multiplicada por $-1$, y la variable dual
+  de la restricción original es ese número **con el signo cambiado**.
+- **Precio sombra.** Es el cambio del valor óptimo de la función objetivo cuando el lado derecho
+  $b_i$ **aumenta** en una unidad, mientras la base óptima no cambie (capítulo 7). Como
+  $z = y^{\mathsf T} b$ y los multiplicadores no dependen de $b$, es la variable dual $y_i$ de la
+  restricción tal como está escrita. Su signo sale de su significado: más de un recurso ($\le$) no
+  puede bajar la utilidad máxima, y una exigencia mayor ($\ge$) no puede subirla. En un mínimo es al
+  revés: una exigencia mayor ($\ge$) no puede bajar el costo mínimo, y su precio sombra es positivo o
+  cero, como el $u_1 = 50$ de la compra de tableros.
+
+Con el contrato $x_1 \ge 12$ se ven los tres. La tabla óptima del simplex dual–primal (capítulo 4)
+es la @tbl-dual-contrato-opt.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $30$ | $0$ | $20$ | $960$ |
+| $x_2$ | $0$ | $1$ | $1$ | $0$ | $2$ | $16$ |
+| $h_2$ | $0$ | $0$ | $-2$ | $1$ | $-3$ | $6$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $12$ |
+
+: Tabla óptima del caso con el contrato escrito como $-x_1 \le -12$ (sin tableros): bajo $h_4$, el multiplicador 20. {#tbl-dual-contrato-opt .simplex}
+
+Bajo $h_1$, el multiplicador del corte es 30: es su variable dual, $y_1 = 30$, y su precio sombra
+(con 41 h de corte, el óptimo es $(12, 17)$ con $z = 990$, 30 M\$ más). Bajo $h_4$, el multiplicador
+es 20, pero es el de $-x_1 \le -12$. La variable dual de $x_1 \ge 12$ es $y_3 = -20$, la solución del
+dual de @exm-dual-contrato, y también su precio sombra: con un contrato de 13 escritorios, el óptimo
+es $(13, 14)$ con $z = 940$, 20 M\$ menos.
+
+Los solvers agregan sus propias convenciones. JuMP define la dualidad de manera independiente del
+sentido de la función objetivo: el signo de `JuMP.dual` depende solo del sentido de la restricción,
+negativo o cero para una $\le$ y positivo o cero para una $\ge$, en un máximo y en un mínimo. Su
+manual advierte que esta convención difiere de la de algunos textos de programación lineal y, para
+un modelo lineal, recomienda `JuMP.shadow_price` y `JuMP.reduced_cost`.^[JuMP, manual, «Dual
+solution values»: <https://jump.dev/JuMP.jl/stable/manual/solutions/>; la convención viene de la
+dualidad cónica de MathOptInterface: <https://jump.dev/MathOptInterface.jl/stable/background/duality/>.]
+`JuMP.shadow_price` es «el cambio de la función objetivo por una relajación infinitesimal de la
+restricción»: relajar una $\le$ es subir su lado derecho, y relajar una $\ge$ es bajarlo. Por eso es
+positivo o cero en un máximo y negativo o cero en un mínimo, cualquiera sea el sentido de la
+restricción; según su documentación, en un mínimo es `JuMP.dual` para una $\le$ y su opuesto para
+una $\ge$, y en un máximo, al revés.^[JuMP, documentación de `shadow_price` (versión 1.32):
+<https://jump.dev/JuMP.jl/stable/api/JuMP/>.] En Pyomo, la documentación del sufijo `dual` no fija
+un signo;^[Pyomo, «Suffixes»:
+<https://pyomo.readthedocs.io/en/stable/explanation/modeling/math_programming/suffixes.html>.] con
+HiGHS, sus valores son las variables duales del libro, el cambio de la función objetivo cuando el
+lado derecho aumenta. La @tbl-signos reúne los valores del caso con contrato, obtenidos con JuMP y
+con Pyomo (*código en el lado J: `ej-06-02`*).
+
+| Dónde se lee | Corte: $2x_1 + x_2 \le 40$ | Contrato: $x_1 \ge 12$ |
+|:---|:---:|:---:|
+| Multiplicador simplex: fila $z$ bajo la holgura (contrato escrito como $-x_1 \le -12$) | $30$ ($\ge 0$) | $20$ ($\ge 0$) |
+| Variable dual (@tbl-conversion) | $y_1 = 30$ ($\ge 0$) | $y_3 = -20$ ($\le 0$) |
+| Precio sombra: cambio de $z$ si $b_i$ aumenta en una unidad | $30$ ($\ge 0$) | $-20$ ($\le 0$) |
+| `JuMP.dual` | $-30$ ($\le 0$) | $20$ ($\ge 0$) |
+| `JuMP.shadow_price`: cambio de $z$ al relajar la restricción | $30$ ($\ge 0$) | $20$ ($\ge 0$) |
+| Pyomo con HiGHS, sufijo `dual` | $30$ ($\ge 0$) | $-20$ ($\le 0$) |
+
+: Dónde se lee y qué signo tiene el valor dual de una restricción en un máximo, con el caso con contrato (M\$ por hora de corte y M\$ por escritorio). {#tbl-signos}
+
+En la @tbl-signos, la variable dual y el precio sombra coinciden, pero no siempre es así. Coinciden
+mientras la base óptima no cambie: el aumento de una unidad tiene que caber en el rango del lado
+derecho (capítulo 7), porque fuera de él la pendiente de $z$ es otra. Además, en un óptimo
+degenerado puede haber más de una solución dual, y la variable dual que entrega el simplex (o el
+solver) vale como precio sombra solo hacia un lado (@sec-sensibilidad-solver).
+
+Cada herramienta informa el valor de la restricción **tal como se escribió**: si en el modelo el
+contrato se escribe como $-x_1 \le -12$, `JuMP.dual` entrega $-20$, `JuMP.shadow_price` 20 y Pyomo
+20. En un mínimo cambian los signos que dependen del sentido de la optimización. En la compra de
+tableros, con 25 pallets de primera el costo mínimo sube de 5.200 a 5.250 M\$: el precio sombra es
+$u_1 = 50$, y es lo que entregan `JuMP.dual` y Pyomo; `JuMP.shadow_price` entrega $-50$, porque
+relajar la restricción es pedir menos pallets, y el costo baja. La regla práctica: antes de
+interpretar un valor dual, pruebe la herramienta con un caso cuya respuesta conozca, o cambie el
+lado derecho en una unidad y vuelva a resolver.
+
+## Cuatro situaciones de una tabla {#sec-dualidad-situaciones}
+
+Con la dualidad, cada tabla simplex se puede mirar desde los dos problemas. Su lado derecho es una
+solución del primal; si ningún lado derecho es negativo, la base es **primal factible**. Su fila $z$
+trae los multiplicadores y los costos reducidos; si ninguno es negativo, los multiplicadores son una
+solución factible del dual, y la base es **dual factible** (es lo que este libro ha llamado
+«cumplir el criterio de optimalidad»). Hay cuatro combinaciones, y cada una dice qué método usar (@tbl-situaciones):
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Holguras complementarias
+
+::: {.nonincremental}
+- En un par de soluciones óptimas: si una restricción del primal tiene **holgura**, su variable dual vale **cero**; si una variable del primal es **positiva**, su restricción dual se cumple con **igualdad**
+:::
+
+. . .
+
+- Los tableros sobran ($h_3 = 10$): $y_3 = 0$. [Un recurso que sobra tiene precio cero.]{.alerta}
+- $x_1 = 10 > 0$ y $x_2 = 20 > 0$: las dos restricciones duales, con igualdad
+
+$$
+2\,y_1 + y_2 = 40, \qquad y_1 + 2\,y_2 = 30 \qquad\Rightarrow\qquad
+y_1 = \tfrac{50}{3},\quad y_2 = \tfrac{20}{3}
+$$
+
+- Un producto que se fabrica deja **exactamente** lo que valen sus recursos
+
+## El dual en la tabla del primal
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $\tfrac{50}{3}$ | $\tfrac{20}{3}$ | $0$ | $1.000$ |
+| $x_1$ | $1$ | $0$ | $\tfrac{2}{3}$ | $-\tfrac{1}{3}$ | $0$ | $10$ |
+| $x_2$ | $0$ | $1$ | $-\tfrac{1}{3}$ | $\tfrac{2}{3}$ | $0$ | $20$ |
+| $h_3$ | $0$ | $0$ | $-\tfrac{4}{3}$ | $-\tfrac{1}{3}$ | $1$ | $10$ |
+
+: La tabla óptima del caso: el plan en el lado derecho; los precios y los excedentes del dual en la fila $z$. {#tbl-p-dual-spx-t2 .simplex}
+
+- **Plan**, en el lado derecho; **precios** $y$, en la fila $z$ bajo las holguras
+- **Excedentes del dual**, en la fila $z$ bajo $x_1$ y $x_2$: $y^{\mathsf T} a_j - c_j$
+- **Valor**, en la esquina: $z = w = 1.000$
+
+## Optimalidad = factibilidad del dual
+
+- La fila $z$ sin negativos: precios no negativos que cumplen **todas** las restricciones duales
+- Un negativo en la fila $z$ es una restricción dual que **no se cumple**
+- Tabla inicial: el $-40$ bajo $x_1$ dice que, con precios $(0, 0, 0)$, los recursos de un escritorio valen 0 y deja 40: conviene fabricarlo
+
+. . .
+
+- Cada columna es una **pareja**: $x_j$ con el excedente $e_j$ de su restricción dual; $h_i$ con $y_i$
+- En cada pareja, **uno de los dos es cero**: $x_1 = 10$ y $e_1 = 0$; $h_1 = 0$ e $y_1 = \tfrac{50}{3}$; $h_3 = 10$ e $y_3 = 0$
+- La tabla óptima del dual contiene la del primal: basta resolver uno de los dos
+
+## Tres números, tres signos
+
+En un máximo:
+
+- **Multiplicador simplex** $y^{\mathsf T} = c_B^{\mathsf T} B^{-1}$: fila $z$ bajo la holgura, de la restricción **escrita como $\le$**; en la tabla óptima, $\ge 0$
+- **Variable dual** de la restricción **tal como está en el modelo**: $\le$ → $y_i \ge 0$; $\ge$ → $y_i \le 0$; $=$ → libre
+- **Precio sombra:** cambio de $z$ si $b_i$ **aumenta** en una unidad; es la variable dual
+
+. . .
+
+- Una $\ge$ escrita como $-a_i^{\mathsf T} x \le -b_i$: su multiplicador **cambia de signo**
+- Contrato: 20 bajo $h_4$ (de $-x_1 \le -12$); $y_3 = -20$ (de $x_1 \ge 12$): con 13 escritorios, $z = 940$, [20 M\$ menos]{.alerta}
+- En un mínimo, al revés: una exigencia mayor ($\ge$) no baja el costo; compra de tableros, $u_1 = 50$
+
+## Dónde se lee y qué signo tiene
+
+| Dónde se lee | Corte ($\le$) | Contrato ($\ge$) |
+|:---|:---:|:---:|
+| Multiplicador simplex (contrato como $-x_1 \le -12$) | $30$ | $20$ |
+| Variable dual, precio sombra | $30$ | $-20$ |
+| `JuMP.dual` (signo según la restricción: $\le$ → $\le 0$, $\ge$ → $\ge 0$) | $-30$ | $20$ |
+| `JuMP.shadow_price` (cambio de $z$ al **relajar**) | $30$ | $20$ |
+| Pyomo con HiGHS, sufijo `dual` | $30$ | $-20$ |
+
+: Caso con contrato (máximo): corte y contrato. {#tbl-p-signos}
+
+- En un mínimo, `JuMP.shadow_price` es $\le 0$: en la compra de tableros, $-50$ (`JuMP.dual` y Pyomo: $50$)
+- Variable dual = precio sombra **mientras la base no cambie**; en un óptimo degenerado, solo hacia un lado (capítulo 7)
+- [Antes de interpretar un dual, pruebe la herramienta con un caso conocido.]{.alerta}
+
+## Cuatro situaciones de una tabla
+
+- Lado derecho sin negativos: **primal factible**
+- Fila $z$ sin negativos: **dual factible** (el criterio de optimalidad)
+:::
+
+| | Dual factible (fila $z$ sin negativos) | Dual no factible (fila $z$ con negativos) |
+|:---:|:---:|:---:|
+| **Primal factible** (lado derecho sin negativos) | Óptima: fin | Simplex primal (capítulo 2) |
+| **Primal no factible** (lado derecho con negativos) | Simplex dual (capítulo 3) | Fase 1 (capítulo 4) |
+
+: Las cuatro situaciones de una tabla y el método que corresponde. {#tbl-situaciones}
+
+::: {.content-hidden when-profile="p"}
+
+En el libro aparecen las cuatro:
+
+- la tabla inicial del caso (@tbl-spx-t0) es primal factible pero no dual factible: el simplex
+  primal la lleva a la óptima;
+- la tabla inicial de la compra de tableros (@tbl-asr-t0) es dual factible pero no primal factible:
+  el simplex dual la lleva a la óptima;
+- la tabla inicial del caso con la demanda mínima (capítulo 4) no es ni una cosa ni la otra: la
+  fase 1 la lleva a una tabla primal factible, y desde ahí sigue el simplex primal;
+- las tablas finales (@tbl-spx-t2, @tbl-asr-t2) son primal y dual factibles a la vez: óptimas.
+
+La casilla de abajo a la derecha, con negativos en el lado derecho y en la fila $z$, es la única en
+que ningún método puede partir tal cual: el simplex primal necesita un lado derecho sin negativos,
+y el simplex dual, una fila $z$ sin negativos. Ahí entra la fase 1 del capítulo 4. En el simplex
+dual–primal, la fase 1 **cambia la fila $z$**: reemplaza por un momento la función objetivo por una
+**temporal**, con coeficiente $-1$ en cada variable de decisión no básica. Sus costos reducidos pasan
+a ser $+1$, la fila $z$ queda sin negativos y la tabla salta a la casilla de abajo a la izquierda,
+donde el simplex dual ordinario la lleva hasta un lado derecho sin negativos. La fase 2 repone la
+función objetivo original: se reescribe la fila $z$ con los costos originales y se ajusta a la base
+actual (ceros bajo las básicas). Si quedan negativos en la fila $z$, la tabla está en la casilla de
+arriba a la derecha, y sigue el simplex primal. En el caso con el contrato $x_1 \ge 12$ (sin la
+fila de los tableros, como en el capítulo 4), la tabla recorre las cuatro casillas
+(@tbl-situaciones-recorrido):
+
+- **Abajo a la derecha.** La tabla inicial tiene $h_4 = -12$ en el lado derecho y $-40$ y $-30$ en
+  la fila $z$.
+- **Abajo a la izquierda.** Con la función objetivo temporal $-x_1 - x_2$, la fila $z$ tiene $1$ y
+  $1$ bajo $x_1$ y $x_2$: es dual factible.
+- **Arriba a la izquierda.** Simplex dual: sale $h_4$; en su fila solo $x_1$ tiene coeficiente
+  negativo ($\left|\tfrac{1}{-1}\right| = 1$), y entra. El lado derecho, $16$, $38$ y $12$, ya no
+  tiene negativos: la tabla es óptima para la función temporal, en el vértice $(12, 0)$. Fin de la
+  fase 1.
+- **Arriba a la derecha.** Fase 2: con la utilidad original, la fila $z$ ajustada tiene $-30$ bajo
+  $x_2$ y $-40$ bajo $h_4$, con $z = 480$.
+- **Arriba a la izquierda.** Dos iteraciones del simplex primal (entra $h_4$ y después $x_2$)
+  llevan a la tabla óptima (@tbl-dual-contrato-opt): $(12, 16)$ con $z = 960$.
+
+| Paso | Fila $z$ | Esquina | Lado derecho | Casilla |
+|:---|:---:|:---:|:---:|:---|
+| Inicial | $(-40,\ -30,\ 0,\ 0,\ 0)$ | $0$ | $(40,\ 50,\ -12)$ | abajo a la derecha |
+| Fase 1: función temporal | $(1,\ 1,\ 0,\ 0,\ 0)$ | $0$ | $(40,\ 50,\ -12)$ | abajo a la izquierda |
+| Fase 1: entra $x_1$ | $(0,\ 1,\ 0,\ 0,\ 1)$ | $-12$ | $(16,\ 38,\ 12)$ | arriba a la izquierda |
+| Fase 2: función original | $(0,\ -30,\ 0,\ 0,\ -40)$ | $480$ | $(16,\ 38,\ 12)$ | arriba a la derecha |
+| Fase 2: óptima | $(0,\ 0,\ 30,\ 0,\ 20)$ | $960$ | $(16,\ 6,\ 12)$ | arriba a la izquierda |
+
+: El simplex dual–primal en el caso con el contrato $x_1 \ge 12$, casilla por casilla. Fila $z$ bajo $x_1$, $x_2$, $h_1$, $h_2$, $h_4$; función temporal $-x_1 - x_2$ en la fase 1 y original $40x_1 + 30x_2$ en la fase 2; lado derecho de las filas de las básicas ($h_1$, $h_2$, $h_4$; después $h_1$, $h_2$, $x_1$; en el óptimo, $x_2$, $h_2$, $x_1$). {#tbl-situaciones-recorrido}
+
+Si la fila que debe salir no tiene coeficientes negativos, la fase 1 se detiene: el primal es
+infactible. Los métodos con variables artificiales (la M grande y las dos fases) salen de la misma
+casilla de otra manera: agregan variables para que la tabla inicial sea primal factible (y, en las dos fases, usan además
+una función objetivo propia en la fase 1), es decir, cambian de tabla para empezar en la casilla de arriba a la derecha. La fase 1 del dual–primal, en
+cambio, cambia la función objetivo para empezar en la casilla de abajo a la izquierda.
+
+El simplex primal recorre la fila de arriba (mantiene la factibilidad primal) hasta la esquina
+óptima; el simplex dual recorre la columna de la izquierda (mantiene la factibilidad dual).
+
+## El simplex dual, visto desde el dual {#sec-dualidad-sdual}
+
+El dual del caso (@eq-dual-caso) es un mínimo con costos no negativos y restricciones $\ge$, como
+la compra de tableros del capítulo 3: el simplex dual parte desde el origen sin preparación. Cada
+restricción se escribe con su excedente, $-2y_1 - y_2 - 3y_3 + e_1 = -40$. Como en el capítulo 3,
+la tabla maximiza $-w$: la primera fila es la de $-w$, con los costos 40, 50 y 80 con signo
+positivo, y su lado derecho es el valor de $-w$.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Las cuatro, en los capítulos anteriores
+
+- Tabla inicial del caso: primal factible → **simplex primal**
+- Tabla inicial de la compra de tableros: dual factible → **simplex dual**
+- Tabla inicial del caso con $x_1 \ge 12$: ninguna de las dos → **fase 1**, y luego simplex primal
+- Tablas finales: las dos cosas → **óptimas**
+
+. . .
+
+- El simplex primal recorre la **fila de arriba**; el simplex dual, la **columna de la izquierda**
+- Abajo a la derecha, ningún método parte tal cual: la fase 1 cambia **por un momento** la función objetivo
+
+## La fase 1 del dual–primal, casilla por casilla
+
+Caso con el contrato $x_1 \ge 12$, sin tableros; fila $z$ bajo $x_1$, $x_2$, $h_1$, $h_2$, $h_4$:
+
+- **Abajo a la derecha:** $h_4 = -12$; fila $z$ $(-40, -30, 0, 0, 0)$
+- **Abajo a la izquierda:** función **temporal** $-x_1 - x_2$; fila $z$ $(1, 1, 0, 0, 0)$, dual factible
+- **Arriba a la izquierda:** simplex dual, sale $h_4$, entra $x_1$ ($\left|\tfrac{1}{-1}\right| = 1$); lado derecho $16$, $38$, $12$; fila $z$ $(0, 1, 0, 0, 1)$: fin de la fase 1
+- **Arriba a la derecha:** fase 2, la utilidad original, fila $z$ ajustada: $(0, -30, 0, 0, -40)$, $z = 480$
+- **Arriba a la izquierda:** dos iteraciones del simplex primal: $(12, 16)$, $z = 960$
+
+. . .
+
+- La M grande y las dos fases agregan variables para **empezar** arriba a la derecha
+
+## El simplex dual, visto desde el dual
+
+- El dual del caso es un mínimo con costos no negativos y restricciones $\ge$: el simplex dual parte del origen
+- Cada restricción con su excedente: $-2y_1 - y_2 - 3y_3 + e_1 = -40$; la tabla maximiza $-w$
+:::
+
+| Base | $y_1$ | $y_2$ | $y_3$ | $e_1$ | $e_2$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $-w$ | $40$ | $50$ | $80$ | $0$ | $0$ | $0$ |
+| $e_1$ | $-2$ | $-1$ | $-3$ | $1$ | $0$ | $-40$ |
+| $e_2$ | $-1$ | $-2$ | $-2$ | $0$ | $1$ | $-30$ |
+
+: Un mínimo con costos no negativos: la tabla inicial cumple el criterio de optimalidad. {#tbl-min-t0 .simplex entra="y_1" sale="e_1"}
+
+::: {.content-hidden when-profile="p"}
+
+Sale $e_1$ ($-40$). Los cocientes, en valor absoluto, son $\left|\tfrac{40}{-2}\right| = 20$,
+$\left|\tfrac{50}{-1}\right| = 50$ y $\left|\tfrac{80}{-3}\right| \approx 26{,}7$; entra $y_1$:
+
+:::
+
+::: {.content-visible when-profile="p"}
+- Sale $e_1$ ($-40$); cocientes $20$, $50$ y $26{,}7$: **entra $y_1$**
+
+## El dual: primera iteración
+:::
+
+| Base | $y_1$ | $y_2$ | $y_3$ | $e_1$ | $e_2$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $-w$ | $0$ | $30$ | $20$ | $20$ | $0$ | $-800$ |
+| $y_1$ | $1$ | $\tfrac{1}{2}$ | $\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $0$ | $20$ |
+| $e_2$ | $0$ | $-\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $-\tfrac{1}{2}$ | $1$ | $-10$ |
+
+: Primera iteración del simplex dual: sale $e_1$, entra $y_1$. {#tbl-min-t1 .simplex entra="y_2" sale="e_2"}
+
+::: {.content-hidden when-profile="p"}
+
+Sale $e_2$ ($-10$). Los cocientes, en valor absoluto, son $\left|\tfrac{30}{-3/2}\right| = 20$,
+$\left|\tfrac{20}{-1/2}\right| = 40$ y $\left|\tfrac{20}{-1/2}\right| = 40$; entra $y_2$:
+
+:::
+
+::: {.content-visible when-profile="p"}
+- Sale $e_2$ ($-10$); cocientes $20$, $40$ y $40$: **entra $y_2$**
+
+## El dual: segunda iteración
+:::
+
+| Base | $y_1$ | $y_2$ | $y_3$ | $e_1$ | $e_2$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $-w$ | $0$ | $0$ | $10$ | $10$ | $20$ | $-1.000$ |
+| $y_1$ | $1$ | $0$ | $\tfrac{4}{3}$ | $-\tfrac{2}{3}$ | $\tfrac{1}{3}$ | $\tfrac{50}{3}$ |
+| $y_2$ | $0$ | $1$ | $\tfrac{1}{3}$ | $\tfrac{1}{3}$ | $-\tfrac{2}{3}$ | $\tfrac{20}{3}$ |
+
+: Segunda iteración: sale $e_2$, entra $y_2$; tabla factible y óptima. {#tbl-min-t2 .simplex}
+
+::: {.content-hidden when-profile="p"}
+
+El óptimo es $y = (\tfrac{50}{3}, \tfrac{20}{3}, 0)$ con $w = 1.000$. Ahora lea en cada tabla la
+fila $-w$ como se explicó en @sec-dualidad-tabla: bajo $e_1$ y $e_2$, un plan $(x_1, x_2)$; bajo
+$y_1$, $y_2$ e $y_3$, sus holguras. La @tbl-sdual-espejo lo muestra iteración por iteración.
+
+:::
+
+::: {.content-visible when-profile="p"}
+- Óptimo: $y = (\tfrac{50}{3}, \tfrac{20}{3}, 0)$, $w = 1.000$
+- En la fila $-w$: bajo $e_1$ y $e_2$, el plan $x_1 = 10$, $x_2 = 20$; bajo $y_3$, $h_3 = 10$
+
+## El espejo
+:::
+
+| Iteración del simplex dual en el dual | Fila $-w$ bajo $e_1$, $e_2$ | Fila $-w$ bajo $y_1$, $y_2$, $y_3$ | $w$ |
+|:---:|:---:|:---:|:---:|
+| Inicial (@tbl-min-t0) | $(0, 0)$ | $(40, 50, 80)$ | 0 |
+| Primera (@tbl-min-t1) | $(20, 0)$ | $(0, 30, 20)$ | 800 |
+| Segunda (@tbl-min-t2) | $(10, 20)$ | $(0, 0, 10)$ | 1.000 |
+
+: El simplex dual en el dual reproduce el simplex primal en el primal. {#tbl-sdual-espejo}
+
+::: {.content-visible when-profile="p"}
+- Son los vértices $(0, 0) \to (20, 0) \to (10, 20)$ del simplex primal, con sus holguras y su $z$
+
+. . .
+
+[El simplex dual aplicado a un problema hace los mismos pasos que el simplex primal aplicado a su dual.]{.alerta}
+
+## Certificados: probar que no hay solución
+
+- Un óptimo se prueba con un plan y unos precios con el mismo valor. ¿Y un `INFEASIBLE`?
+- Patio de 6 cargas, como $\le$: $-4x_1 - x_2 \le -24$, $-2x_1 - x_2 \le -16$, $x_1 + x_2 \le 6$
+- Con $y = (0, 1, 2)$: $(-2 + 2)\,x_1 + (-1 + 2)\,x_2 \le -16 + 12$, o sea [$x_2 \le -4$: imposible]{.alerta}
+
+. . .
+
+::: {.nonincremental}
+- **Lema de Farkas:** para $A\,x \le b$, $x \ge 0$, ocurre **exactamente una**:
+  1. hay un $x \ge 0$ con $A\,x \le b$
+  2. hay un $y \ge 0$ con $y^{\mathsf T} A \ge 0$ e $y^{\mathsf T} b < 0$
+:::
+
+- Las dos a la vez no: $0 \le y^{\mathsf T} A\,x \le y^{\mathsf T} b < 0$
+- Siempre una: el dual de $\max\ 0$ es factible ($y = 0$); si el primal es infactible, el dual es **no acotado**
+
+## El certificado está en la tabla
+
+- **Simplex dual** (capítulo 3): la fila de $x_2$, $0\,x_1 + x_2 + 0\,h_1 + h_2 + 2\,h_3 = -4$
+  - bajo las holguras, $y = (0, 1, 2)$; bajo $x$, $y^{\mathsf T}A = (0, 1)$; lado derecho $-4$
+  - [«la fila que sale no tiene negativos» **es** un certificado]{.alerta}
+- **Fase 1** (capítulo 4, 80 tableros): $\tfrac43$ del corte $+\ \tfrac13$ del armado: $3x_1 + 2x_2 \le 70$, y se exigen 80
+- **No acotado** (capítulo 2): punto $(0, 0)$ y dirección $d = (1, 0)$: $d \ge 0$, $A\,d \le 0$, $c^{\mathsf T} d = 40 > 0$
+
+## El solver también lo entrega
+
+| Resultado | Certificado | JuMP |
+|:---:|:---:|:---:|
+| Infactible | $y \ge 0$, $y^{\mathsf T} A \ge 0$, $y^{\mathsf T} b < 0$ | `INFEASIBLE`; `dual_status`: `INFEASIBILITY_CERTIFICATE`; `JuMP.dual` |
+| No acotado | punto factible y $d \ge 0$, $A\,d \le 0$, $c^{\mathsf T} d > 0$ | `DUAL_INFEASIBLE`; `primal_status`: `INFEASIBILITY_CERTIFICATE`; `JuMP.value` |
+
+: Certificados en JuMP. {#tbl-p-certificados}
+
+- Patio de 6 cargas con HiGHS: `JuMP.dual` = $(0, 1, -2)$, el certificado con los signos de JuMP
+- 80 tableros: $(-4, -1, 3) = -3 \cdot (\tfrac43, \tfrac13, -1)$: [el solver puede escalarlo]{.alerta}
+
+## Código en el lado J: `ej-06-05`
+
+Notebook ya ejecutado, con la solución, o para ejecutarlo y modificarlo en Colab:
+
+::: {.nonincremental}
+- **Julia (JuMP):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-06-05.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-06-05.ipynb)
+- **Python (Pyomo):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-06-05.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-06-05.ipynb)
+:::
+
+## Discusión
+
+- **Dos problemas, una respuesta:** el primal decide cuánto fabricar; el dual, cuánto vale cada recurso
+- **Un certificado que cualquiera puede revisar:** un plan y unos precios factibles con el mismo valor son óptimos; unos multiplicadores que llevan a una contradicción prueban que no hay plan
+- **La tabla habla de los dos problemas:** el lado derecho es un plan; la fila $z$, unos precios
+- **El valor de un recurso depende de la base:** los precios sombra valen mientras la base no cambie (capítulo 7)
+
+## Resumen
+
+- El dual busca la **mejor cota**: $\min\ b^{\mathsf T}y$, $A^{\mathsf T}y \ge c$, $y \ge 0$; otras formas, con las reglas de conversión
+- **Débil:** todo plan factible vale a lo más lo que vale todo vector de precios factible; **fuerte:** en el óptimo, iguales
+- Si uno tiene óptimo, el otro también; si uno es no acotado, el otro es infactible
+- **Holguras complementarias:** recurso que sobra, precio cero; producto que se fabrica, restricción dual activa
+- Los precios sombra están en la fila $z$ de la tabla óptima, bajo las holguras
+- Una $\ge$ escrita como $\le$ cambia el signo de su multiplicador; cada solver tiene su convención
+- Primal factible, dual factible, las dos (óptima) o ninguna (fase 1)
+- El simplex dual en un problema es el simplex primal en su dual
+- **Certificados:** infactible, $y \ge 0$ con $y^{\mathsf T}A \ge 0$ e $y^{\mathsf T}b < 0$ (Farkas); no acotado, una dirección $d$ con $c^{\mathsf T}d > 0$
+
+## Para seguir
+
+::: {.nonincremental}
+- **Lado A:** capítulo 6 completo
+- **Lado B:** ejercicios del capítulo 6
+- **Lado J:** código de `ej-06-01` (dual del caso), `ej-06-02` (con contrato), `ej-06-03` (compra de tableros), `ej-06-04` (primal y dual infactibles) y `ej-06-05` (certificado de infactibilidad), en JuMP y Pyomo
+:::
+:::
+
+::: {.content-hidden when-profile="p"}
+
+Son exactamente los vértices $(0, 0) \to (20, 0) \to (10, 20)$ del simplex primal del capítulo 2,
+con sus holguras y su valor de $z$. **El simplex dual aplicado a un problema hace los mismos pasos
+que el simplex primal aplicado a su dual.** De ahí su nombre: mantiene la factibilidad del dual (el
+criterio de optimalidad del primal) y busca la optimalidad del dual (la factibilidad del primal).
+
+## Certificados: cómo probar que no hay solución {#sec-dualidad-certificados}
+
+Un óptimo trae su prueba: un plan y unos precios factibles con el mismo valor (dualidad fuerte), que
+cualquiera puede revisar sin repetir el simplex. ¿Y cuando el solver informa `INFEASIBLE`? Decir
+«no encontré ningún plan» no prueba que no exista. Los multiplicadores vuelven a servir: esta vez,
+para combinar las restricciones hasta llegar a una **contradicción**.
+
+**Combinar hasta una contradicción.** Tome la compra de tableros con el patio de 6 cargas
+(@sec-sdual-infactible), con las restricciones escritas como $\le$, como en la tabla del capítulo 3:
+
+$$
+\begin{alignedat}{5}
+-4\,x_1 & {}-{} & x_2 & {}\le{} & -24 & \qquad [y_1]\\
+-2\,x_1 & {}-{} & x_2 & {}\le{} & -16 & \qquad [y_2]\\
+x_1 & {}+{} & x_2 & {}\le{} & 6 & \qquad [y_3]
+\end{alignedat}
+$$
+
+Con los multiplicadores $y = (0, 1, 2)$, la suma es
+$(-2 + 2)\,x_1 + (-1 + 2)\,x_2 \le -16 + 2 \cdot 6$, es decir, $x_2 \le -4$, imposible con
+$x_2 \ge 0$. Es el argumento que ya apareció en la @tbl-resultados-par: 6 cargas traen a lo más 12
+pallets de segunda, y hacen falta 16. Los multiplicadores $y$ son el **certificado de
+infactibilidad**: con ellos, cualquiera puede comprobar con una suma que ningún plan cumple las tres
+restricciones.
+
+::: {.callout-important}
+## Lema de Farkas
+
+Para un sistema $A\,x \le b$, $x \ge 0$, ocurre **exactamente una** de estas dos cosas:
+
+1. hay un $x \ge 0$ con $A\,x \le b$ (el sistema es factible);
+2. hay un $y \ge 0$ con $y^{\mathsf T} A \ge 0$ e $y^{\mathsf T} b < 0$ (un certificado de
+   infactibilidad).
+:::
+
+Las dos no pueden ocurrir a la vez: si $x$ fuera factible, sería
+$0 \le (y^{\mathsf T} A)\,x = y^{\mathsf T} (A\,x) \le y^{\mathsf T} b < 0$, una contradicción. La
+combinación $y^{\mathsf T} A\,x \le y^{\mathsf T} b$ tiene un lado izquierdo que no es negativo
+(coeficientes no negativos por variables no negativas) y un lado derecho negativo. Que **siempre**
+ocurra una de las dos sale de la @tbl-resultados-par. El modelo $\max\ 0$ s.a. $A\,x \le b$,
+$x \ge 0$ tiene por dual $\min\ b^{\mathsf T} y$ s.a. $A^{\mathsf T} y \ge 0$, $y \ge 0$. Ese dual
+nunca es infactible, porque $y = 0$ lo cumple. Si el primal es infactible, la tabla deja al dual
+como no acotado: hay precios factibles con $b^{\mathsf T} y$ tan negativo como se quiera, y
+cualquiera de ellos con $b^{\mathsf T} y < 0$ es un certificado. Si $y$ es un certificado, también
+lo es $t\,y$ para todo $t > 0$: el certificado es una **dirección** del dual.
+
+**El certificado está en la tabla.** Cada fila de una tabla simplex es una combinación de las filas
+originales, y sus multiplicadores son los coeficientes bajo las holguras: en la tabla, esas
+columnas contienen $B^{-1}$ (capítulo 5). En la tabla final del simplex dual para el patio de 6
+cargas (@tbl-asrinf-t3), la fila de $x_2$ dice
+
+$$
+0\,x_1 + 1\,x_2 + 0\,h_1 + 1\,h_2 + 2\,h_3 = -4 .
+$$
+
+Bajo $h_1$, $h_2$ y $h_3$ están $0$, $1$ y $2$: el certificado. Bajo $x_1$ y $x_2$, $y^{\mathsf T} A =
+(0, 1)$, sin negativos; en el lado derecho, $y^{\mathsf T} b = -4 < 0$. La regla del capítulo 3,
+«si la fila que sale no tiene coeficientes negativos, el problema es infactible», dice exactamente
+eso: esa fila **es** un certificado de Farkas.
+
+La fase 1 también entrega uno. En el ejemplo de exactamente 80 tableros (@tbl-inf-f1), la fila $z$
+de la fase 1 trae $\tfrac{4}{3}$ bajo $h_1$ y $\tfrac{1}{3}$ bajo $h_2$:
+$\tfrac{4}{3}\,(2x_1 + x_2) + \tfrac{1}{3}\,(x_1 + 2x_2) = 3x_1 + 2x_2 \le \tfrac{4}{3} \cdot 40 +
+\tfrac{1}{3} \cdot 50 = 70$. Con las horas de corte y de armado se usan a lo más 70 tableros, y la
+igualdad exige 80: la diferencia, 10, es el mínimo de la fase 1. (El multiplicador de una
+restricción de igualdad puede tener cualquier signo; aquí, $-1$: se resta la igualdad.)
+
+**El certificado de un problema no acotado.** Un problema no acotado también se prueba: con un punto
+factible y una **dirección** $d \ge 0$ con $A\,d \le 0$ y $c^{\mathsf T} d > 0$ (capítulos 1 y 2),
+todos los puntos del rayo son factibles y $z$ crece sin límite. Es el lema de Farkas aplicado al
+dual: $d$ prueba que ningún $y \ge 0$ cumple $A^{\mathsf T} y \ge c$. En el modelo sin los talleres
+(@tbl-spx-noacot), el punto $(0, 0)$ y la dirección $d = (1, 0)$, la columna de entrada sin
+positivos, bastan.
+
+| Resultado | Certificado | Qué se comprueba | Dónde se lee |
+|:---:|:---:|:---:|:---:|
+| Óptimo | Un plan $x$ y unos precios $y$ | $x$ e $y$ factibles, $c^{\mathsf T} x = b^{\mathsf T} y$ | Tabla óptima: lado derecho y fila $z$ |
+| Infactible | Multiplicadores $y$ | $y \ge 0$, $y^{\mathsf T} A \ge 0$, $y^{\mathsf T} b < 0$ | Fila sin negativos con lado derecho negativo (simplex dual); fila $z$ al final de la fase 1 |
+| No acotado | Un punto factible $x$ y una dirección $d$ | $d \ge 0$, $A\,d \le 0$, $c^{\mathsf T} d > 0$ | Columna de entrada sin positivos (simplex primal) |
+
+: Los tres resultados de un modelo lineal en forma canónica (máximo) y el certificado que prueba cada uno. {#tbl-certificados}
+
+**El solver también entrega el certificado.** En JuMP, si el estado de término es `INFEASIBLE` y
+`JuMP.dual_status` es `INFEASIBILITY_CERTIFICATE`, `JuMP.dual` entrega un certificado de
+infactibilidad: una dirección del dual en la que su función objetivo mejora. Si el estado es
+`DUAL_INFEASIBLE` y `JuMP.primal_status` es `INFEASIBILITY_CERTIFICATE`, `JuMP.value` entrega una
+dirección del primal en la que la función objetivo mejora.^[JuMP, manual, «Solutions»:
+<https://jump.dev/JuMP.jl/stable/manual/solutions/>; las condiciones que cumplen los certificados, en
+MathOptInterface, «Infeasibility certificates»:
+<https://jump.dev/JuMP.jl/stable/moi/background/infeasibility_certificates/>.] Los signos siguen la
+convención de `JuMP.dual` (@sec-dualidad-signos), y el solver puede escalar la dirección. Con
+HiGHS, en el patio de 6 cargas escrito como en el capítulo 3 (primera y segunda con $\ge$, patio
+con $\le$), `JuMP.dual` entrega $(0, 1, -2)$: los pallets de segunda una vez y el patio dos veces,
+el mismo certificado $(0, 1, 2)$ con los signos de JuMP (no negativo para una $\ge$, no positivo
+para una $\le$). En el ejemplo de los 80 tableros entrega $(-4, -1, 3)$: el certificado de la
+fase 1, $(\tfrac{4}{3}, \tfrac{1}{3}, -1)$, multiplicado por $-3$ (el signo, por la convención de
+JuMP; el 3, por la escala que eligió el solver). En el modelo sin los talleres,
+`JuMP.value` entrega la dirección $(1, 0)$. El certificado de un solver se revisa igual que el del
+libro: se combinan las restricciones con esos multiplicadores y se comprueba la contradicción.
+
+*Código en el lado J: `ej-06-05` (JuMP, Pyomo).*
+
+## Discusión {#sec-dualidad-discusion}
+
+- **Dos problemas, una respuesta.** El primal decide cuánto fabricar; el dual, cuánto vale cada
+  recurso. En el óptimo coinciden: la utilidad máxima es igual al valor de los recursos.
+- **Un certificado que cualquiera puede revisar.** Un plan $x$ y precios $y$ factibles con el mismo
+  valor prueban que los dos son óptimos, sin repetir ningún cálculo del simplex. Cuando no hay
+  óptimo también hay prueba: unos multiplicadores que combinan las restricciones en una
+  contradicción (infactible) o una dirección en la que $z$ crece sin límite (no acotado). Un
+  informe del solver se puede revisar en vez de creerlo.
+- **La tabla habla de los dos problemas.** El lado derecho es un plan; la fila $z$, unos precios.
+  Cada método mantiene uno de los dos factible y busca el otro, y la fase 1 existe porque a veces
+  ninguno de los dos lo es al comenzar.
+- **El valor de un recurso depende de la base.** Los precios sombra $\tfrac{50}{3}$ y $\tfrac{20}{3}$
+  valen mientras la base óptima no cambie. Cuánto se puede cambiar un dato sin que cambie la base es
+  el tema del próximo capítulo.
+
+## Resumen {#sec-dualidad-resumen}
+
+- Los multiplicadores no negativos que cubren la función objetivo dan una cota; el problema dual
+  busca la mejor.
+- Primal $\max\ c^{\mathsf T}x$, $Ax \le b$, $x \ge 0$; dual $\min\ b^{\mathsf T}y$,
+  $A^{\mathsf T}y \ge c$, $y \ge 0$. Otras formas, con las reglas de la @tbl-conversion.
+- Dualidad débil: todo plan factible vale a lo más lo que vale todo vector de precios factible.
+  Dualidad fuerte: en el óptimo, los valores son iguales.
+- Una tabla puede ser primal factible, dual factible, las dos cosas (óptima) o ninguna; cada caso
+  indica el método (@tbl-situaciones). Si no es ninguna, la fase 1 del dual–primal usa una función
+  objetivo temporal que hace dual factible la tabla, y el simplex dual corrige el lado derecho; la
+  fase 2 repone la función objetivo original y sigue con el simplex primal.
+- Multiplicador simplex (fila $z$ bajo la holgura de la restricción escrita como $\le$), variable
+  dual (de la restricción tal como está en el modelo) y precio sombra (cambio de $z$ si el lado
+  derecho aumenta) son el mismo número salvo el signo: una $\ge$ escrita como $\le$ cambia de signo
+  su multiplicador. Los solvers tienen sus propias convenciones (`JuMP.dual`,
+  `JuMP.shadow_price`, @tbl-signos).
+- Si uno de los dos tiene óptimo, el otro también; si uno es no acotado, el otro es infactible; si
+  uno es infactible, el otro es no acotado o infactible (@tbl-resultados-par).
+- Holguras complementarias: recurso que sobra, precio cero; producto que se fabrica, restricción
+  dual activa.
+- Las variables duales son los precios sombra, y están en la fila $z$ de la tabla óptima, bajo las
+  holguras; bajo las variables de decisión están los excedentes de las restricciones duales
+  (@tbl-dual-spx-t2). En cada columna, el valor primal o el número de la fila $z$ es cero.
+- El simplex dual en un problema equivale al simplex primal en su dual.
+- Lema de Farkas: $A\,x \le b$, $x \ge 0$ es infactible si y solo si hay $y \ge 0$ con
+  $y^{\mathsf T} A \ge 0$ e $y^{\mathsf T} b < 0$. Ese $y$ es un certificado de infactibilidad; está
+  bajo las holguras en la fila sin negativos del simplex dual, en la fila $z$ al final de la fase 1 y
+  en `JuMP.dual`. Un problema no acotado se certifica con un punto factible y una dirección $d \ge 0$
+  con $A\,d \le 0$ y $c^{\mathsf T} d > 0$ (@tbl-certificados).
+
+:::

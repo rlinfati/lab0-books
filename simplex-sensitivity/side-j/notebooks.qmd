@@ -1,0 +1,49 @@
+---
+title: "Notebooks"
+subtitle: "Un notebook por modelo de los lados A y B, en Julia y en Python"
+listing:
+  - id: julia
+    contents:
+      - "julia/*.ipynb"
+      - "!julia/template.ipynb"   # la plantilla va en el texto, no en la tabla
+    type: table
+    fields: [title, filename]
+    field-display-names:
+      title: "Notebook"
+      filename: "Archivo"
+    sort: filename
+    filter-ui: true
+    sort-ui: false
+    page-size: 200
+  - id: python
+    contents:
+      - "python/*.ipynb"
+      - "!python/template.ipynb"   # la plantilla va en el texto, no en la tabla
+    type: table
+    fields: [title, filename]
+    field-display-names:
+      title: "Notebook"
+      filename: "Archivo"
+    sort: filename
+    filter-ui: true
+    sort-ui: false
+    page-size: 200
+---
+
+Cada página muestra el notebook **con las salidas de su última ejecución** (no hace falta
+ejecutarlo ni iniciar sesión) y tiene arriba el botón **Abrir en Colab** para ejecutarlo y
+modificarlo. El identificador (`ej-NN-MM` en el lado A, `eb-NN-MM` en el lado B) es el que
+indica el libro: *"Código en el lado J: `ej-NN-MM`"*.
+
+Para escribir un modelo propio, parta de la **plantilla**, que tiene las mismas secciones que
+todos los notebooks: [Julia (JuMP)](julia/template.ipynb) · [Python (Pyomo)](python/template.ipynb).
+
+## Julia (JuMP)
+
+::: {#julia}
+:::
+
+## Python (Pyomo)
+
+::: {#python}
+:::

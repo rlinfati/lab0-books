@@ -1,0 +1,201 @@
+# ¿Y ahora qué? {#sec-b-y-ahora}
+
+Ejercicios del capítulo 8 del lado A. Son ejercicios para **mirar hacia adelante**: ver por qué
+redondear no basta, reconocer cuándo un modelo deja de ser lineal y qué tipo de problema pide cada
+situación. Las técnicas para resolverlos a fondo están en los libros siguientes de la serie.
+
+## Ejercicios desarrollados {#sec-b-y-ahora-desarrollados}
+
+::: {#exr-b-ya-mapa}
+## ¿Qué libro necesita?
+
+El área de IO de Empresas Collao recibió seis consultas. Para cada una, diga qué tema de los
+que vienen después de este libro necesita (método simplex, dualidad y sensibilidad, redes,
+programación entera, programación no lineal, metaheurísticas, incertidumbre) y por qué.
+
+1. Collao Maderas quiere saber cuánto pagar, como máximo, por una hora extra de corte.
+2. Collao Alimentos debe decidir en cuáles de cinco ciudades abrir un centro de distribución;
+   cada centro tiene un costo fijo de arriendo, aunque mueva poca carga.
+3. Collao Agro quiere enviar fruta desde tres campos a cuatro frigoríficos al menor costo de
+   transporte.
+4. Collao Buses debe asignar cada día cientos de servicios a sus buses y conductores; el modelo
+   entero exacto no termina en horas.
+5. Collao Energía planifica la venta de energía de mañana sin saber cuánto sol habrá.
+6. Collao Energía quiere repartir la carga entre dos líneas eléctricas; las pérdidas de cada
+   línea crecen con el cuadrado de la corriente que lleva.
+:::
+
+**Solución.**
+
+1. **Dualidad y sensibilidad**: la pregunta es el precio sombra de las horas de corte.
+2. **Programación entera**: "abrir o no" cada centro es una decisión sí/no (variable binaria) y
+   el arriendo es un **costo fijo**, que no se puede representar con un PL.
+3. **Redes**: es un problema de **transporte** (nodos de oferta y de demanda unidos por arcos);
+   si ofertas, demandas y capacidades son enteras, existe un óptimo entero del PL (y simplex
+   entrega uno).
+4. **Metaheurísticas**: el modelo exacto existe pero es muy difícil de resolver; una
+   metaheurística da buenas soluciones rápido, y la relajación lineal del modelo exacto sirve
+   como cota para medir qué tan buenas son.
+5. **Incertidumbre**: la generación solar es aleatoria; se puede empezar re-resolviendo con
+   varios escenarios ("qué pasa si"), y seguir con programación estocástica, optimización
+   robusta o simulación.
+6. **Programación no lineal**: las pérdidas son proporcionales al cuadrado de la corriente, una
+   función no lineal. Como es **convexa** y se minimiza, el modelo es convexo: un solver no lineal
+   local encuentra el óptimo global. También se podría aproximar la curva por tramos rectos y
+   resolver un PL.
+
+
+::: {#exr-b-ya-festival}
+## Food trucks y carros de café: redondear no basta
+
+Collao Servicios instalará puestos en un festival de música en Concepción: **food trucks** y
+**carros de café**. Cada food truck ocupa 3 módulos de terreno y usa 1 kW del tablero eléctrico;
+cada carro de café ocupa 1 módulo y usa 3 kW (por la máquina de espresso). Hay 19 módulos y
+13 kW disponibles. Cada food truck deja una utilidad de 80 M\$/día y cada carro, 50 M\$/día.
+
+a) Plantee el modelo con $x$ = food trucks y $y$ = carros de café, y resuelva su relajación
+   lineal.
+b) Redondee la solución de a) al entero más cercano y hacia abajo. ¿Son factibles? ¿Cuánto
+   dejan?
+c) Resuelva el modelo entero con un solver. ¿Es alguno de los redondeos?
+:::
+
+**Solución.**
+
+**a)** Con $x$ [food trucks] e $y$ [carros de café]:
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 80\,x & {}+{} & 50\,y &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & 3\,x & {}+{} & y & {}\le{} & 19 & \quad [\text{módulos}]\\
+ &  & x & {}+{} & 3\,y & {}\le{} & 13 & \quad [\text{kW}]\\
+ &  & x & ,\  & y & {}\ge{} & 0 & \quad \text{ y enteros}
+\end{alignedat}
+$$ {#eq-b-ya-festival}
+
+La **relajación lineal** es el mismo modelo sin "enteros". Su óptimo está en la esquina donde se
+cortan las dos rectas: $x = 5{,}5$, $y = 2{,}5$, con $z = 565$ M\$/día; las dos restricciones
+quedan copadas.
+
+*Código en el lado J: `eb-08-01` (JuMP, Pyomo).*
+
+**b)** Redondear al más cercano (o hacia arriba) da $(6, 3)$, que usa 21 módulos: **infactible**.
+Redondear solo $y$ hacia abajo da $(6, 2)$, que usa 20 módulos: también infactible. Redondear
+ambas hacia abajo da $(5, 2)$, factible, con 17 módulos, 11 kW y $z = 500$ M\$/día.
+
+**c)** El óptimo entero es **6 food trucks y 1 carro de café**, con **530 M\$/día** (usa 19
+módulos y 9 kW). No es ninguno de los redondeos: para llegar a él hay que bajar $y$ en dos
+unidades y subir $x$ en una. En el gráfico de la región factible, los puntos enteros factibles
+cercanos al vértice $(5{,}5;\ 2{,}5)$ son pocos, y el mejor de ellos queda en el borde de la
+restricción de módulos, lejos del vértice.
+
+**Discusión.** La relajación garantiza que **ningún plan entero supera 565 M\$/día**: el óptimo
+entero (530) queda a 35 M\$/día de esa cota. Redondear hacia abajo deja 30 M\$/día sobre la mesa
+cada día del festival, y redondear al más cercano entrega un plan que no cabe en el terreno. Por
+eso, cuando las variables deben ser enteras, se resuelve el modelo entero, y la relajación sirve
+como cota.
+
+## Ejercicios resueltos {#sec-b-y-ahora-resueltos}
+
+::: {#exr-b-ya-vf}
+## Verdadero o falso
+
+Indique si cada afirmación es verdadera o falsa, y corrija las falsas.
+
+a) El método simplex recorre vértices de la región factible, pasando de uno a un vértice vecino
+   que mejora la función objetivo.
+b) En un PL, un óptimo local puede no ser un óptimo global.
+c) Una metaheurística bien diseñada garantiza encontrar el óptimo.
+d) Un modelo con más variables siempre es más difícil de resolver que uno con menos.
+e) En un problema de máximo, el valor de la relajación lineal es una cota superior del óptimo
+   entero.
+f) En un modelo no lineal, todo óptimo local es también óptimo global.
+:::
+
+**Respuesta.** a) Verdadera en la versión geométrica, con una salvedad: pasa a un vecino que no
+empeora; en un vértice degenerado puede cambiar de base sin cambiar de punto ni mejorar. b) Falsa: en un PL todo óptimo local es global. c) Falsa: da buenas
+soluciones rápido, sin garantizar el óptimo. d) Falsa: la dificultad depende sobre todo del
+espacio de soluciones y de las variables enteras; hay PL con millones de variables que se
+resuelven en minutos. e) Verdadera. f) Falsa: eso se cumple en los modelos **convexos** (y en todo PL); en un modelo
+no convexo puede haber óptimos locales que no son globales.
+
+::: {#exr-b-ya-no-lineal}
+## ¿Lineal, linealizable o no lineal?
+
+Para cada situación de Empresas Collao, diga si la expresión es lineal, no lineal pero
+linealizable (y cómo), o no lineal. En los casos no lineales, diga si el modelo sería convexo.
+
+a) Collao Alimentos exige que el pino sea al menos el 60 % de las empanadas fabricadas:
+   $x_P / (x_P + x_Q) \ge 0{,}6$, con $x_P$ y $x_Q$ en docenas/día.
+b) Collao Buses minimiza la mayor potencia total entre las ocho horas de la noche.
+c) Collao Energía minimiza las pérdidas de una línea, $r\, I^2$ [W], con la corriente $I$ [A] como
+   variable y $r > 0$ constante [Ω].
+d) Collao Maderas fija el precio $p$ [M\$/escritorio] de un escritorio; vende
+   $1.000 - 5\,p$ escritorios al mes y maximiza su ingreso $p\,(1.000 - 5\,p)$ [M\$/mes].
+e) Collao Agro compra fertilizante con descuento por volumen: las primeras 10 t a 2 MM\$/t y las
+   siguientes a 1,5 MM\$/t, y minimiza el costo de lo que compra.
+:::
+
+**Respuesta.** a) No lineal, pero **linealizable**: $x_P \ge 0{,}6\,(x_P + x_Q)$, es decir,
+$0{,}4\,x_P - 0{,}6\,x_Q \ge 0$ [docenas/día] (capítulo 5 del lado A). b) **Linealizable**
+(min-max): una variable $P$ [kW] con $\sum_b p_{bt} \le P$ en cada hora, y se minimiza $P$ (ejercicio
+del pico de potencia del capítulo 7 del lado B). c) **No lineal**, pero convexa ($I^2$ es convexa)
+y se minimiza: con restricciones lineales, el modelo es **convexo** y un solver local entrega el
+óptimo global. d) **No lineal**: la función es cóncava (una parábola hacia abajo) y se maximiza,
+así que el modelo es convexo; el óptimo es $p = 100$ M\$/escritorio, con 500 escritorios y un
+ingreso de 50.000 M\$/mes. e) **No lineal por tramos y no convexa**: el costo por tonelada
+**baja** al comprar más (función cóncava) en un problema de mínimo. Un PL con dos tramos usaría
+primero el barato sin haber comprado las primeras 10 t; hacen falta variables binarias
+(programación entera).
+
+::: {#exr-b-ya-cota}
+## ¿Qué tan buena es la heurística?
+
+El reparto diario de Collao Maderas es un problema de **mínimo costo** con variables enteras. El
+solver no logra resolverlo en el tiempo disponible, pero entrega el valor de la relajación lineal:
+**500 M\$/día**. Dos metaheurísticas proponen planes de reparto factibles: la heurística A cuesta
+525 M\$/día y la B, 510 M\$/día.
+
+a) ¿El óptimo entero puede costar menos de 500 M\$/día? ¿Y más de 510 M\$/día?
+b) ¿Cuánto, como máximo, podría estar lejos del óptimo cada heurística, en M\$/día y en
+   porcentaje del valor de la relajación?
+:::
+
+**Respuesta.** a) No y no: el óptimo entero está entre 500 M\$/día (cota de la relajación) y
+510 M\$/día (el mejor plan factible conocido). b) La heurística A está a lo más 25 M\$/día (5 %)
+del óptimo; la B, a lo más 10 M\$/día (2 %).
+
+## Ejercicios propuestos {#sec-b-y-ahora-propuestos}
+
+::: {#exr-b-ya-simplex}
+## El simplex en sus palabras
+
+Explique, sin fórmulas y en no más de media página, por qué basta con revisar los vértices de la
+región factible para encontrar el óptimo de un PL, y por qué el método simplex puede detenerse
+apenas ningún vértice vecino mejora la función objetivo. Use como ejemplo una figura del método
+gráfico del lado A.
+:::
+
+::: {#exr-b-ya-supuestos}
+## Los supuestos que dejó fuera
+
+Elija un ejemplo del lado A o del lado B. Haga una lista de sus supuestos (certeza,
+divisibilidad, proporcionalidad, un solo período, etc.). Para cada uno, describa una situación
+real en que no se cumpla y diga qué herramienta de los libros siguientes haría falta para
+incluirlo (programación entera, incertidumbre, varios períodos, etc.).
+:::
+
+::: {#exr-b-ya-redondeo-propio}
+## Su propio ejemplo de redondeo
+
+Construya un modelo de máximo con **dos variables enteras** y dos restricciones $\le$, en un
+contexto de Empresas Collao, tal que:
+
+- el óptimo de la relajación lineal no sea entero;
+- redondear al entero más cercano dé un plan infactible;
+- el óptimo entero no sea ninguno de los cuatro redondeos posibles (hacia arriba o hacia abajo en
+  cada variable).
+
+Verifique las tres condiciones con un solver, dibuje la región factible con los puntos enteros y
+explique con la figura por qué ocurre.
+:::

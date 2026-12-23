@@ -1,0 +1,16 @@
+# .gitignore
+## ─ Sources
+/_sources/
+## ─ Public gh-pages and release
+/_publish/
+/_release/
+## ─ Quarto
+.quarto/
+_output/
+_site/
+*.quarto_ipynb
+## ─ Agents 
+AGENTS.md
+.claude/
+## ─ Python
+__pycache__/

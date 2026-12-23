@@ -1,0 +1,1094 @@
+# Análisis de sensibilidad {#sec-sensibilidad}
+
+<!-- Archivo de origen común: lado A (libro) y lado P (slides, perfil "p"). Bloques content-hidden when-profile="p" = solo libro; content-visible when-profile="p" = solo slides; lo que está fuera de ambos aparece en los dos. -->
+
+::: {.content-hidden when-profile="p"}
+
+Los datos de un modelo casi nunca son exactos: las utilidades dependen de precios que cambian, las
+horas disponibles dependen de ausencias y turnos, y los proveedores no siempre entregan lo
+prometido. Volver a resolver el modelo con cada dato posible es engorroso, y no explica nada. El
+**análisis de sensibilidad** responde con la tabla óptima y la forma matricial (capítulo 5) tres
+preguntas: **¿cuánto puede cambiar un dato sin que cambie la base óptima?**, **¿qué pasa con la
+solución y con $z$ dentro de ese rango?** y **¿qué hacer cuando el cambio lo excede?**
+
+En *Del problema al modelo*, el informe de sensibilidad de un solver entregaba precios sombra, costos
+reducidos y rangos. Este capítulo explica de dónde salen esos números.
+
+Al terminar este capítulo usted será capaz de:
+
+- escribir la tabla óptima con un dato cambiado en $\Delta$, despejar $\Delta$ de cada condición e
+  intersectar los intervalos para obtener su rango;
+- calcular el rango de un lado derecho en que el precio sombra sigue valiendo;
+- calcular la nueva solución y el nuevo $z$ cuando un lado derecho cambia dentro de su rango;
+- reoptimizar con el simplex dual cuando un lado derecho sale de su rango;
+- calcular el rango de un coeficiente de la función objetivo en que la solución no cambia;
+- evaluar una actividad nueva con su costo reducido y, si conviene, incorporarla;
+- agregar una restricción nueva y calcular hasta dónde vale su costo;
+- relacionar estos cálculos con el informe de sensibilidad de un solver.
+
+## La base como punto de partida {#sec-sensibilidad-base}
+
+En el óptimo del caso, las básicas son $x_1$, $x_2$ y $h_3$, y de la tabla óptima (@tbl-spx-t2):
+
+$$
+B^{-1} = \begin{bmatrix} \tfrac23 & -\tfrac13 & 0\\[2pt] -\tfrac13 & \tfrac23 & 0\\[2pt]
+-\tfrac43 & -\tfrac13 & 1 \end{bmatrix},
+\qquad
+x_B = B^{-1} b = \begin{bmatrix} 10\\ 20\\ 10 \end{bmatrix},
+\qquad
+y = \left(\tfrac{50}{3},\ \tfrac{20}{3},\ 0\right).
+$$
+
+Una base sigue siendo óptima mientras cumpla dos condiciones:
+
+- **factibilidad:** $x_B = B^{-1} b \ge 0$, que depende de $b$;
+- **optimalidad:** ningún costo reducido $y^{\mathsf T} a_j - c_j$ es negativo, con
+  $y^{\mathsf T} = c_B^{\mathsf T} B^{-1}$, que depende de $c$.
+
+La tabla simplex en forma matricial (capítulo 5) muestra qué parte de la tabla depende de cada
+dato (@tbl-sens-matricial):
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Tres preguntas
+
+Los datos casi nunca son exactos. Con la tabla óptima y la forma matricial (capítulo 5):
+
+- ¿Cuánto puede cambiar un dato **sin que cambie la base óptima**?
+- ¿Qué pasa con la solución y con $z$ **dentro** de ese rango?
+- ¿Qué hacer cuando el cambio lo **excede**?
+
+. . .
+
+Así se calculan los precios sombra, costos reducidos y rangos del informe de un solver.
+
+## La base como punto de partida
+
+$$
+B^{-1} = \begin{bmatrix} \tfrac23 & -\tfrac13 & 0\\[2pt] -\tfrac13 & \tfrac23 & 0\\[2pt]
+-\tfrac43 & -\tfrac13 & 1 \end{bmatrix},
+\qquad
+x_B = B^{-1} b = \begin{bmatrix} 10\\ 20\\ 10 \end{bmatrix},
+\qquad
+y = \left(\tfrac{50}{3},\ \tfrac{20}{3},\ 0\right)
+$$
+
+La base sigue siendo óptima mientras cumpla dos condiciones:
+
+- **Factibilidad:** $x_B = B^{-1} b \ge 0$, que depende de $b$
+- **Optimalidad:** ningún costo reducido $y^{\mathsf T} a_j - c_j$ es negativo, que depende de $c$
+
+## Qué depende de cada dato
+:::
+
+| Base | $x$ | $h$ | Lado derecho |
+|:---:|:---:|:---:|:---:|
+| $z$ | $c_B^{\mathsf T} B^{-1} A - c^{\mathsf T}$ | $c_B^{\mathsf T} B^{-1}$ | $c_B^{\mathsf T} B^{-1} b$ |
+| $x_B$ | $B^{-1} A$ | $B^{-1}$ | $B^{-1} b$ |
+
+: La tabla óptima en forma matricial. {#tbl-sens-matricial .simplex}
+
+::: {.content-hidden when-profile="p"}
+
+- **Un cambio en $b$** solo cambia la columna del lado derecho: la solución $B^{-1} b$ y el valor
+  $z = y^{\mathsf T} b$. La fila $z$ no cambia, así que el criterio de optimalidad se sigue
+  cumpliendo; solo puede perderse la factibilidad.
+- **Un cambio en $c$** solo cambia la fila $z$: los costos reducidos, los multiplicadores (si el
+  coeficiente es de una básica) y el valor de $z$. La solución $B^{-1} b$ no cambia; solo puede
+  perderse la optimalidad.
+- **Una actividad nueva** agrega una columna: $B^{-1} a_j$ en las filas de restricción y
+  $y^{\mathsf T} a_j - c_j$ en la fila $z$.
+- **Una restricción nueva** agrega una fila, que se expresa en las variables no básicas.
+
+Esa separación organiza todo el capítulo.
+
+## Cambios en un lado derecho {#sec-sensibilidad-b}
+
+### El rango
+
+Suponga que las horas de corte pasan de 40 a $40 + \Delta$, con $\Delta$ positivo (más horas) o
+negativo (menos horas). ¿Para qué valores de $\Delta$ sigue siendo óptima la base
+$\{x_1, x_2, h_3\}$? El cálculo tiene tres pasos: escribir la tabla óptima con $\Delta$, despejar
+$\Delta$ de cada condición e intersectar los intervalos.
+
+**1. La tabla con el cambio.** El vector de lados derechos pasa a ser $b + \Delta u_1$, con
+$u_1 = (1, 0, 0)$. Según la @tbl-sens-matricial, $b$ solo aparece en la columna del lado derecho:
+
+$$
+B^{-1}(b + \Delta u_1) = B^{-1} b + \Delta\, B^{-1} u_1,
+\qquad
+y^{\mathsf T}(b + \Delta u_1) = y^{\mathsf T} b + \Delta\, y_1 .
+$$
+
+$B^{-1} u_1$ es la primera columna de $B^{-1}$, y esa columna está en la tabla óptima bajo $h_1$,
+porque en la tabla inicial la columna de $h_1$ es $u_1$ (capítulo 5). Del mismo modo, $y_1$ es el
+número de la fila $z$ bajo $h_1$. La regla práctica: **cada lado derecho suma $\Delta$ veces el
+número de su fila bajo $h_1$**. El resto de la tabla no cambia.
+
+:::
+
+::: {.content-visible when-profile="p"}
+- **Cambio en $b$:** solo cambia el lado derecho; se puede perder la **factibilidad**
+- **Cambio en $c$:** solo cambia la fila $z$; se puede perder la **optimalidad**
+- **Actividad nueva:** una columna más, $B^{-1} a_j$ y $y^{\mathsf T} a_j - c_j$
+- **Restricción nueva:** una fila más, escrita en las no básicas
+
+## Un lado derecho: $40 + \Delta$ horas de corte
+
+¿Para qué valores de $\Delta$ sigue siendo óptima la base $\{x_1, x_2, h_3\}$? Tres pasos:
+
+::: {.nonincremental}
+1. La tabla óptima con $\Delta$
+2. Despejar $\Delta$ de cada condición
+3. Intersectar los intervalos
+:::
+
+. . .
+
+$$
+B^{-1}(b + \Delta u_1) = B^{-1} b + \Delta\, B^{-1} u_1,
+\qquad
+y^{\mathsf T}(b + \Delta u_1) = y^{\mathsf T} b + \Delta\, y_1
+$$
+
+- $B^{-1} u_1$ es la columna de $h_1$ en la tabla óptima; $y_1$, su número en la fila $z$
+
+[Cada lado derecho suma $\Delta$ veces el número de su fila bajo $h_1$.]{.alerta}
+
+## 1. La tabla con el cambio
+:::
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $\tfrac{50}{3}$ | $\tfrac{20}{3}$ | $0$ | $1.000 + \tfrac{50}{3}\Delta$ |
+| $x_1$ | $1$ | $0$ | $\tfrac{2}{3}$ | $-\tfrac{1}{3}$ | $0$ | $10 + \tfrac{2}{3}\Delta$ |
+| $x_2$ | $0$ | $1$ | $-\tfrac{1}{3}$ | $\tfrac{2}{3}$ | $0$ | $20 - \tfrac{1}{3}\Delta$ |
+| $h_3$ | $0$ | $0$ | $-\tfrac{4}{3}$ | $-\tfrac{1}{3}$ | $1$ | $10 - \tfrac{4}{3}\Delta$ |
+
+: Tabla óptima con $40 + \Delta$ horas de corte: cada lado derecho suma $\Delta$ veces el número de su fila bajo $h_1$. {#tbl-sens-b1 .simplex}
+
+::: {.content-hidden when-profile="p"}
+
+**2. Las condiciones, una por una.** La fila $z$ no cambió: el criterio de optimalidad se sigue
+cumpliendo. La base sigue siendo óptima mientras sea factible, es decir, mientras ninguna básica sea
+negativa. Son tres desigualdades en $\Delta$, y se despeja $\Delta$ de cada una:
+
+$$
+\begin{aligned}
+x_1 \ge 0:&\quad 10 + \tfrac23\Delta \ge 0 &&\Rightarrow\quad \tfrac23\Delta \ge -10 &&\Rightarrow\quad \Delta \ge -15,\\
+x_2 \ge 0:&\quad 20 - \tfrac13\Delta \ge 0 &&\Rightarrow\quad -\tfrac13\Delta \ge -20 &&\Rightarrow\quad \Delta \le 60,\\
+h_3 \ge 0:&\quad 10 - \tfrac43\Delta \ge 0 &&\Rightarrow\quad -\tfrac43\Delta \ge -10 &&\Rightarrow\quad \Delta \le 7{,}5 .
+\end{aligned}
+$$
+
+En la primera se multiplica por $\tfrac32$, que es positivo: el sentido de la desigualdad no cambia.
+En la segunda se multiplica por $-3$ y en la tercera por $-\tfrac34$: **al multiplicar o dividir por
+un número negativo, la desigualdad se invierte** ($\ge$ pasa a $\le$). Por eso un coeficiente
+positivo de $\Delta$ da un límite inferior, un coeficiente negativo da un límite superior y un
+coeficiente cero no da ninguna condición.
+
+**3. La intersección.** $\Delta$ tiene que cumplir las tres condiciones a la vez. Sobre la recta de
+los valores de $\Delta$, la primera deja todo lo que está a la derecha de $-15$; la segunda, lo que
+está a la izquierda de 60; la tercera, lo que está a la izquierda de 7,5. Las tres se superponen
+solo entre $-15$ y 7,5: el rango va del **mayor de los límites inferiores** al **menor de los
+límites superiores** (@tbl-sens-b1-intervalos).
+
+:::
+
+::: {.content-visible when-profile="p"}
+- La fila $z$ no cambió: la base sigue óptima **mientras sea factible**
+
+## 2. Las condiciones, una por una
+
+Ninguna básica negativa:
+
+$$
+\begin{aligned}
+x_1 \ge 0:&\quad 10 + \tfrac23\Delta \ge 0 &&\Rightarrow\quad \tfrac23\Delta \ge -10 &&\Rightarrow\quad \Delta \ge -15\\
+x_2 \ge 0:&\quad 20 - \tfrac13\Delta \ge 0 &&\Rightarrow\quad -\tfrac13\Delta \ge -20 &&\Rightarrow\quad \Delta \le 60\\
+h_3 \ge 0:&\quad 10 - \tfrac43\Delta \ge 0 &&\Rightarrow\quad -\tfrac43\Delta \ge -10 &&\Rightarrow\quad \Delta \le 7{,}5
+\end{aligned}
+$$
+
+- [Al multiplicar o dividir por un negativo, la desigualdad se invierte.]{.alerta}
+- Coeficiente positivo de $\Delta$: límite **inferior**; negativo: límite **superior**; cero: ninguna condición
+
+## 3. La intersección
+
+Del **mayor** de los límites inferiores al **menor** de los superiores:
+:::
+
+| Condición | Intervalo de $\Delta$ | En el límite |
+|:---:|:---:|:---:|
+| $x_1 \ge 0$ | $\Delta \ge -15$ | $x_1 = 0$: no se fabrican escritorios |
+| $x_2 \ge 0$ | $\Delta \le 60$ | no se llega: antes, $h_3$ se hace negativa |
+| $h_3 \ge 0$ | $\Delta \le 7{,}5$ | $h_3 = 0$: se agotan los tableros |
+| **Las tres** | $-15 \le \Delta \le 7{,}5$ | |
+
+: Las condiciones de factibilidad y su intersección, para las horas de corte. {#tbl-sens-b1-intervalos}
+
+::: {.content-hidden when-profile="p"}
+
+La condición $\Delta \le 60$ no restringe nada: cuando $\Delta$ llega a 7,5, $h_3$ ya es cero.
+Volviendo a los datos, con $b_1 = 40 + \Delta$, la base sigue siendo óptima con **entre 25 y 47,5
+horas de corte**. En cada extremo, una básica llega a cero; si el cambio pasa ese extremo, esa es la
+variable que sale en el simplex dual (más abajo).
+
+**Armado y tableros.** El mismo cálculo, con la columna de $h_2$ y con la de $h_3$:
+
+:::
+
+::: {.content-visible when-profile="p"}
+- La base sigue óptima con **entre 25 y 47,5 horas de corte**
+- En cada extremo, una básica llega a cero: la que sale si se pasa el extremo
+
+## Armado y tableros
+
+Lo mismo, con la columna de $h_2$ y con la de $h_3$:
+:::
+
+$$
+\begin{aligned}
+\text{armado, } 50 + \Delta:&\quad
+\begin{bmatrix} 10 - \tfrac13\Delta\\[2pt] 20 + \tfrac23\Delta\\[2pt] 10 - \tfrac13\Delta \end{bmatrix} \ge 0
+&&\Rightarrow\quad \Delta \le 30,\quad \Delta \ge -30,\quad \Delta \le 30,\\[4pt]
+\text{tableros, } 80 + \Delta:&\quad
+\begin{bmatrix} 10\\ 20\\ 10 + \Delta \end{bmatrix} \ge 0
+&&\Rightarrow\quad \Delta \ge -10 .
+\end{aligned}
+$$
+
+::: {.content-hidden when-profile="p"}
+
+En el armado, las condiciones de $x_1$ y de $h_3$ son la misma ($\Delta \le 30$) y la de $x_2$ da el
+límite inferior: la intersección es $-30 \le \Delta \le 30$. En los tableros, la columna de $h_3$ es $(0, 0, 1)$: las dos primeras filas no dan
+condición y no hay límite superior. La @tbl-rangos-b resume los tres rangos.
+
+:::
+
+::: {.content-visible when-profile="p"}
+- Armado: $-30 \le \Delta \le 30$
+- Tableros: la columna de $h_3$ es $(0, 0, 1)$; no hay límite superior
+
+## Precios sombra y rangos
+:::
+
+| Recurso | Disponible | Precio sombra (M\$ por unidad) | Rango de $\Delta$ | Rango en que vale |
+|:---:|:---:|:---:|:---:|:---:|
+| Corte | 40 h | $\tfrac{50}{3} \approx 16{,}7$ | $-15$ a $7{,}5$ | 25 a 47,5 h |
+| Armado | 50 h | $\tfrac{20}{3} \approx 6{,}7$ | $-30$ a $30$ | 20 a 80 h |
+| Tableros | 80 | 0 | $-10$ o más | 70 o más |
+
+: Precios sombra y rangos de los lados derechos. {#tbl-rangos-b}
+
+::: {.content-hidden when-profile="p"}
+
+El rango de los tableros no tiene límite superior: sobran 10, y tener más no cambia nada. Su límite
+inferior es 70, lo que el plan usa.
+
+### Dentro del rango
+
+Dentro del rango la base no cambia, y tampoco los multiplicadores: $z = y^{\mathsf T} b$ cambia en
+el precio sombra por unidad. Con **41 horas de corte** ($\Delta = 1$ en la @tbl-sens-b1):
+
+$$
+x_B = \begin{bmatrix} 10 + \tfrac23\\[2pt] 20 - \tfrac13\\[2pt] 10 - \tfrac43 \end{bmatrix}
+= \begin{bmatrix} \tfrac{32}{3}\\[2pt] \tfrac{59}{3}\\[2pt] \tfrac{26}{3} \end{bmatrix},
+\qquad
+z = 1.000 + \tfrac{50}{3} = 1.016\tfrac23 .
+$$
+
+La hora extra de corte vale $16{,}7$ M\$: si cuesta menos, conviene. La solución se mueve (@fig-07-01): dos
+tercios de escritorio más y un tercio de estante menos. Del mismo modo, vender 5 horas de corte a
+otra empresa reduce la utilidad en $5 \cdot \tfrac{50}{3} \approx 83{,}3$ M\$, a 916,7 M\$; 10
+horas más de armado la suben en $10 \cdot \tfrac{20}{3} \approx 66{,}7$ M\$, a 1.066,7 M\$.
+
+![Más horas de corte: la recta del corte se desplaza y el óptimo recorre la recta del armado.](../figures-a/fig-07-01.svg){#fig-07-01 width=70%}
+
+### Fuera del rango: el simplex dual
+
+Con **50 horas de corte** ($\Delta = 10$, más que 7,5), la fila de $h_3$ en la @tbl-sens-b1 da
+$10 - \tfrac43 \cdot 10 = -\tfrac{10}{3}$: los tableros no alcanzan para el plan que dicta la base actual. La tabla sigue
+cumpliendo el criterio de optimalidad (la fila $z$ no depende de $b$), pero ya no es factible: es
+exactamente la situación del capítulo 3.
+
+Un pivote del simplex dual: sale $h_3$; en su fila, $h_1$ ($-\tfrac43$) y $h_2$ ($-\tfrac13$)
+tienen coeficiente negativo, con cocientes $\left|\tfrac{50/3}{-4/3}\right| = 12{,}5$ y
+$\left|\tfrac{20/3}{-1/3}\right| = 20$.
+Entra $h_1$. El nuevo óptimo es $(15;\ 17{,}5)$ con $z = 1.125$ M\$, y los nuevos precios sombra
+son 0 para el corte, 2,5 para el armado y 12,5 para los tableros. Ahora sobra corte (2,5 h) y los
+tableros son el recurso escaso: las últimas 2,5 h de corte de las 10 agregadas no valen nada.
+
+::: {.callout-warning}
+## Un precio sombra vale dentro de su rango
+
+El precio sombra de un recurso no es el valor de *cualquier* cantidad de ese recurso. Más allá de su
+rango, otro recurso se vuelve escaso y el precio cambia: en el caso, de 16,7 a 0 M\$ por hora de
+corte.
+:::
+
+### Análisis paramétrico: la utilidad según las horas de corte
+
+Repitiendo el razonamiento para todos los valores, se obtiene la utilidad óptima como función de
+las horas de corte $b_1$, con armado y tableros fijos. Es lineal por tramos (@fig-07-02), y la pendiente de cada
+tramo es el precio sombra del corte en ese tramo (@tbl-parametrico):
+
+:::
+
+::: {.content-visible when-profile="p"}
+- Tableros: sobran 10; tener más no cambia nada, y el límite inferior es 70, lo que el plan usa
+
+## Dentro del rango: 41 horas de corte
+
+:::: {.columns}
+::: {.column width="50%"}
+![](../figures-a/fig-07-01.svg){width=100%}
+:::
+::: {.column width="50%"}
+Con $\Delta = 1$, la base y los multiplicadores no cambian:
+
+$$
+x_B = \begin{bmatrix} \tfrac{32}{3}\\[2pt] \tfrac{59}{3}\\[2pt] \tfrac{26}{3} \end{bmatrix},
+\qquad
+z = 1.016\tfrac23
+$$
+
+- La hora extra de corte vale $16{,}7$ M\$: si cuesta menos, conviene
+- Vender 5 h de corte: $-83{,}3$ M\$; 10 h más de armado: $+66{,}7$ M\$
+:::
+::::
+
+## Fuera del rango: 50 horas de corte
+
+- $\Delta = 10 > 7{,}5$: $h_3 = 10 - \tfrac43 \cdot 10 = -\tfrac{10}{3}$; los tableros no alcanzan
+- La fila $z$ no cambió: cumple el criterio de optimalidad, pero no es factible → **simplex dual**
+- Sale $h_3$; cocientes $\left|\tfrac{50/3}{-4/3}\right| = 12{,}5$ ($h_1$) y $\left|\tfrac{20/3}{-1/3}\right| = 20$ ($h_2$): **entra $h_1$**
+- Nuevo óptimo $(15;\ 17{,}5)$, $z = 1.125$ M\$; precios sombra 0 (corte), 2,5 (armado) y 12,5 (tableros)
+
+. . .
+
+[Un precio sombra vale dentro de su rango: aquí, el de la hora de corte baja de 16,7 a 0 M\$.]{.alerta}
+
+## Análisis paramétrico: la utilidad según las horas de corte
+:::
+
+| Horas de corte $b_1$ | Plan óptimo $(x_1, x_2)$ | Utilidad $z$ [M\$/semana] | Precio sombra del corte [M\$/h] |
+|:---:|:---:|:---:|:---:|
+| de 0 a 25 | $(0,\ b_1)$ | $30\,b_1$ | 30 |
+| de 25 a 47,5 | $\left(\tfrac{2b_1 - 50}{3},\ \tfrac{100 - b_1}{3}\right)$ | $750 + \tfrac{50}{3}(b_1 - 25)$ | $\tfrac{50}{3} \approx 16{,}7$ |
+| más de 47,5 | $(15;\ 17{,}5)$ | 1.125 | 0 |
+
+: Análisis paramétrico de las horas de corte. {#tbl-parametrico}
+
+::: {.content-hidden when-profile="p"}
+
+Con pocas horas de corte conviene fabricar solo estantes, que usan 1 h de corte y dejan 30 M\$: cada
+hora vale 30 M\$. Desde 25 h el armado también se agota, y el plan mezcla escritorios y estantes;
+cada hora vale $\tfrac{50}{3}$ M\$. Desde 47,5 h se agotan los tableros y una hora más ya no vale
+nada. Las pendientes **bajan** de un tramo al siguiente: la función es cóncava, porque cada hora
+adicional se usa en algo menos valioso que la anterior (rendimientos decrecientes). Los quiebres, 25
+y 47,5 h, son los extremos del rango calculado arriba.
+
+![Utilidad óptima según las horas de corte: lineal por tramos y cóncava.](../figures-a/fig-07-02.svg){#fig-07-02 width=70%}
+
+### Varios cambios a la vez: la regla del 100 %
+
+Los rangos se calculan cambiando **un** lado derecho a la vez. ¿Qué pasa si cambian dos? La
+**regla del 100 %** dice: si cada cambio se expresa como fracción del máximo que permite su
+rango en esa dirección, y la suma de las fracciones no pasa de 100 %, los precios sombra siguen
+valiendo para todos los cambios juntos [@bradley1977, pp. 93–96].
+
+Suponga 3 horas más de corte y 12 más de armado. El corte puede subir hasta 7,5 h y el armado hasta
+30 h: las fracciones son $\tfrac{3}{7{,}5} = 40\,\%$ y $\tfrac{12}{30} = 40\,\%$, que suman 80 %.
+La base no cambia y
+
+$$
+z = 1.000 + 3 \cdot \tfrac{50}{3} + 12 \cdot \tfrac{20}{3} = 1.130 \text{ M\$},
+$$
+
+con el plan $(8, 27)$. Sumando 3 veces la columna de $h_1$ y 12 veces la de $h_2$,
+
+$$
+x_B = \begin{bmatrix} 10 + 3 \cdot \tfrac23 - 12 \cdot \tfrac13\\[2pt] 20 - 3 \cdot \tfrac13 + 12 \cdot \tfrac23\\[2pt]
+10 - 3 \cdot \tfrac43 - 12 \cdot \tfrac13 \end{bmatrix} = \begin{bmatrix} 8\\ 27\\ 2 \end{bmatrix},
+$$
+
+sin negativos. Con 6 horas más de corte y las mismas 12 de armado, la suma es
+$80\,\% + 40\,\% = 120\,\%$: la regla no garantiza nada, y en este caso la base cambia, porque
+$h_3 = 10 - 8 - 4 = -2$ (los tableros no alcanzan). Reoptimizando, el plan es $(9;\ 26{,}5)$ y la
+utilidad es 1.155 M\$, no los 1.180 que darían los precios sombra. La regla es
+**suficiente**, no necesaria: con más de 100 % la base puede seguir siendo óptima, pero hay que
+revisarlo.
+
+## Cambios en un coeficiente de la función objetivo {#sec-sensibilidad-c}
+
+Un cambio en el costo de una variable básica no cambia la solución básica, pero sí los multiplicadores y, con ellos, los costos
+reducidos. Suponga que la utilidad del escritorio pasa de 40 a $40 + \Delta$ M\$. Los tres pasos
+son los mismos de los lados derechos.
+
+**1. La tabla con el cambio.** En la @tbl-sens-matricial, $c$ solo aparece en la fila $z$: las
+filas de restricción, $B^{-1} A$ y $B^{-1} b$, no cambian, y la solución sigue siendo $(10, 20)$.
+Como $x_1$ es la básica de la primera fila, $c_B$ pasa a ser $(40 + \Delta,\ 30,\ 0) = c_B + \Delta u_1$, y
+la fila $z$, $c_B^{\mathsf T} B^{-1} A - c^{\mathsf T}$, cambia en dos partes:
+
+- $c_B^{\mathsf T} B^{-1} A$ suma $\Delta\, u_1^{\mathsf T} B^{-1} A$, que es $\Delta$ veces la
+  **primera fila de restricción de la tabla, la de $x_1$**: $(1,\ 0,\ \tfrac23,\ -\tfrac13,\ 0)$, y
+  en el lado derecho $\Delta \cdot 10$;
+- $-c^{\mathsf T}$ resta $\Delta$ en la columna de $x_1$, lo que deja el cero que ya había ahí.
+
+La regla práctica: **a la fila $z$ se le suma $\Delta$ veces la fila de la básica cuyo costo
+cambia**, y el costo reducido de esa básica sigue siendo cero. Por ecuaciones es lo mismo: la
+utilidad suma $\Delta x_1$, y $x_1 = 10 - \tfrac23 h_1 + \tfrac13 h_2$ según su fila.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Utilidad óptima según las horas de corte
+
+:::: {.columns}
+::: {.column width="55%"}
+![](../figures-a/fig-07-02.svg){width=100%}
+:::
+::: {.column width="45%"}
+- Pocas horas: solo estantes; cada hora vale 30 M\$
+- Desde 25 h se agota también el armado: $\tfrac{50}{3}$ M\$ por hora
+- Desde 47,5 h se agotan los tableros: 0
+- Lineal por tramos y **cóncava**: las pendientes **bajan** (rendimientos decrecientes)
+:::
+::::
+
+## Varios cambios a la vez: la regla del 100 %
+
+- Cada cambio, como fracción del máximo que permite su rango; si la suma no pasa de **100 %**, los precios sombra siguen valiendo
+- 3 h más de corte y 12 de armado: $\tfrac{3}{7{,}5} + \tfrac{12}{30} = 40\,\% + 40\,\% = 80\,\%$
+
+$$
+z = 1.000 + 3 \cdot \tfrac{50}{3} + 12 \cdot \tfrac{20}{3} = 1.130 \text{ M\$}, \qquad \text{plan } (8, 27)
+$$
+
+- 6 h más de corte y 12 de armado: $120\,\%$; aquí la base cambia ($h_3 = -2$), y el plan es $(9;\ 26{,}5)$ con 1.155 M\$, no 1.180
+
+. . .
+
+[La regla es suficiente, no necesaria.]{.alerta}
+
+## Un coeficiente de la función objetivo: $40 + \Delta$
+
+- La solución $B^{-1} b$ **no cambia**; cambian los multiplicadores y los costos reducidos
+- $x_1$ es la básica de la primera fila: $c_B^{\mathsf T} B^{-1} A$ suma $\Delta$ veces la **fila de $x_1$**, $(1,\ 0,\ \tfrac23,\ -\tfrac13,\ 0)$, y $10\,\Delta$ en el lado derecho
+- $-c^{\mathsf T}$ resta $\Delta$ bajo $x_1$: su costo reducido sigue en cero
+
+. . .
+
+[A la fila $z$ se le suma $\Delta$ veces la fila de la básica cuyo costo cambia.]{.alerta}
+
+## 1. La tabla con el cambio en la utilidad
+:::
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $\tfrac{50}{3} + \tfrac{2}{3}\Delta$ | $\tfrac{20}{3} - \tfrac{1}{3}\Delta$ | $0$ | $1.000 + 10\Delta$ |
+| $x_1$ | $1$ | $0$ | $\tfrac{2}{3}$ | $-\tfrac{1}{3}$ | $0$ | $10$ |
+| $x_2$ | $0$ | $1$ | $-\tfrac{1}{3}$ | $\tfrac{2}{3}$ | $0$ | $20$ |
+| $h_3$ | $0$ | $0$ | $-\tfrac{4}{3}$ | $-\tfrac{1}{3}$ | $1$ | $10$ |
+
+: Tabla óptima con un escritorio de $40 + \Delta$ M\$: la fila $z$ suma $\Delta$ veces la fila de $x_1$. {#tbl-sens-c1 .simplex}
+
+::: {.content-hidden when-profile="p"}
+
+Los números bajo $h_1$ y $h_2$ son los nuevos multiplicadores,
+$y^{\mathsf T} = c_B^{\mathsf T} B^{-1} = \left(\tfrac{50}{3} + \tfrac23\Delta,\ \tfrac{20}{3} -
+\tfrac13\Delta,\ 0\right)$.
+
+**2. Las condiciones, una por una.** El lado derecho no cambió: la tabla sigue siendo factible. La
+base sigue siendo óptima mientras ningún costo reducido sea negativo. Los de las básicas siguen en
+cero; quedan los de las no básicas $h_1$ y $h_2$:
+
+$$
+\begin{aligned}
+h_1:&\quad \tfrac{50}{3} + \tfrac23\Delta \ge 0 &&\Rightarrow\quad \tfrac23\Delta \ge -\tfrac{50}{3} &&\Rightarrow\quad \Delta \ge -25,\\
+h_2:&\quad \tfrac{20}{3} - \tfrac13\Delta \ge 0 &&\Rightarrow\quad -\tfrac13\Delta \ge -\tfrac{20}{3} &&\Rightarrow\quad \Delta \le 20 .
+\end{aligned}
+$$
+
+En la segunda se multiplica por $-3$, negativo: la desigualdad se invierte.
+
+**3. La intersección.** El límite inferior es $-25$ y el superior es 20: $-25 \le \Delta \le 20$.
+**Mientras la utilidad del escritorio esté entre 15 y 60 M\$, el plan óptimo sigue siendo 10
+escritorios y 20 estantes**, aunque $z$ cambia: $z = 1.000 + 10\Delta$, porque cada uno de los 10
+escritorios deja $\Delta$ más.
+
+Para el estante, $30 + \Delta$, se suma $\Delta$ veces la fila de $x_2$,
+$(0,\ 1,\ -\tfrac13,\ \tfrac23,\ 0)$ con lado derecho 20:
+
+$$
+\begin{aligned}
+h_1:&\quad \tfrac{50}{3} - \tfrac13\Delta \ge 0 &&\Rightarrow\quad -\tfrac13\Delta \ge -\tfrac{50}{3} &&\Rightarrow\quad \Delta \le 50,\\
+h_2:&\quad \tfrac{20}{3} + \tfrac23\Delta \ge 0 &&\Rightarrow\quad \tfrac23\Delta \ge -\tfrac{20}{3} &&\Rightarrow\quad \Delta \ge -10,
+\end{aligned}
+$$
+
+con $z = 1.000 + 20\Delta$. La intersección es $-10 \le \Delta \le 50$: de 20 a 80 M\$. La @tbl-rangos-c resume los dos rangos.
+
+:::
+
+::: {.content-visible when-profile="p"}
+- Bajo $h_1$ y $h_2$, los nuevos multiplicadores; el lado derecho no cambió: sigue factible
+
+## 2 y 3. Condiciones e intersección
+
+Costos reducidos de las no básicas $h_1$ y $h_2$:
+
+$$
+\begin{aligned}
+h_1:&\quad \tfrac{50}{3} + \tfrac23\Delta \ge 0 &&\Rightarrow\quad \tfrac23\Delta \ge -\tfrac{50}{3} &&\Rightarrow\quad \Delta \ge -25\\
+h_2:&\quad \tfrac{20}{3} - \tfrac13\Delta \ge 0 &&\Rightarrow\quad -\tfrac13\Delta \ge -\tfrac{20}{3} &&\Rightarrow\quad \Delta \le 20
+\end{aligned}
+$$
+
+- $-25 \le \Delta \le 20$: **con un escritorio de entre 15 y 60 M\$, el plan sigue siendo $(10, 20)$**
+- $z$ sí cambia: $z = 1.000 + 10\Delta$, porque cada uno de los 10 escritorios deja $\Delta$ más
+- Estante, $30 + \Delta$: se suma $\Delta$ veces la fila de $x_2$; $-10 \le \Delta \le 50$ y $z = 1.000 + 20\Delta$
+
+## Rangos de los coeficientes de la función objetivo
+:::
+
+| Producto | Utilidad (M\$) | Condición de $h_1$ | Condición de $h_2$ | Rango de $\Delta$ | Rango de la utilidad (M\$) |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| Escritorio | 40 | $\Delta \ge -25$ | $\Delta \le 20$ | $-25$ a $20$ | 15 a 60 |
+| Estante | 30 | $\Delta \le 50$ | $\Delta \ge -10$ | $-10$ a $50$ | 20 a 80 |
+
+: Rangos de los coeficientes de la función objetivo. {#tbl-rangos-c}
+
+::: {.content-hidden when-profile="p"}
+
+En el gráfico, el rango es el giro que admite la recta de isoutilidad sin dejar de tocar la región
+en $(10, 20)$: entre la pendiente de la recta del armado y la de la recta del corte. En el extremo,
+con un estante de 20 M\$, la isoutilidad es paralela al corte y aparecen los óptimos múltiples del
+capítulo 2. Fuera del rango, un costo reducido se vuelve negativo y el simplex primal hace las
+iteraciones que falten: con un estante de 85 M\$ ($\Delta = 55$), el costo reducido de $h_1$ es
+$\tfrac{50}{3} - \tfrac{55}{3} = -\tfrac53$, y el simplex primal llega a fabricar solo estantes,
+$(0, 25)$, con $z = 2.125$ M\$/semana.
+
+Si el coeficiente es de una variable **no básica** $x_j$, el cálculo es más corto: $c_B$ no cambia,
+así que $y$ tampoco, y solo cambia el costo reducido de esa variable, que pasa a ser
+$y^{\mathsf T} a_j - (c_j + \Delta)$. Hay una sola condición, $\Delta \le y^{\mathsf T} a_j - c_j$:
+la variable sigue fuera de la base mientras su utilidad no supere el valor de los recursos que
+consume, $y^{\mathsf T} a_j$. Es el caso de la sección siguiente.
+
+## Una variable nueva {#sec-sensibilidad-nueva}
+
+Collao Maderas evalúa fabricar **veladores**: $x_3$ veladores por semana. Cada velador usa 1 h de
+corte, 1 h de armado y 1 tablero, $a_3 = (1, 1, 1)$, y deja $c_3$ M\$. ¿Desde qué utilidad conviene
+fabricarlo? No hace falta resolver de nuevo.
+
+*Código en el lado J: `ej-07-02` (JuMP, Pyomo).*
+
+**1. La tabla con la actividad nueva.** Si el velador hubiera estado en el modelo desde el principio,
+su columna en la tabla inicial sería $a_3$, con $-c_3$ en la fila $z$. El simplex multiplicó las
+filas de restricción por $B^{-1}$ y sumó a la fila $z$ la combinación $y^{\mathsf T}$ de las filas
+originales (capítulo 5); a la columna del velador le habría hecho lo mismo. En la tabla óptima, su
+columna es
+
+$$
+B^{-1} a_3 =
+\begin{bmatrix} \tfrac23 - \tfrac13 + 0\\[2pt] -\tfrac13 + \tfrac23 + 0\\[2pt] -\tfrac43 - \tfrac13 + 1 \end{bmatrix}
+= \begin{bmatrix} \tfrac13\\[2pt] \tfrac13\\[2pt] -\tfrac23 \end{bmatrix},
+\qquad
+y^{\mathsf T} a_3 - c_3 = \tfrac{50}{3} + \tfrac{20}{3} + 0 - c_3 = \tfrac{70}{3} - c_3 .
+$$
+
+Como $a_3 = (1, 1, 1)$, $B^{-1} a_3$ es la suma de las tres columnas de $B^{-1}$, las de $h_1$, $h_2$
+y $h_3$. El resto de la tabla no cambia: el velador entra como no básica, con $x_3 = 0$, y la
+solución y $z$ son los mismos.
+
+:::
+
+::: {.content-visible when-profile="p"}
+- En el gráfico: el giro que admite la isoutilidad sin dejar de tocar $(10, 20)$, entre las rectas del armado y del corte
+
+## Fuera del rango, y una variable no básica
+
+- Con un estante de 20 M\$, la isoutilidad es paralela al corte: **óptimos múltiples**
+- Con un estante de 85 M\$ ($\Delta = 55$), el costo reducido de $h_1$ es $-\tfrac53$: el **simplex primal** llega a $(0, 25)$, con $z = 2.125$ M\$/semana
+
+. . .
+
+- Coeficiente de una **no básica** $x_j$: $y$ no cambia; solo su costo reducido, $y^{\mathsf T} a_j - (c_j + \Delta)$
+- Sigue fuera de la base mientras su utilidad no supere el valor de sus recursos, $y^{\mathsf T} a_j$
+
+## Una variable nueva: veladores
+
+- $x_3$: veladores por semana; cada uno usa 1 h de corte, 1 h de armado y 1 tablero, $a_3 = (1, 1, 1)$, y deja $c_3$ M\$
+- ¿Desde qué utilidad conviene fabricarlo? **Sin resolver de nuevo**
+
+. . .
+
+A su columna el simplex le habría hecho lo mismo que a las demás:
+
+$$
+B^{-1} a_3 = \begin{bmatrix} \tfrac13\\[2pt] \tfrac13\\[2pt] -\tfrac23 \end{bmatrix},
+\qquad
+y^{\mathsf T} a_3 - c_3 = \tfrac{50}{3} + \tfrac{20}{3} + 0 - c_3 = \tfrac{70}{3} - c_3
+$$
+
+- $B^{-1} a_3$: la suma de las columnas de $h_1$, $h_2$ y $h_3$; el resto de la tabla no cambia
+
+## Código en el lado J: `ej-07-02`
+
+Notebook ya ejecutado, con la solución, o para ejecutarlo y modificarlo en Colab:
+
+::: {.nonincremental}
+- **Julia (JuMP):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-07-02.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-07-02.ipynb)
+- **Python (Pyomo):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-07-02.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-07-02.ipynb)
+:::
+
+## La tabla con la columna del velador
+:::
+
+| Base | $x_1$ | $x_2$ | $x_3$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $\tfrac{70}{3} - c_3$ | $\tfrac{50}{3}$ | $\tfrac{20}{3}$ | $0$ | $1.000$ |
+| $x_1$ | $1$ | $0$ | $\tfrac{1}{3}$ | $\tfrac{2}{3}$ | $-\tfrac{1}{3}$ | $0$ | $10$ |
+| $x_2$ | $0$ | $1$ | $\tfrac{1}{3}$ | $-\tfrac{1}{3}$ | $\tfrac{2}{3}$ | $0$ | $20$ |
+| $h_3$ | $0$ | $0$ | $-\tfrac{2}{3}$ | $-\tfrac{4}{3}$ | $-\tfrac{1}{3}$ | $1$ | $10$ |
+
+: Tabla óptima con la columna del velador, de utilidad $c_3$. {#tbl-sens-velador .simplex entra="x_3" sale="x_1"}
+
+::: {.content-hidden when-profile="p"}
+
+**2. La condición.** La base sigue siendo óptima mientras el costo reducido nuevo no sea negativo:
+
+$$
+\tfrac{70}{3} - c_3 \ge 0 \quad\Rightarrow\quad -c_3 \ge -\tfrac{70}{3} \quad\Rightarrow\quad c_3 \le \tfrac{70}{3} \approx 23{,}3 \text{ M\$}
+$$
+
+(se multiplica por $-1$ y la desigualdad se invierte).
+
+**3. La intersección.** Hay una sola condición, así que el rango es ese mismo intervalo: el plan no
+cambia mientras el velador deje a lo más $\tfrac{70}{3}$ M\$. El número $y^{\mathsf T} a_3 = \tfrac{70}{3}$ M\$ es lo que valen, a los precios sombra,
+los recursos que el velador consume: si deja 23 M\$, no conviene, y el plan no cambia.
+
+Con una utilidad de **30 M\$**, el costo reducido es $\tfrac{70}{3} - 30 = -\tfrac{20}{3}$: **el
+velador deja más de lo que valen sus recursos, y conviene fabricarlo**. La tabla sigue siendo
+factible y tiene un costo reducido negativo: el simplex primal sigue desde ahí, como en el capítulo
+2. Entra $x_3$; las razones son $\tfrac{10}{1/3} = 30$ y $\tfrac{20}{1/3} = 60$ (la fila de $h_3$,
+con $-\tfrac23$, no limita): sale $x_1$.
+
+:::
+
+::: {.content-visible when-profile="p"}
+- La base sigue óptima mientras $\tfrac{70}{3} - c_3 \ge 0$, es decir, $c_3 \le \tfrac{70}{3} \approx 23{,}3$ M\$
+- $\tfrac{70}{3}$ M\$ es lo que valen, a los precios sombra, los recursos de un velador
+
+## Con un velador de 30 M\$
+
+- Costo reducido $\tfrac{70}{3} - 30 = -\tfrac{20}{3}$: [deja más de lo que valen sus recursos]{.alerta}
+- Simplex primal desde la tabla: entra $x_3$; razones 30 y 60 (la fila de $h_3$ no limita): **sale $x_1$**
+:::
+
+| Base | $x_1$ | $x_2$ | $x_3$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $20$ | $0$ | $0$ | $30$ | $0$ | $0$ | $1.200$ |
+| $x_3$ | $3$ | $0$ | $1$ | $2$ | $-1$ | $0$ | $30$ |
+| $x_2$ | $-1$ | $1$ | $0$ | $-1$ | $1$ | $0$ | $10$ |
+| $h_3$ | $2$ | $0$ | $0$ | $0$ | $-1$ | $1$ | $30$ |
+
+: Con un velador de 30 M\$: entra $x_3$, sale $x_1$; la tabla es óptima. {#tbl-sens-velador-t1 .simplex}
+
+::: {.content-hidden when-profile="p"}
+
+Una iteración basta: el nuevo plan es 10 estantes y 30 veladores, sin escritorios, con $z = 1.200$
+M\$/semana, 200 M\$ más que antes. Pero no es el único: bajo $h_2$, que no es básica, el costo
+reducido es cero. Si entra $h_2$, la única fila que la limita es la de $x_2$ (razón
+$\tfrac{10}{1} = 10$): sale $x_2$ y se llega a 40 veladores, sin estantes ni escritorios, con el
+mismo $z = 1.200$ (sobran 10 h de armado). Hay **óptimos múltiples** (capítulo 2): todos los planes
+entre esos dos son óptimos, y un solver puede entregar cualquiera de ellos. En la práctica, antes de
+decidir hay que revisar si el modelo tiene todo lo que limita al producto nuevo (por ejemplo,
+cuántos veladores se pueden vender): sin ese límite, los veladores desplazan a todos los
+escritorios, y quizás también a los estantes.
+
+## Una restricción nueva {#sec-sensibilidad-restriccion}
+
+Collao Maderas ya tiene su plan óptimo, 10 escritorios y 20 estantes, cuando firma el contrato de
+**al menos 12 escritorios por semana** (capítulo 1). Si el óptimo actual cumpliera la restricción
+nueva, no cambiaría nada. No la cumple, pero no hace falta resolver todo de nuevo.
+
+Para que la tabla tenga tres filas, usamos el caso sin la restricción de los tableros, como en el
+capítulo 4: los tableros sobran y no cambian el resultado. Como en el capítulo 3, el contrato se
+multiplica por $-1$, $-x_1 \le -12$, y lleva una holgura, $h_4 = x_1 - 12$, que vale lo mismo que su
+excedente: los escritorios por sobre los 12. Se expresa en las no básicas de la tabla óptima, reemplazando $x_1 = 10 - \tfrac23 h_1 + \tfrac13 h_2$:
+
+$$
+h_4 = -2 - \tfrac23\,h_1 + \tfrac13\,h_2 .
+$$
+
+En la tabla, es una fila nueva con lado derecho $-2$: faltan dos escritorios. La fila $z$ no cambia,
+así que la tabla sigue cumpliendo el criterio de optimalidad, pero no es factible: es el punto de
+partida del simplex dual (capítulo 3).
+
+*Código en el lado J: `ej-07-03` (JuMP, Pyomo).*
+
+:::
+
+::: {.content-visible when-profile="p"}
+- Una iteración: **10 estantes y 30 veladores**, sin escritorios, $z = 1.200$ M\$/semana (200 más)
+- Costo reducido 0 bajo $h_2$, no básica: entra $h_2$, sale $x_2$ y se llega a **40 veladores**, con el mismo $z$: [óptimos múltiples]{.alerta}
+- Antes de hacerlo: ¿tiene el modelo todo lo que limita al velador, como cuántos se pueden vender?
+
+## Una restricción nueva: $x_1 \ge 12$
+
+- Con el plan $(10, 20)$ ya decidido, se firma un contrato de **al menos 12 escritorios por semana**
+- El óptimo actual no lo cumple, pero no hace falta resolver todo de nuevo
+- Sin la fila de los tableros (sobran), el contrato por $-1$ y con su holgura: $-x_1 + h_4 = -12$, o sea $h_4 = x_1 - 12$
+- En las no básicas, con $x_1 = 10 - \tfrac23 h_1 + \tfrac13 h_2$:
+
+$$
+h_4 = -2 - \tfrac23\,h_1 + \tfrac13\,h_2
+$$
+
+## Código en el lado J: `ej-07-03`
+
+Notebook ya ejecutado, con la solución, o para ejecutarlo y modificarlo en Colab:
+
+::: {.nonincremental}
+- **Julia (JuMP):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-07-03.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-07-03.ipynb)
+- **Python (Pyomo):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-07-03.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-07-03.ipynb)
+:::
+
+## La fila de la restricción nueva
+
+La fila $z$ no cambia: cumple el criterio de optimalidad, pero $h_4 = -2$ no es factible
+:::
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $\tfrac{50}{3}$ | $\tfrac{20}{3}$ | $0$ | $1.000$ |
+| $x_1$ | $1$ | $0$ | $\tfrac{2}{3}$ | $-\tfrac{1}{3}$ | $0$ | $10$ |
+| $x_2$ | $0$ | $1$ | $-\tfrac{1}{3}$ | $\tfrac{2}{3}$ | $0$ | $20$ |
+| $h_4$ | $0$ | $0$ | $\tfrac{2}{3}$ | $-\tfrac{1}{3}$ | $1$ | $-2$ |
+
+: Tabla óptima del caso (sin la fila de los tableros) con la fila del contrato: $h_4 = -2$ no es factible. {#tbl-sens-contrato-t0 .simplex entra="h_2" sale="h_4"}
+
+::: {.content-hidden when-profile="p"}
+
+Sale $h_4$. En su fila, la única columna con coeficiente negativo es la de $h_2$ ($-\tfrac13$), con
+cociente $\left|\tfrac{20/3}{-1/3}\right| = 20$. Entra $h_2$:
+
+:::
+
+::: {.content-visible when-profile="p"}
+- **Simplex dual:** sale $h_4$; el único negativo de su fila es el de $h_2$, con cociente $\left|\tfrac{20/3}{-1/3}\right| = 20$: **entra $h_2$**
+
+## Una iteración del simplex dual
+:::
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $30$ | $0$ | $20$ | $960$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $12$ |
+| $x_2$ | $0$ | $1$ | $1$ | $0$ | $2$ | $16$ |
+| $h_2$ | $0$ | $0$ | $-2$ | $1$ | $-3$ | $6$ |
+
+: Una iteración del simplex dual: sale $h_4$, entra $h_2$; vértice $(12, 16)$. {#tbl-sens-contrato-t1 .simplex}
+
+::: {.content-hidden when-profile="p"}
+
+Con el contrato, el plan es 12 escritorios y 16 estantes por semana, con $z = 960$ M\$/semana. Una
+sola iteración bastó. El cociente de entrada tiene significado: cada escritorio exigido por sobre el
+plan óptimo cuesta 20 M\$, y el contrato cuesta $2 \cdot 20 = 40$ M\$ a la semana. En el gráfico
+(@fig-07-03), el punto $(10, 20)$, que la recta $x_1 = 12$ deja fuera de la región, baja por la recta del corte
+hasta $(12, 16)$.
+
+![Restricción nueva: el simplex dual baja por la recta del corte de $(10, 20)$ a $(12, 16)$.](../figures-a/fig-07-03.svg){#fig-07-03 width=70%}
+
+¿Hasta cuántos escritorios exigidos vale ese costo de 20 M\$ por escritorio? Es un cambio en un lado
+derecho, y se calcula como en la @sec-sensibilidad-b, ahora sobre la @tbl-sens-contrato-t1. La fila del
+contrato salió de escribirlo como $-x_1 + h_4 = -12$, con su holgura $h_4$ (su columna inicial
+es $u_4$). Un contrato de **al menos $12 + \Delta$ escritorios** cambia ese lado
+derecho en $-\Delta$; así, la columna del lado derecho cambia en $-\Delta$ veces la columna de $h_4$
+de la @tbl-sens-contrato-t1, $(20,\ -1,\ 2,\ -3)$:
+
+:::
+
+::: {.content-visible when-profile="p"}
+- Con el contrato: **12 escritorios y 16 estantes**, $z = 960$ M\$/semana; una sola iteración
+- El cociente de entrada: cada escritorio exigido cuesta **20 M\$**; el contrato, $2 \cdot 20 = 40$ M\$ a la semana
+
+## En el gráfico
+
+:::: {.columns}
+::: {.column width="55%"}
+![](../figures-a/fig-07-03.svg){width=100%}
+:::
+::: {.column width="45%"}
+- La recta $x_1 = 12$ deja fuera a $(10, 20)$
+- El simplex dual baja por la recta del corte hasta $(12, 16)$
+- Un pivote, sin fase 1
+:::
+::::
+
+## ¿Hasta cuántos escritorios exigidos?
+
+- Es un cambio en un lado derecho: el contrato es $-x_1 + h_4 = -12$, con $h_4$ como holgura
+- Al menos $12 + \Delta$ escritorios: el lado derecho cambia en $-\Delta$ veces la columna de $h_4$, $(20,\ -1,\ 2,\ -3)$
+:::
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $30$ | $0$ | $20$ | $960 - 20\Delta$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $12 + \Delta$ |
+| $x_2$ | $0$ | $1$ | $1$ | $0$ | $2$ | $16 - 2\Delta$ |
+| $h_2$ | $0$ | $0$ | $-2$ | $1$ | $-3$ | $6 + 3\Delta$ |
+
+: Tabla óptima con un contrato de al menos $12 + \Delta$ escritorios: cada lado derecho resta $\Delta$ veces el número de su fila bajo $h_4$. {#tbl-sens-contrato .simplex}
+
+::: {.content-visible when-profile="p"}
+## El rango de la restricción nueva
+:::
+
+$$
+\begin{aligned}
+x_1 \ge 0:&\quad 12 + \Delta \ge 0 && &&\Rightarrow\quad \Delta \ge -12,\\
+x_2 \ge 0:&\quad 16 - 2\Delta \ge 0 &&\Rightarrow\quad -2\Delta \ge -16 &&\Rightarrow\quad \Delta \le 8,\\
+h_2 \ge 0:&\quad 6 + 3\Delta \ge 0 &&\Rightarrow\quad 3\Delta \ge -6 &&\Rightarrow\quad \Delta \ge -2 .
+\end{aligned}
+$$
+
+::: {.content-hidden when-profile="p"}
+
+En la segunda se divide por $-2$ y la desigualdad se invierte. Ahora hay dos límites inferiores,
+$-12$ y $-2$: la intersección se queda con el mayor, $-2$, y con el único superior, 8. Para
+$-2 \le \Delta \le 8$, es decir, **con un contrato de entre 10 y 20 escritorios**, cada escritorio
+exigido cuesta 20 M\$ y $z = 960 - 20\Delta$. Con menos de 10, el plan $(10, 20)$ ya cumple el
+contrato y no cuesta nada. Con más de 20, $x_2$ tendría que ser negativo: las 40 h de corte no
+alcanzan para más de 20 escritorios, y el problema es infactible.
+
+## Las reglas en una tabla {#sec-sensibilidad-reglas}
+
+En todos los casos, el cálculo tiene los mismos tres pasos: escribir la tabla óptima con el cambio
+como parámetro, despejar el parámetro de cada condición (invirtiendo la desigualdad al dividir por
+un negativo) e intersectar los intervalos (el mayor de los límites inferiores y el menor de los
+superiores). La @tbl-sens-reglas resume las reglas.
+
+:::
+
+::: {.content-visible when-profile="p"}
+- Dos límites inferiores, $-12$ y $-2$: se queda el **mayor**; el superior es 8
+- $-2 \le \Delta \le 8$: **con un contrato de entre 10 y 20 escritorios**, cada uno cuesta 20 M\$ y $z = 960 - 20\Delta$
+- Con menos de 10, $(10, 20)$ ya cumple; con más de 20, las 40 h de corte no alcanzan: **infactible**
+
+## Las reglas en una tabla
+
+Tres pasos: la tabla con el cambio, una condición por fila o columna, la intersección
+:::
+
+| Cambio | Qué cambia en la tabla | La base sigue óptima si | Si no |
+|:---|:---|:---|:---|
+| lado derecho $b_i$ | lado derecho: $\Delta$ veces la columna de $h_i$ | $B^{-1}(b + \Delta u_i) \ge 0$ | simplex dual |
+| costo de una no básica $x_j$ | su costo reducido baja en $\Delta$ | su costo reducido no es negativo | simplex primal |
+| costo de una básica | fila $z$: $\Delta$ veces la fila de esa básica | ningún costo reducido se vuelve negativo | simplex primal |
+| actividad nueva $a_k$ con utilidad $c_k$ | columna nueva: $B^{-1} a_k$ y $y^{\mathsf T} a_k - c_k$ | $y^{\mathsf T} a_k \ge c_k$ | agregar su columna y simplex primal |
+| restricción nueva | fila nueva, en las no básicas | el óptimo actual la cumple | agregar su fila y simplex dual |
+
+: Las reglas del análisis de sensibilidad, con la base óptima $B$. {#tbl-sens-reglas}
+
+::: {.content-hidden when-profile="p"}
+
+## Sensibilidad en un mínimo {#sec-sensibilidad-minimo}
+
+Las reglas de la @tbl-sens-reglas suponen un máximo. En un mínimo se aplican a la tabla de $-z$
+(@sec-primal-minimo), y lo único que hay que cuidar son los signos, porque los datos del problema y
+los de la tabla tienen signos opuestos en dos lugares:
+
+- un costo $c_j$ aparece en la tabla como $-c_j$: si el costo sube en $\Delta$, el coeficiente de la
+  tabla cambia en $-\Delta$;
+- una restricción $\ge$ entra a la tabla multiplicada por $-1$: si la exigencia sube en $\Delta$, el
+  lado derecho de la tabla cambia en $-\Delta$.
+
+Con la compra de tableros del capítulo 3, cuya tabla óptima es la @tbl-asr-t2 (4 cargas de Los
+Lirios y 8 de Nonguén, 5.200 M\$/semana), se ven los dos.
+
+**Una exigencia más.** Se piden $24 + \Delta$ pallets de primera. En la tabla, esa restricción se
+escribió como $-4x_1 - x_2 + h_1 = -24$; con la exigencia nueva, su lado derecho es $-24 - \Delta$.
+Así, la columna del lado derecho cambia en $-\Delta$ veces la columna de $h_1$:
+
+$$
+\begin{bmatrix} 4\\ 8\\ 3 \end{bmatrix} - \Delta \begin{bmatrix} -\tfrac12\\ 1\\ -\tfrac12 \end{bmatrix}
+= \begin{bmatrix} 4 + \tfrac12\,\Delta\\ 8 - \Delta\\ 3 + \tfrac12\,\Delta \end{bmatrix} \ge 0
+\quad\Longleftrightarrow\quad -6 \le \Delta \le 8 ,
+$$
+
+y el lado derecho de la fila $-z$ pasa de $-5.200$ a $-5.200 - 50\,\Delta$: el costo mínimo es
+$z = 5.200 + 50\,\Delta$. Con entre 18 y 32 pallets de primera, cada pallet exigido de más cuesta
+50 M\$. Es el precio sombra $u_1 = 50$ del capítulo 6, y es el mismo número que está en la fila
+$-z$ bajo $h_1$, porque los dos cambios de signo se cancelan.
+
+**Un costo distinto.** Una carga de Los Lirios cuesta $700 + \Delta$ M\$. En la tabla, el
+coeficiente de $x_1$ cambia en $-\Delta$, y la regla de una básica dice que a la fila $-z$ se le
+suma $-\Delta$ veces la fila de $x_1$: bajo $h_1$ queda $50 + \tfrac12\,\Delta$, y bajo $h_2$,
+$250 - \tfrac12\,\Delta$. La base sigue siendo óptima mientras ninguno sea negativo:
+$-100 \le \Delta \le 500$. Si una carga de Los Lirios cuesta entre 600 y 1.200 M\$, conviene seguir
+comprando 4 cargas de Los Lirios y 8 de Nonguén, con un costo de $5.200 + 4\,\Delta$ M\$/semana. En
+el gráfico, son los costos con los que la recta de isocosto queda entre las pendientes de las rectas
+de primera y de segunda.
+
+## Lo que informa el solver {#sec-sensibilidad-solver}
+
+El informe de sensibilidad de un solver contiene estos mismos números (@tbl-informe):
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Sensibilidad en un mínimo
+
+- Se trabaja en la tabla de **$-z$**; las reglas son las mismas, [con dos signos cambiados]{.alerta}:
+  - un costo que sube en $\Delta$ cambia en $-\Delta$ en la tabla
+  - una exigencia ($\ge$) que sube en $\Delta$ cambia el lado derecho en $-\Delta$
+- Compra de tableros, $24 + \Delta$ pallets de primera: $-6 \le \Delta \le 8$, $z = 5.200 + 50\,\Delta$; el 50 está en la fila $-z$ bajo $h_1$
+- Carga de Los Lirios de $700 + \Delta$ M\$: $-100 \le \Delta \le 500$; el plan $(4, 8)$ sigue óptimo entre 600 y 1.200 M\$
+
+## Lo que informa el solver
+:::
+
+| En el informe | En este capítulo |
+|:---:|:---:|
+| Precio sombra (valor dual) de una restricción | $y_i$, fila $z$ bajo la holgura |
+| Rango del lado derecho | Rango en que $B^{-1} b \ge 0$ |
+| Costo reducido de una variable | $y^{\mathsf T} a_j - c_j$ |
+| Rango de un coeficiente objetivo | Rango en que los costos reducidos no son negativos |
+
+: El informe de sensibilidad y su origen. {#tbl-informe}
+
+::: {.content-hidden when-profile="p"}
+
+En JuMP, `JuMP.shadow_price` y `JuMP.reduced_cost` entregan precios sombra y costos reducidos, y
+`JuMP.lp_sensitivity_report` los rangos, como cambios $\Delta$ hacia abajo y hacia arriba, no como
+valores absolutos;^[JuMP, tutorial «Sensitivity analysis of a linear program»:
+<https://jump.dev/JuMP.jl/stable/tutorials/linear/lp_sensitivity/>.] en el caso, $-15$ a $7{,}5$
+para el corte, como en la @tbl-rangos-b. En Pyomo, los sufijos `dual` y `rc` traen los valores
+duales y los costos reducidos; los rangos no los entrega, y se calculan desde la tabla óptima, como en
+este capítulo. Los signos no siempre son los del libro (@sec-dualidad-signos):
+
+- **Precio sombra.** El del libro, y el sufijo `dual` de Pyomo con HiGHS, es el cambio de $z$ cuando
+  el lado derecho **aumenta** en una unidad. `JuMP.shadow_price` es el cambio de $z$ al **relajar**
+  la restricción: coincide en una $\le$ de un máximo (el corte, $\tfrac{50}{3}$ en los dos) y cambia
+  de signo en una $\ge$ (el contrato del capítulo 6: $-20$ en el libro y 20 en JuMP). `JuMP.dual`
+  sigue otra convención, la de la dualidad cónica (@tbl-signos).
+- **Costo reducido.** En la fila $z$ de un máximo está $y^{\mathsf T} a_j - c_j$: lo que valen los
+  recursos de una unidad menos lo que deja. `JuMP.reduced_cost` y el sufijo `rc` de Pyomo, con
+  HiGHS, entregan $c_j - y^{\mathsf T} a_j$, el cambio de $z$ por cada unidad que se obliga a la
+  variable a subir: el mismo número con el signo cambiado. Con un velador de 20 M\$, la fila $z$
+  tendría $\tfrac{70}{3} - 20 = \tfrac{10}{3}$ bajo $x_3$, y los dos solvers informan
+  $-\tfrac{10}{3}$, unos $-3{,}33$: cada velador fabricado a la fuerza resta $3{,}33$ M\$. Para las
+  básicas, los dos son cero.
+
+**Óptimo degenerado.** Si en el óptimo una básica vale cero (un vértice degenerado, capítulo 2),
+puede haber más de una base óptima, y entonces los precios sombra no son únicos: el solver informa
+los de la base en que terminó, y ese precio puede valer solo hacia un lado. En el caso, con 47,5 h
+de corte ($\Delta = 7{,}5$, el extremo del rango) queda $h_3 = 0$ en el óptimo $(15;\ 17{,}5)$: una
+hora de corte menos cuesta $\tfrac{50}{3}$ M\$, pero una hora más vale 0, porque faltan tableros.
+En el informe, uno de los dos límites del rango (como cambio $\Delta$) es cero: el precio sombra
+informado vale solo hacia el otro lado.
+
+Con cualquier herramienta, conviene revisar los signos con un caso conocido, como este.
+
+*Código en el lado J: `ej-07-01` (JuMP, Pyomo).*
+
+## Discusión {#sec-sensibilidad-discusion}
+
+- **Cada rango es una intersección.** Cada básica (o cada costo reducido) da un intervalo para
+  $\Delta$, y el rango es la parte común a todos. Una condición puede no restringir nada, como
+  $\Delta \le 60$ en el corte: lo que importa es cuál se rompe primero, porque esa variable es la
+  que cambia de papel al reoptimizar.
+- **Un dato a la vez.** Los rangos valen cuando cambia un solo dato y los demás quedan fijos. Si
+  cambian varios, hay que recalcular $B^{-1} b$ o $c_B^{\mathsf T} B^{-1}$ con todos los cambios
+  juntos.
+- **Rango no es lo mismo que precio.** Dentro de su rango, el precio sombra dice cuánto vale una
+  unidad más; el rango dice hasta dónde esa respuesta es confiable. Las dos cosas van juntas en una
+  recomendación.
+- **Fuera del rango, se reoptimiza.** No hay que empezar de nuevo: el simplex dual para cambios en
+  $b$ o restricciones nuevas, el simplex primal para cambios en $c$ o actividades nuevas.
+
+## Resumen {#sec-sensibilidad-resumen}
+
+- La base óptima sigue siéndolo mientras $B^{-1} b \ge 0$ (factibilidad) y los costos reducidos no
+  sean negativos (optimalidad).
+- El rango de un dato se calcula en tres pasos: la tabla óptima con el cambio $\Delta$, una
+  desigualdad por condición despejada para $\Delta$ (se invierte al dividir por un negativo) y la
+  intersección de los intervalos, del mayor límite inferior al menor límite superior.
+- Lado derecho: el lado derecho suma $\Delta$ veces la columna de $h_i$, y el rango sale de
+  $B^{-1}(b + \Delta u_i) \ge 0$; dentro de él, $z$ cambia en el precio sombra por unidad. Fuera de
+  él, simplex dual.
+- La utilidad óptima en función de un lado derecho es lineal por tramos y cóncava (en un máximo; en
+  un mínimo, el costo óptimo es convexo); la pendiente de cada tramo es el precio sombra.
+- En un mínimo, todo se calcula en la tabla de $-z$: un costo que sube en $\Delta$ y una exigencia
+  ($\ge$) que sube en $\Delta$ entran a la tabla como $-\Delta$.
+- Para varios cambios a la vez, la regla del 100 %: si la suma de las fracciones de los rangos no
+  pasa de 100 %, los precios sombra siguen valiendo.
+- Coeficiente objetivo de una básica: la fila $z$ suma $\Delta$ veces la fila de esa básica, y el
+  rango sale de que los costos reducidos no sean negativos; dentro de él, el plan no cambia. Fuera
+  de él, simplex primal.
+- Una actividad nueva entra a la tabla con la columna $B^{-1} a_k$ y el costo reducido
+  $y^{\mathsf T} a_k - c_k$; conviene si deja más de lo que valen sus recursos a los precios sombra.
+- Una restricción nueva que el óptimo no cumple se agrega y se resuelve con el simplex dual; su
+  lado derecho tiene un rango, como cualquier otro.
+- El informe de sensibilidad de un solver contiene precios sombra, costos reducidos y rangos
+  calculados de esta manera, con sus propios signos: `JuMP.shadow_price` es el cambio de $z$ al
+  relajar la restricción, y `JuMP.reduced_cost` (o el sufijo `rc` de Pyomo) es
+  $c_j - y^{\mathsf T} a_j$, el costo reducido de la fila $z$ con el signo cambiado en un máximo.
+
+:::
+
+::: {.content-visible when-profile="p"}
+- JuMP: `JuMP.shadow_price`, `JuMP.reduced_cost` y `JuMP.lp_sensitivity_report` (rangos, como $\Delta$); Pyomo: sufijos `dual` y `rc`, sin rangos
+
+## Los signos en el informe
+
+| | Libro | JuMP | Pyomo con HiGHS |
+|:---|:---:|:---:|:---:|
+| Precio sombra del corte ($\le$) | $\tfrac{50}{3}$ | `shadow_price`: $\tfrac{50}{3}$ | `dual`: $\tfrac{50}{3}$ |
+| Precio sombra del contrato ($\ge$, capítulo 6) | $-20$ | `shadow_price`: $20$ | `dual`: $-20$ |
+| Costo reducido de un velador de 20 M\$ | $\tfrac{10}{3}$ | `reduced_cost`: $-\tfrac{10}{3}$ | `rc`: $-\tfrac{10}{3}$ |
+
+: Máximo: libro, JuMP y Pyomo. {#tbl-p-signos-informe}
+
+- Libro: cambio de $z$ si $b_i$ **aumenta**; `shadow_price`: cambio de $z$ al **relajar**
+- Fila $z$: $y^{\mathsf T} a_j - c_j$; los solvers: $c_j - y^{\mathsf T} a_j$, lo que cambia $z$ si se **obliga** a fabricar una unidad
+- [Revise los signos con un caso conocido, como este.]{.alerta}
+
+## Código en el lado J: `ej-07-01`
+
+Notebook ya ejecutado, con la solución, o para ejecutarlo y modificarlo en Colab:
+
+::: {.nonincremental}
+- **Julia (JuMP):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-07-01.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-07-01.ipynb)
+- **Python (Pyomo):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-07-01.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-07-01.ipynb)
+:::
+
+## Discusión
+
+- **Cada rango es una intersección:** importa qué condición se rompe primero; esa variable cambia de papel al reoptimizar
+- **Un dato a la vez:** si cambian varios, se recalcula con todos juntos (o la regla del 100 %)
+- **Rango no es lo mismo que precio:** el precio dice cuánto vale una unidad más; el rango, hasta dónde es confiable
+- **Fuera del rango, se reoptimiza:** simplex dual para $b$ y restricciones nuevas; simplex primal para $c$ y actividades nuevas
+
+## Resumen
+
+- La base sigue óptima mientras $B^{-1} b \ge 0$ y ningún costo reducido sea negativo
+- Tres pasos: la tabla con $\Delta$, una desigualdad por condición (se invierte al dividir por un negativo), la intersección
+- **Lado derecho:** $\Delta$ veces la columna de $h_i$; dentro del rango, $z$ cambia en el precio sombra
+- La utilidad según un lado derecho es lineal por tramos y cóncava; regla del 100 % para varios cambios
+- **Coeficiente de una básica:** $\Delta$ veces su fila en la fila $z$; dentro del rango, el plan no cambia
+- **Actividad nueva:** conviene si deja más que $y^{\mathsf T} a_k$; **restricción nueva:** simplex dual
+- El informe del solver trae estos mismos números
+
+## Para seguir
+
+::: {.nonincremental}
+- **Lado A:** capítulo 7 completo
+- **Lado B:** ejercicios del capítulo 7
+- **Lado J:** código de `ej-07-01` (sensibilidad del caso), `ej-07-02` (veladores) y `ej-07-03` (el contrato), en JuMP y Pyomo
+:::
+:::

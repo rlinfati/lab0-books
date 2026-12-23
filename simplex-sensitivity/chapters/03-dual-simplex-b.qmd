@@ -1,0 +1,404 @@
+# El método simplex dual {#sec-b-sdual}
+
+Ejercicios del capítulo 3 del lado A. Practican el simplex dual en mínimos con restricciones
+$\ge$: por ecuaciones y en tabla, su recorrido por puntos fuera de la región, la cota que da cada
+iteración y la detección de un problema infactible.
+
+## Ejercicios desarrollados {#sec-b-sdual-desarrollados}
+
+::: {#exr-b-03-01}
+## Forraje para el invierno en Collao Agro
+
+Para el invierno, Collao Agro alimenta su ganado con **heno de alfalfa** y **ensilaje de maíz**,
+comprados por toneladas. Cada semana el ganado necesita al menos **8 cientos de kg de proteína**,
+**6 Gcal de energía** y **8 cientos de kg de fibra**. Una tonelada de heno aporta 2 cientos de kg
+de proteína, 1 Gcal y 1 ciento de kg de fibra, y cuesta **90 M\$**; una tonelada de ensilaje
+aporta 1 ciento de kg de proteína, 1 Gcal y 2 cientos de kg de fibra, y cuesta **60 M\$**.
+
+a) Plantee el modelo de costo mínimo y resuélvalo con el simplex dual **por ecuaciones**.
+b) Repita en tabla y siga el recorrido en el gráfico.
+c) Use los multiplicadores de cada iteración para dar una cota del costo.
+:::
+
+**Solución.** a) Con $x_1$ y $x_2$, las toneladas de heno y de ensilaje compradas por semana
+[t/semana]:
+
+$$
+\begin{alignedat}{5}
+\min \quad & z ={} & 90\,x_1 & {}+{} & 60\,x_2 &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.} \quad &  & 2\,x_1 & {}+{} & x_2 & {}\ge{} & 8 & \quad [\text{cientos de kg de proteína/semana}]\\
+ &  & x_1 & {}+{} & x_2 & {}\ge{} & 6 & \quad [\text{Gcal/semana}]\\
+ &  & x_1 & {}+{} & 2\,x_2 & {}\ge{} & 8 & \quad [\text{cientos de kg de fibra/semana}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{t/semana}]
+\end{alignedat}
+$$ {#eq-b-03-01}
+
+Cada restricción se multiplica por $-1$ y lleva su holgura, que es el excedente del nutriente. En
+el origen:
+
+$$
+\begin{aligned}
+z &= \phantom{-}0 + 90\,x_1 + 60\,x_2\\
+h_1 &= -8 + 2\,x_1 + \phantom{0}x_2\\
+h_2 &= -6 + \phantom{0}x_1 + \phantom{0}x_2\\
+h_3 &= -8 + \phantom{0}x_1 + 2\,x_2
+\end{aligned}
+$$
+
+Ningún coeficiente de $z$ es negativo (criterio de optimalidad de un mínimo), pero las tres
+holguras son negativas: las ecuaciones son óptimas pero no factibles.
+
+**Primera iteración.** Las más negativas son $h_1$ y $h_3$, empatadas en $-8$; sale $h_1$, la de
+menor índice. Pueden entrar $x_1$ y $x_2$, que suben $h_1$; los cocientes son
+$\tfrac{90}{2} = 45$ y $\tfrac{60}{1} = 60$. Un ciento de kg de proteína cuesta 45 M\$ con heno y
+60 M\$ con ensilaje: entra $x_1$. De $x_1 = 4 - \tfrac12\,x_2 + \tfrac12\,h_1$:
+
+$$
+\begin{aligned}
+z &= 360 + 15\,x_2 + 45\,h_1\\
+x_1 &= \phantom{-0}4 - \tfrac12\,x_2 + \tfrac12\,h_1\\
+h_2 &= \phantom{0}{-2} + \tfrac12\,x_2 + \tfrac12\,h_1\\
+h_3 &= \phantom{0}{-4} + \tfrac32\,x_2 + \tfrac12\,h_1
+\end{aligned}
+$$
+
+Con 4 t de heno se cubre la proteína, pero faltan 2 Gcal y 4 cientos de kg de fibra; el punto es
+$(4, 0)$, sobre la recta de la proteína y fuera de la región.
+
+**Segunda iteración.** Sale $h_3 = -4$. Los cocientes son $\tfrac{15}{3/2} = 10$ para $x_2$ y
+$\tfrac{45}{1/2} = 90$ para $h_1$: entra $x_2$. De $x_2 = \tfrac83 - \tfrac13\,h_1 + \tfrac23\,h_3$:
+
+$$
+\begin{aligned}
+z &= 400 + 40\,h_1 + 10\,h_3\\
+x_1 &= \phantom{-}\tfrac83 + \tfrac23\,h_1 - \tfrac13\,h_3\\
+x_2 &= \phantom{-}\tfrac83 - \tfrac13\,h_1 + \tfrac23\,h_3\\
+h_2 &= -\tfrac23 + \tfrac13\,h_1 + \tfrac13\,h_3
+\end{aligned}
+$$
+
+El punto $\big(\tfrac83, \tfrac83\big)$ es el corte de las rectas de la proteína y de la fibra:
+cubre los dos, pero da solo $\tfrac{16}{3}$ Gcal.
+
+**Tercera iteración.** Sale $h_2 = -\tfrac23$. Los cocientes son $\tfrac{40}{1/3} = 120$ para
+$h_1$ y $\tfrac{10}{1/3} = 30$ para $h_3$: entra $h_3$. De $h_3 = 2 - h_1 + 3\,h_2$:
+
+$$
+\begin{aligned}
+z &= 420 + 30\,h_1 + 30\,h_2\\
+x_1 &= \phantom{00}2 + \phantom{0}h_1 - \phantom{0}h_2\\
+x_2 &= \phantom{00}4 - \phantom{0}h_1 + 2\,h_2\\
+h_3 &= \phantom{00}2 - \phantom{0}h_1 + 3\,h_2
+\end{aligned}
+$$
+
+Todas las básicas son no negativas y ningún coeficiente de $z$ es negativo: la solución es
+**factible y óptima**. Conviene comprar **2 t de heno y 4 t de ensilaje por semana**, con un costo
+de **420 M\$/semana**; la proteína y la energía quedan justas, y la fibra llega a 10 cientos de kg
+(2 sobre el mínimo).
+
+b) La tabla es la del máximo de $-z$: la primera fila lleva los costos con signo positivo.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $-z$ | $90$ | $60$ | $0$ | $0$ | $0$ | $0$ |
+| $h_1$ | $-2$ | $-1$ | $1$ | $0$ | $0$ | $-8$ |
+| $h_2$ | $-1$ | $-1$ | $0$ | $1$ | $0$ | $-6$ |
+| $h_3$ | $-1$ | $-2$ | $0$ | $0$ | $1$ | $-8$ |
+
+: Forraje: tabla inicial; sale $h_1$ (empate con $h_3$), entra $x_1$ (cocientes 45 y 60). {#tbl-b-03-01-t0 .simplex entra="x_1" sale="h_1"}
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $-z$ | $0$ | $15$ | $45$ | $0$ | $0$ | $-360$ |
+| $x_1$ | $1$ | $\tfrac{1}{2}$ | $-\tfrac{1}{2}$ | $0$ | $0$ | $4$ |
+| $h_2$ | $0$ | $-\tfrac{1}{2}$ | $-\tfrac{1}{2}$ | $1$ | $0$ | $-2$ |
+| $h_3$ | $0$ | $-\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $0$ | $1$ | $-4$ |
+
+: Primera iteración, punto $(4, 0)$; sale $h_3$, entra $x_2$ (cocientes 10 y 90). {#tbl-b-03-01-t1 .simplex entra="x_2" sale="h_3"}
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $-z$ | $0$ | $0$ | $40$ | $0$ | $10$ | $-400$ |
+| $x_1$ | $1$ | $0$ | $-\tfrac{2}{3}$ | $0$ | $\tfrac{1}{3}$ | $\tfrac{8}{3}$ |
+| $h_2$ | $0$ | $0$ | $-\tfrac{1}{3}$ | $1$ | $-\tfrac{1}{3}$ | $-\tfrac{2}{3}$ |
+| $x_2$ | $0$ | $1$ | $\tfrac{1}{3}$ | $0$ | $-\tfrac{2}{3}$ | $\tfrac{8}{3}$ |
+
+: Segunda iteración, punto $\big(\tfrac83, \tfrac83\big)$; sale $h_2$, entra $h_3$ (cocientes 120 y 30). {#tbl-b-03-01-t2 .simplex entra="h_3" sale="h_2"}
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $-z$ | $0$ | $0$ | $30$ | $30$ | $0$ | $-420$ |
+| $x_1$ | $1$ | $0$ | $-1$ | $1$ | $0$ | $2$ |
+| $h_3$ | $0$ | $0$ | $1$ | $-3$ | $1$ | $2$ |
+| $x_2$ | $0$ | $1$ | $1$ | $-2$ | $0$ | $4$ |
+
+: Tercera iteración, vértice $(2, 4)$: ningún lado derecho es negativo; tabla factible y óptima. {#tbl-b-03-01-t3 .simplex}
+
+En el gráfico (@fig-b-03-01), el recorrido es $(0, 0) \to (4, 0) \to \big(\tfrac83, \tfrac83\big)
+\to (2, 4)$: los tres primeros puntos son cortes de rectas fuera de la región, cada vez menos
+infactibles, y el último es un vértice. El costo **sube** en cada iteración: 0, 360, 400 y 420
+M\$/semana.
+
+![Forraje: el simplex dual recorre $(0, 0) \to (4, 0) \to (8/3, 8/3) \to (2, 4)$, por puntos fuera de la región hasta el vértice óptimo.](../figures-b/fig-b-03-01.svg){#fig-b-03-01 width=70%}
+
+c) Cada fila $-z$ cumple el criterio de optimalidad, y sus multiplicadores (los números bajo las
+holguras) dan una cota **inferior** del costo:
+
+- Tabla inicial: multiplicadores 0, 0 y 0; cota $z \ge 0$.
+- Primera iteración: 45 para la proteína: $45\,(2\,x_1 + x_2) = 90\,x_1 + 45\,x_2 \ge 45 \cdot 8 =
+  360$, y como $60\,x_2 \ge 45\,x_2$, todo plan que cumpla los mínimos cuesta al menos 360 M\$.
+- Segunda iteración: 40 para la proteína y 10 para la fibra:
+  $40\,(2\,x_1 + x_2) + 10\,(x_1 + 2\,x_2) = 90\,x_1 + 60\,x_2 \ge 40 \cdot 8 + 10 \cdot 8 = 400$.
+- Tercera iteración: 30 para la proteína y 30 para la energía:
+  $30\,(2\,x_1 + x_2) + 30\,(x_1 + x_2) = 90\,x_1 + 60\,x_2 \ge 30 \cdot 8 + 30 \cdot 6 = 420$.
+
+La última cota la alcanza el plan $(2, 4)$, que es factible: es el óptimo. Un ciento de kg más de
+proteína o una Gcal más exigida costaría 30 M\$/semana; exigir más fibra no costaría nada mientras
+sobre.
+
+*Código en el lado J: `eb-03-01` (JuMP, Pyomo).*
+
+::: {#exr-b-03-02}
+## Manzanas para la planta de jugo: un pedido imposible
+
+La planta de jugo de Collao Alimentos necesita al menos **10 t de manzanas por día**. Puede usar
+manzanas de su **huerto**, a **300 M\$/t**, que entrega a lo más **3 t/día**, y comprarlas a
+**Los Lirios**, a **400 M\$/t**, que vende a lo más **4 t/día**.
+
+Resuelva el modelo de costo mínimo con el simplex dual, por ecuaciones y en tabla, y siga el
+recorrido en el gráfico. ¿Qué indica la tabla final?
+:::
+
+**Solución.** Con $x_1$ y $x_2$, las toneladas por día del huerto y de Los Lirios [t/día]:
+
+$$
+\begin{alignedat}{5}
+\min \quad & z ={} & 300\,x_1 & {}+{} & 400\,x_2 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & x_1 & {}+{} & x_2 & {}\ge{} & 10 & \quad [\text{t/día}]\\
+ &  & x_1 &  &  & {}\le{} & 3 & \quad [\text{t del huerto/día}]\\
+ &  &  &  & x_2 & {}\le{} & 4 & \quad [\text{t de Los Lirios/día}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{t/día}]
+\end{alignedat}
+$$ {#eq-b-03-02}
+
+En el origen, $h_1 = -10 + x_1 + x_2$, $h_2 = 3 - x_1$ y $h_3 = 4 - x_2$, con $z = 300\,x_1 +
+400\,x_2$: óptimo pero no factible.
+
+**Primera iteración.** Sale $h_1 = -10$; los cocientes son 300 ($x_1$) y 400 ($x_2$): entra
+$x_1$, la manzana más barata. De $x_1 = 10 - x_2 + h_1$:
+
+$$
+z = 3.000 + 100\,x_2 + 300\,h_1, \qquad
+h_2 = -7 + x_2 - h_1, \qquad
+h_3 = 4 - x_2 .
+$$
+
+**Segunda iteración.** Sale $h_2 = -7$: el plan pide 10 t al huerto, que da 3. Solo $x_2$ sube a
+$h_2$ (cociente $\tfrac{100}{1} = 100$): entra $x_2$. De $x_2 = 7 + h_1 + h_2$:
+
+$$
+z = 3.700 + 400\,h_1 + 100\,h_2, \qquad
+x_1 = 3 - h_2, \qquad
+h_3 = -3 - h_1 - h_2 .
+$$
+
+**Tercera iteración.** Debe salir $h_3 = -3$, pero en su ecuación $h_1$ y $h_2$ solo la bajan:
+como no pueden ser negativas, $h_3 \le -3$ siempre. El problema es **infactible**. En tabla:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $-z$ | $300$ | $400$ | $0$ | $0$ | $0$ | $0$ |
+| $h_1$ | $-1$ | $-1$ | $1$ | $0$ | $0$ | $-10$ |
+| $h_2$ | $1$ | $0$ | $0$ | $1$ | $0$ | $3$ |
+| $h_3$ | $0$ | $1$ | $0$ | $0$ | $1$ | $4$ |
+
+: Manzanas: tabla inicial; sale $h_1$, entra $x_1$ (cocientes 300 y 400). {#tbl-b-03-02-t0 .simplex entra="x_1" sale="h_1"}
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $-z$ | $0$ | $100$ | $300$ | $0$ | $0$ | $-3.000$ |
+| $x_1$ | $1$ | $1$ | $-1$ | $0$ | $0$ | $10$ |
+| $h_2$ | $0$ | $-1$ | $1$ | $1$ | $0$ | $-7$ |
+| $h_3$ | $0$ | $1$ | $0$ | $0$ | $1$ | $4$ |
+
+: Primera iteración, punto $(10, 0)$; sale $h_2$, entra $x_2$ (única candidata, cociente 100). {#tbl-b-03-02-t1 .simplex entra="x_2" sale="h_2"}
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $-z$ | $0$ | $0$ | $400$ | $100$ | $0$ | $-3.700$ |
+| $x_1$ | $1$ | $0$ | $0$ | $1$ | $0$ | $3$ |
+| $x_2$ | $0$ | $1$ | $-1$ | $-1$ | $0$ | $7$ |
+| $h_3$ | $0$ | $0$ | $1$ | $1$ | $1$ | $-3$ |
+
+: Segunda iteración, punto $(3, 7)$: la fila de $h_3$ tiene lado derecho negativo y ningún coeficiente negativo; el problema es infactible. {#tbl-b-03-02-t2 .simplex}
+
+El recorrido es $(0, 0) \to (10, 0) \to (3, 7)$, siempre fuera de la región, que está **vacía**:
+el rectángulo de las capacidades ($x_1 \le 3$, $x_2 \le 4$) no alcanza la recta del pedido
+(@fig-b-03-02). La última fila dice cuánto falta: $(3, 7)$ cumple el pedido y el huerto, pero pide
+7 t a Los Lirios, que vende 4; **faltan 3 t por día** ($h_3 = -3$), porque entre los dos
+proveedores se juntan a lo más 7 t. La cota de 3.700 M\$/día no sirve como costo: no hay plan que
+la alcance. Para que haya solución hay que bajar el pedido a 7 t o menos, o conseguir un tercer proveedor.
+
+![Manzanas: el pedido ($x_1 + x_2 \ge 10$) y las capacidades no tienen puntos en común; el simplex dual recorre $(0, 0) \to (10, 0) \to (3, 7)$ y se detiene.](../figures-b/fig-b-03-02.svg){#fig-b-03-02 width=70%}
+
+*Código en el lado J: `eb-03-02` (JuMP, Pyomo).*
+
+## Ejercicios resueltos {#sec-b-sdual-resueltos}
+
+::: {#exr-b-03-03}
+## Mineral de tres pirquineros: tres variables
+
+La planta de Collao Minería en Antofagasta compra mineral a tres pirquineros, en lotes. Un lote
+del primero trae **2 t de cobre** y **1 kg de plata** y cuesta **6 MM\$**; uno del segundo,
+**1 t** y **1 kg**, y cuesta **4 MM\$**; uno del tercero, **1 t** y **2 kg**, y cuesta **5 MM\$**.
+Cada semana la planta necesita al menos **10 t de cobre** y **8 kg de plata**.
+
+Resuelva con el simplex dual en tabla. ¿A quién no le conviene comprar? Dé la cota final con los
+multiplicadores.
+:::
+
+**Respuesta.** $\min z = 6\,x_1 + 4\,x_2 + 5\,x_3$ [MM\$/semana], s.a.
+$2\,x_1 + x_2 + x_3 \ge 10$ [t de cobre], $x_1 + x_2 + 2\,x_3 \ge 8$ [kg de plata], $x \ge 0$.
+Iteración 1: sale $h_1$ ($-10$), cocientes 3, 4 y 5: entra $x_1$; punto $(5, 0, 0)$, $z = 30$,
+falta plata ($h_2 = -3$). Iteración 2: sale $h_2$, cocientes $2$ ($x_2$), $\tfrac43$ ($x_3$) y 6
+($h_1$): entra $x_3$; punto $(4, 0, 2)$, $z = 34$, factible y óptimo. Se compran **4 lotes al
+primero y 2 al tercero, nada al segundo**, con **34 MM\$/semana**. El segundo pirquinero, aunque
+tiene el lote más barato, no conviene: su costo reducido es $\tfrac13$ MM\$ por lote. Cota:
+$\tfrac73\,(2\,x_1 + x_2 + x_3) + \tfrac43\,(x_1 + x_2 + 2\,x_3) = 6\,x_1 + \tfrac{11}{3}\,x_2 +
+5\,x_3 \le z$, y entonces $z \ge \tfrac73 \cdot 10 + \tfrac43 \cdot 8 = 34$.
+
+*Código en el lado J: `eb-03-03` (JuMP, Pyomo).*
+
+::: {#exr-b-03-04}
+## Leche de dos lecherías: tres iteraciones
+
+La planta de quesos de Collao Alimentos compra leche a las lecherías **Los Lirios** ($x_1$) y
+**Nonguén** ($x_2$), en miles de litros por día. Necesita al menos **8 mil litros** y al menos
+**200 kg de grasa** por día; mil litros de Los Lirios traen 40 kg de grasa y mil de Nonguén,
+20 kg. Nonguén vende a lo más **5 mil litros por día**. Mil litros cuestan **500 M\$** en Los
+Lirios y **400 M\$** en Nonguén.
+
+Resuelva con el simplex dual en tabla e indique el recorrido y el costo en cada iteración.
+:::
+
+**Respuesta.** $\min z = 500\,x_1 + 400\,x_2$ [M\$/día], s.a. $x_1 + x_2 \ge 8$ [miles de L],
+$40\,x_1 + 20\,x_2 \ge 200$ [kg de grasa], que dividida por 20 es $2\,x_1 + x_2 \ge 10$,
+$x_2 \le 5$ [miles de L], $x \ge 0$. Iteración
+1: sale $h_2$ ($-10$), cocientes 250 y 400: entra $x_1$; punto $(5, 0)$, $z = 2.500$. Iteración 2:
+sale $h_1$ ($-3$), cocientes 300 ($x_2$) y 500 ($h_2$): entra $x_2$; punto $(2, 6)$, $z = 3.400$,
+pero Nonguén vendería 6 ($h_3 = -1$). Iteración 3: sale $h_3$; solo $h_2$ tiene coeficiente
+negativo (cociente 100): entra $h_2$; punto $(3, 5)$, $z = 3.500$, factible y óptimo. Se compran
+**3 mil litros a Los Lirios y 5 mil a Nonguén**, con **3.500 M\$/día**; la grasa llega a 220 kg.
+Los multiplicadores son 500 (exigir mil litros más costaría 500 M\$/día) y 100 (cada mil litros
+más que vendiera Nonguén ahorrarían 100 M\$/día).
+
+*Código en el lado J: `eb-03-04` (JuMP, Pyomo).*
+
+::: {#exr-b-03-05}
+## Generadores de respaldo: infactible en la segunda tabla
+
+Durante un corte programado de la línea, la planta de Collao Energía debe producir al menos
+**12 MWh** con dos generadores diésel. El grande produce **2 MWh por hora** y cuesta
+**400 M\$/h**; el chico produce **1 MWh por hora** y cuesta **300 M\$/h**. Hay un solo operador y
+los generadores pueden funcionar, entre los dos, a lo más **5 horas**.
+
+Resuelva con el simplex dual. ¿Qué indica la tabla?
+:::
+
+**Respuesta.** $\min z = 400\,x_1 + 300\,x_2$ [M\$], s.a. $2\,x_1 + x_2 \ge 12$ [MWh],
+$x_1 + x_2 \le 5$ [h], $x \ge 0$. Iteración 1: sale $h_1$ ($-12$), cocientes 200 y 300: entra
+$x_1$; punto $(6, 0)$, $z = 2.400$, y la fila de $h_2$ queda $\big(0,\ \tfrac12,\ \tfrac12,\ 1
+\mid -1\big)$: lado derecho negativo y **ningún coeficiente negativo**. El problema es
+**infactible**: $h_2 = -1 - \tfrac12\,x_2 - \tfrac12\,h_1$ nunca llega a cero. Con 5 horas del
+generador grande se producen a lo más 10 MWh; harían falta 6 horas.
+
+*Código en el lado J: `eb-03-05` (JuMP, Pyomo).*
+
+## Ejercicios propuestos {#sec-b-sdual-propuestos}
+
+::: {#exr-b-03-06}
+## Choferes de refuerzo
+
+Para un fin de semana largo, Collao Buses contrata choferes de refuerzo a dos empresas: un turno
+de Los Lirios cuesta **60 M\$** y uno de Nonguén, **40 M\$**. Debe cubrir al menos **5 turnos**
+en total; además, necesita al menos **9 horas de conducción en buses articulados** (cada turno de
+Los Lirios aporta 3 y uno de Nonguén, 1) y al menos **9 horas de conducción en buses eléctricos**
+(cada turno de Los Lirios aporta 1 y uno de Nonguén, 3).
+
+a) Plantee el modelo y resuélvalo con el simplex dual por ecuaciones y en tabla.
+b) Dibuje el recorrido. ¿Cuántos de los puntos visitados son vértices de la región?
+c) Escriba la cota de cada iteración con los multiplicadores.
+:::
+
+::: {#exr-b-03-07}
+## ¿Cuándo puede partir el simplex dual?
+
+a) Explique por qué el simplex dual no puede partir de la tabla inicial del caso de Collao Maderas
+   del lado A (un máximo con utilidades positivas).
+b) Un mínimo tiene un costo negativo (por ejemplo, un subproducto que se vende). ¿Puede partir el
+   simplex dual desde el origen? Dé un ejemplo.
+c) Un mínimo con costos no negativos tiene todas sus restricciones $\le$ con lados derechos no
+   negativos. ¿Qué entrega el simplex dual en la tabla inicial?
+:::
+
+::: {#exr-b-03-08}
+## Forraje con un galpón pequeño
+
+En el @exr-b-03-01, el galpón donde se guarda el forraje recibe a lo más **5 t por semana**.
+
+a) Agregue la restricción y resuelva con el simplex dual en tabla.
+b) ¿En qué tabla se detecta la infactibilidad? ¿Qué fila la muestra?
+c) Dibuje la región sin el galpón y la recta del galpón. ¿Cuántas toneladas haría falta guardar
+   para cumplir los mínimos?
+:::
+
+::: {#exr-b-03-09}
+## Las cotas de la leche
+
+En el @exr-b-03-04, escriba en cada iteración la combinación de restricciones que dan los
+multiplicadores y compruebe que es una cota válida del costo: los multiplicadores de las
+restricciones $\ge$ no deben ser negativos, el de la restricción $\le$ de Nonguén entra con signo
+contrario, y la combinación no debe superar ningún costo. Compare cada cota con el costo del punto
+visitado.
+:::
+
+<!--
+Lado J, notebooks de este capítulo (lado B). Mínimos resueltos como el máximo de -z: la tabla se
+arma con simplex.tabla_inicial(-c, A, b, ..., fila_z="-z"), con cada restricción >= multiplicada
+por -1, y se itera con simplex.simplex_dual. Resolver también con HiGHS y revisar el estado de
+término.
+
+eb-03-01 · exr-b-03-01 (forraje: heno y ensilaje, Collao Agro)
+  min 90 x1 + 60 x2 ; 2 x1 + x2 >= 8 ; x1 + x2 >= 6 ; x1 + 2 x2 >= 8 ; x >= 0
+  Óptimo (2, 4), z = 420; duales (30, 30, 0); h3 = 2.
+  Tabla: c = [-90, -60], A = [[-2,-1],[-1,-1],[-1,-2]], b = [-8,-6,-8].
+  Simplex dual: sale h1 (empate con h3 en -8, menor índice), entra x1 (45 vs 60) -> (4, 0),
+  -z = -360 -> sale h3 (-4), entra x2 (10 vs 90) -> (8/3, 8/3), -z = -400 -> sale h2 (-2/3),
+  entra h3 (120 vs 30) -> (2, 4), -z = -420.
+
+eb-03-02 · exr-b-03-02 (manzanas para la planta de jugo, Collao Alimentos)
+  min 300 x1 + 400 x2 ; x1 + x2 >= 10 ; x1 <= 3 ; x2 <= 4 ; x >= 0
+  Infactible (INFEASIBLE).
+  Tabla: c = [-300, -400], A = [[-1,-1],[1,0],[0,1]], b = [-10, 3, 4].
+  Simplex dual: sale h1, entra x1 -> (10, 0) -> sale h2 (-7), entra x2 -> (3, 7), -z = -3700
+  -> fila de h3 (0 0 1 1 1 | -3) sin coeficientes negativos: infactible.
+
+eb-03-03 · exr-b-03-03 (mineral de tres pirquineros, Collao Minería)
+  min 6 x1 + 4 x2 + 5 x3 ; 2 x1 + x2 + x3 >= 10 ; x1 + x2 + 2 x3 >= 8 ; x >= 0
+  Óptimo (4, 0, 2), z = 34; duales (7/3, 4/3); costo reducido de x2 = 1/3.
+  Simplex dual: sale h1, entra x1 (3, 4, 5) -> (5,0,0), -z = -30 -> sale h2 (-3), entra x3
+  (2, 4/3, 6) -> (4, 0, 2), -z = -34.
+
+eb-03-04 · exr-b-03-04 (leche de dos lecherías, Collao Alimentos)
+  min 500 x1 + 400 x2 ; x1 + x2 >= 8 ; 2 x1 + x2 >= 10 ; x2 <= 5 ; x >= 0
+  Óptimo (3, 5), z = 3500; duales (500, 0, -100) (la de x2 <= 5 con el signo del solver).
+  Simplex dual: sale h2 (-10), entra x1 (250 vs 400) -> (5, 0), 2500 -> sale h1 (-3), entra x2
+  (300 vs 500) -> (2, 6), 3400 -> sale h3 (-1), entra h2 (100) -> (3, 5), 3500.
+
+eb-03-05 · exr-b-03-05 (generadores de respaldo, Collao Energía)
+  min 400 x1 + 300 x2 ; 2 x1 + x2 >= 12 ; x1 + x2 <= 5 ; x >= 0
+  Infactible (INFEASIBLE).
+  Simplex dual: sale h1, entra x1 (200 vs 300) -> (6, 0), -z = -2400 -> fila de h2
+  (0 1/2 1/2 1 | -1) sin coeficientes negativos: infactible.
+-->

@@ -1,0 +1,18 @@
+<!-- Biografía del autor, compartida por todos los libros de la serie.
+     Se incluye desde cada libro con {{< include ../_common/author.qmd >}}. -->
+
+**Rodrigo Linfati** es Profesor Titular del Departamento de Ingeniería Industrial de la
+Universidad del Bío-Bío, en Concepción (Chile). Es Ingeniero Civil Industrial y Magíster en Ingeniería
+Industrial por la Universidad de Concepción (Chile), y Doctor en Investigación Operativa
+(*Dottore di Ricerca in Automatica e Ricerca Operativa*) por la Alma Mater Studiorum - Università di
+Bologna (Italia).
+
+Se dedica a la docencia y la investigación en las áreas de investigación operativa y gestión
+de operaciones. Sus investigaciones se publican en revistas indexadas en Web of Science (WoS)
+y Scopus. Ha dirigido y participado en proyectos de investigación fundamental y aplicada
+financiados por fondos públicos concursables de la Agencia Nacional de Investigación y Desarrollo
+(ANID), como FONDECYT, y de la Corporación de Fomento de la Producción (CORFO), y colabora con
+grupos y redes de investigación científica nacionales e internacionales.
+
+- Sitio web: <https://www.linfati.cl/>
+- ORCID: <https://orcid.org/0000-0002-7659-383X>

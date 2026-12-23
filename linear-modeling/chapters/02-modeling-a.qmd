@@ -1,0 +1,857 @@
+# ¿Qué es modelar? {#sec-modelar}
+
+<!-- Archivo de origen común: lado A (libro) y lado P (slides, perfil "p"). Bloques content-hidden when-profile="p" = solo libro; content-visible when-profile="p" = solo slides; lo que está fuera de ambos aparece en los dos. -->
+
+::: {.content-hidden when-profile="p"}
+
+En el capítulo anterior vimos que la investigación operativa apoya decisiones con **modelos**.
+Pero ¿qué es exactamente un modelo? ¿Cuánto del problema real debe incluir? ¿Cómo se pasa de una
+conversación con el gerente de una planta a un conjunto de ecuaciones? Este capítulo responde esas
+preguntas antes de escribir modelos formales, que es lo que haremos desde el @sec-anatomia.
+
+Al terminar este capítulo usted será capaz de:
+
+- explicar qué es un modelo y distinguir modelos físicos, gráficos, de simulación y matemáticos;
+- explicar qué significa **abstraer** y justificar qué se deja fuera de un modelo;
+- describir las etapas del **ciclo de modelamiento** y reconocer que es un proceso iterativo.
+- comparar un modelo **simple y fácil de resolver** con uno **complejo (varias partes) y más difícil**, y argumentar
+  cuándo conviene cada uno;
+- pasar, paso a paso, de un enunciado en palabras a un modelo completo;
+- evaluar la recomendación de un modelo simple con los datos de un modelo complejo;
+- reconocer qué detalles se pueden agregar sin cambiar el tipo de modelo y cuáles lo vuelven más
+  difícil.
+
+:::
+
+::: {.content-hidden when-profile="p"}
+
+## Qué es un modelo {#sec-mod-que-es}
+
+Un **modelo** es una **representación simplificada de un sistema real**, construida con un
+propósito. Las dos partes de la definición importan: *simplificada*, porque un modelo que
+incluyera todo sería tan complejo como la realidad y no serviría de nada; y *con un propósito*,
+porque lo que se incluye o se deja fuera depende de la pregunta que se quiere responder.
+
+Usted usa modelos todos los días, aunque no los llame así:
+
+- **Modelos mentales y verbales.** La idea que usted tiene de cuánto se demora en llegar a la
+  universidad según la hora, o la descripción en palabras de cómo funciona un proceso ("si llueve,
+  el reparto se atrasa"). Son los más comunes y los primeros que se construyen; casi todo modelo
+  formal empieza como uno verbal.
+- **Modelos físicos (a escala).** La maqueta de un edificio, el modelo de un barco que se prueba
+  en un canal de olas, un prototipo de un mueble hecho en cartón. Se parecen al objeto real en
+  forma, pero no en tamaño ni en material.
+- **Modelos gráficos.** Un plano de una casa, el diagrama de las líneas del Metro de Santiago, un
+  diagrama de flujo de un proceso. El diagrama del Metro es un gran ejemplo: las distancias y las
+  curvas son falsas, las líneas son rectas y los ángulos, de 45 o 90 grados. Y sin embargo es
+  *mejor* que un mapa exacto para la pregunta que responde: "¿en qué estación debo
+  combinar?".
+- **Modelos análogos.** Representan un sistema con otro de distinta naturaleza que se comporta
+  igual: un circuito eléctrico que imita el flujo de agua en una red de cañerías, o un termómetro,
+  en que la altura del líquido representa la temperatura.
+- **Modelos en hoja de cálculo.** Una hoja que calcula el costo de un plan de producción a partir
+  de las cantidades que usted escribe. Responde "¿qué pasa si...?", pero no busca por sí sola la
+  mejor decisión.
+- **Modelos estadísticos y de pronóstico.** Una regresión que estima la demanda de empanadas según
+  la temperatura y el día de la semana, o un modelo de aprendizaje automático que predice
+  cuántos clientes llegarán mañana. Describen o predicen a partir de datos.
+- **Modelos de simulación.** Un programa que imita, paso a paso, la llegada de clientes a un banco
+  o el movimiento de camiones en una mina, para estudiar cuánto esperan los clientes o cuántos
+  camiones hacen falta.
+- **Modelos matemáticos.** Ecuaciones y desigualdades que representan las relaciones entre las
+  cantidades de un sistema. La fórmula del interés compuesto es un modelo matemático de cómo crece
+  un depósito a plazo; un modelo de programación lineal es un modelo matemático de una decisión.
+- **Modelos de optimización.** Un tipo de modelo matemático que, además de representar el sistema,
+  **elige la mejor decisión** según un criterio: cuánto producir, a quién asignar, qué ruta
+  seguir. Son los modelos de este libro.
+
+Los modelos también se distinguen por **para qué sirven**: los **descriptivos** explican qué
+ocurre (un diagrama de proceso), los **predictivos** anticipan qué ocurrirá (un pronóstico) y los
+**prescriptivos** recomiendan qué hacer (un modelo de optimización). Y por cómo tratan la
+incertidumbre y el tiempo: un modelo **determinista** supone que los datos se conocen con certeza
+y uno **estocástico** los trata como aleatorios; un modelo **estático** decide para un solo
+momento y uno **dinámico**, para varios períodos (@sec-periodos). En la práctica se combinan: un
+pronóstico (predictivo) alimenta un modelo de optimización (prescriptivo), cuya solución se
+revisa con una simulación.
+
+::: {.callout-note}
+## "Todos los modelos son incorrectos..."
+
+En la comunidad de la estadística y de la IO circula la frase "todos los modelos son
+incorrectos, pero algunos son útiles". La pregunta correcta frente a un modelo no es "¿es
+verdadero?" —ninguno lo es por completo—, sino "**¿es suficientemente bueno para la decisión que
+debo tomar?**".
+:::
+
+En este libro trabajamos con **modelos matemáticos de optimización**. Su ventaja frente a los
+demás es que, una vez escritos, un programa especializado (un *solver*) puede encontrar la mejor
+alternativa de muchos de ellos y certificar que lo es, sin revisarlas una por una, o bien avisar
+que el modelo no tiene solución o que no está acotado. Su desventaja es que exigen precisión:
+cada dato debe tener un número y una unidad, y cada relación debe escribirse como una ecuación.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Qué es un modelo
+
+Una **representación simplificada** de un sistema real, construida **con un propósito**.
+
+- **Simplificada**: un modelo que incluyera todo sería tan complejo como la realidad
+- **Con un propósito**: lo que se incluye depende de la **pregunta**
+
+## Usted usa modelos todos los días
+
+:::: {.columns}
+::: {.column width="50%"}
+- **Mentales** y **verbales**
+- **Físicos** (maquetas)
+- **Gráficos** (el plano del Metro)
+- **Análogos** (un termómetro)
+:::
+::: {.column width="50%"}
+- En **hoja de cálculo**
+- **Estadísticos** y de pronóstico
+- De **simulación**
+- **Matemáticos** y de **optimización**
+:::
+::::
+
+## Para qué sirve cada modelo
+
+- **Descriptivo** (qué ocurre) · **predictivo** (qué ocurrirá) · **prescriptivo** (qué hacer)
+- **Determinista** o **estocástico** · **estático** o **dinámico**
+- Este curso: modelos matemáticos de **optimización**: un *solver* encuentra y **certifica** la mejor alternativa sin revisarlas todas
+
+. . .
+
+["Todos los modelos son incorrectos, pero algunos son útiles": ¿es **suficientemente bueno** para la decisión?]{.alerta}
+:::
+
+::: {.content-hidden when-profile="p"}
+
+## Abstraer: qué se deja fuera y por qué {#sec-mod-abstraer}
+
+**Abstraer** es quedarse con lo esencial de un problema y dejar fuera lo que no afecta la
+decisión. Es la habilidad más importante del modelador, y también la más difícil de enseñar,
+porque no hay una regla que diga qué es esencial: depende de la pregunta.
+
+Una imagen ayuda: el sistema real es una forma irregular, llena de entrantes y salientes; el
+modelo es un polígono de pocos lados que se le parece lo suficiente (@fig-02-01). Cada lado
+recto es una simplificación, y el arte está en que el polígono capture la forma que importa para
+la decisión. Fíjese en dos detalles de la figura: en el **entrante** de arriba, el polígono pasa
+por fuera del sistema real (el modelo incluye algo que la realidad no tiene), y en el
+**saliente** de abajo, una parte del sistema real queda fuera del polígono (el modelo la
+ignora). Ambos son errores aceptados a cambio de simplicidad, siempre que no cambien la
+decisión.
+
+![Abstraer: un modelo simple que se aproxima al sistema real.](../figures-a/fig-02-01.svg){#fig-02-01 width=60%}
+
+Piense en una aplicación de navegación en el celular que le sugiere la ruta más rápida para ir de
+su casa a la universidad. El modelo que usa la aplicación representa la ciudad como un conjunto de
+**intersecciones** unidas por **calles**, y a cada calle le asigna un **tiempo de viaje**. Deja
+fuera el color de las casas, los nombres de las tiendas, el ancho de las veredas y miles de otros
+detalles. Esa abstracción es la que permite calcular la ruta en una fracción de segundo. Pero
+también deja fuera cosas que *sí* podrían importarle: si la calle es segura de noche, si tiene
+ciclovía, si hay una feria los domingos. Si esas cosas importan para **su** decisión, el modelo de
+la aplicación no le sirve tal como está.
+
+Al abstraer, el modelador toma tres tipos de decisiones:
+
+1. **Qué elementos incluir.** ¿Se modelan todos los productos o solo los diez que generan el 90 %
+   de las ventas? ¿Todas las máquinas o solo las que suelen ser cuello de botella?
+2. **Con qué nivel de detalle.** ¿El tiempo se mide en meses, semanas, días u horas? ¿La demanda
+   es un número fijo o una variable aleatoria? ¿Las personas se cuentan una a una o como "horas de
+   trabajo"?
+3. **Qué supuestos hacer.** ¿Todo lo que se produce se vende? ¿El costo por unidad es el mismo
+   produzca 10 o 10.000 unidades? ¿Los datos son conocidos con certeza?
+
+::: {.callout-important}
+## Escriba sus supuestos
+
+Todo modelo descansa en supuestos. Un supuesto **escrito** se puede discutir, revisar y
+corregir; un supuesto **implícito** se convierte en un error escondido. Acostúmbrese a
+acompañar cada modelo con una lista corta de supuestos, como lo haremos en todos los ejemplos del
+libro.
+:::
+
+### Un ejemplo industrial: la mina y sus camiones
+
+Considere una mina a rajo abierto que quiere decidir cuántas toneladas extraer de cada sector en
+el próximo mes. Algunas cosas que **sí** importan para esa decisión: la capacidad de la planta
+de procesamiento, la ley (porcentaje de cobre) del mineral de cada sector, las toneladas
+disponibles. Algunas que **probablemente no** importan para un plan mensual: el recorrido exacto
+de cada camión, el nombre de cada operador, la hora de cada cambio de turno. Estas últimas sí
+importan para *otra* pregunta —la programación diaria de la flota— y aparecerían en *otro*
+modelo. El mismo sistema real admite muchos modelos distintos, uno para cada pregunta.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Abstraer
+
+Quedarse con lo **esencial** para la decisión y dejar fuera lo demás.
+
+![](../figures-a/fig-02-01.svg){width=42%}
+
+- **Entrante**: el modelo pasa por fuera de la realidad (incluye algo que no existe)
+- **Saliente**: el modelo ignora una parte de la realidad
+
+## Al abstraer, el modelador decide
+
+1. **Qué incluir**: ¿todos los productos o los diez que hacen el 90 % de las ventas?
+2. **Con qué detalle**: ¿meses, semanas, días u horas?
+3. **Qué supuestos hacer**: ¿todo lo que se produce se vende?
+
+. . .
+
+[Escriba sus supuestos: un supuesto implícito es un error escondido.]{.alerta}
+
+## Un sistema, muchos modelos
+
+Una mina a rajo abierto decide cuántas toneladas extraer de cada sector **el próximo mes**.
+
+- **Sí importa**: capacidad de la planta, ley del mineral, toneladas disponibles
+- **No importa** (en un plan mensual): recorrido de cada camión, nombre de cada operador
+- Esos detalles sí importan para **otra pregunta**: la programación diaria de la flota → **otro modelo**
+:::
+
+::: {.content-hidden when-profile="p"}
+
+## El ciclo de modelamiento {#sec-mod-ciclo}
+
+Construir un modelo útil no es un acto único: es un proceso que se recorre varias veces. Lo
+describimos en cinco etapas, más una revisión que conecta todas.
+
+1. **Reconocer el problema.** Entender qué se quiere decidir, quién decide, cuál es el criterio
+   de éxito y qué no se puede cambiar. Esta etapa ocurre conversando con las personas que conocen
+   el sistema, y suele ser la más subestimada. Un modelo perfecto del problema equivocado no sirve.
+2. **Formular el modelo.** Escribir el problema en palabras precisas y luego en matemáticas:
+   definir las variables de decisión (con su unidad), las restricciones y la función objetivo,
+   y dejar escritos los supuestos.
+3. **Construir el modelo.** Reunir los datos (con sus unidades y escalas) y escribir el modelo en
+   una herramienta: JuMP, Pyomo o una hoja de cálculo con el Solver de Excel.
+4. **Resolver.** Ejecutar el solver y obtener una solución. Hoy esta es, muchas veces, la etapa
+   más rápida.
+5. **Implementar.** Llevar la solución a la práctica: presentarla a quien decide, explicarla,
+   adaptarla a lo que el modelo no captura y, si el modelo se usará con frecuencia, integrarlo a
+   los sistemas de la empresa.
+
+Entre la etapa 4 y la 5 hay un paso que nunca debe omitirse: **validar**. ¿La solución tiene
+sentido? ¿Respeta lo que las personas del área saben que es posible? ¿Qué pasa si cambian los
+datos? Si la validación descubre un problema, se vuelve atrás: a veces hasta la formulación, a
+veces hasta el reconocimiento del problema. Por eso hablamos de un **ciclo** (@fig-02-02) y no de una lista de
+pasos. En los capítulos siguientes, cada ejemplo termina con esta revisión: se discuten sus
+supuestos y se vuelve a resolver el modelo con otros datos para ver si la solución sigue teniendo
+sentido.
+
+A veces la validación no encuentra un error en el modelo, sino en **cómo se resolvió**: el solver
+tardó demasiado, se usaron datos de otra semana o una solución entera se redondeó. Entonces basta
+volver a la etapa de resolver para **mejorar la resolución** (flecha punteada naranja).
+
+![El ciclo de modelamiento.](../figures-a/fig-02-02.svg){#fig-02-02 width=70%}
+
+La @tbl-mod-ciclo muestra el ciclo aplicado a una situación cotidiana —organizar el estudio para
+la semana de pruebas— y a una industrial.
+
+| Etapa | Semana de pruebas | Planta de alimentos |
+|:---:|:---:|:---:|
+| Reconocer | Tengo tres pruebas y 30 horas libres; quiero el mejor promedio posible | El gerente quiere más utilidad sin comprar otro horno |
+| Formular | Variables: horas por ramo. Restricción: total ≤ 30 h. Objetivo: promedio esperado | Variables: docenas de cada producto. Restricciones: horno, personal. Objetivo: utilidad |
+| Construir | Estimo cuánto sube mi nota por hora de estudio en cada ramo | Mido tiempos de horno y de armado; pido utilidades a contabilidad |
+| Resolver | Reparto las horas (a mano o con una hoja de cálculo) | Ejecuto el solver |
+| Validar | ¿Dejé un ramo con cero horas? ¿Es realista estudiar 10 horas seguidas? | ¿Se puede vender todo lo que el modelo dice? |
+| Implementar | Armo mi horario y lo ajusto si un día no rinde | Se fija el plan semanal y se revisa con los jefes de turno |
+
+: El ciclo de modelamiento en dos situaciones. {#tbl-mod-ciclo}
+
+La columna de la derecha corresponde al ejemplo que desarrollamos en el @sec-simple-complejo.
+Fíjese en la fila "Validar": allí aparece la pregunta que obligará a cambiar el modelo.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## El ciclo de modelamiento
+
+![](../figures-a/fig-02-02.svg){width=62%}
+
+## Un ciclo, no una lista de pasos
+
+1. **Reconocer** el problema: qué se decide, quién decide, criterio de éxito
+2. **Formular**: variables, restricciones, objetivo y supuestos
+3. **Construir**: datos con unidades; JuMP, Pyomo u hoja de cálculo
+4. **Resolver**: hoy, muchas veces, la etapa más rápida
+5. **Implementar**: presentar, explicar y adaptar
+
+. . .
+
+[Antes de implementar: **validar**. Si algo falla, se vuelve atrás.]{.alerta}
+
+- A veces la validación no encuentra un error en el modelo sino en **cómo se resolvió** (datos de
+  otra semana, una solución entera redondeada): basta volver a **resolver** (flecha punteada)
+
+## El ciclo en dos situaciones
+
+::: {.nonincremental}
+| Etapa | Semana de pruebas | Planta de alimentos |
+|:---:|:---:|:---:|
+| Reconocer | Tres pruebas, 30 h libres; el mejor promedio | Más utilidad sin comprar otro horno |
+| Formular | Horas por ramo; total ≤ 30 h | Docenas de cada producto; horno, personal |
+| Construir | Cuánto sube la nota por hora en cada ramo | Tiempos de horno y armado; utilidades |
+| Resolver | A mano o con una hoja de cálculo | El solver |
+| Validar | ¿Un ramo con cero horas? | ¿Se puede vender todo? |
+| Implementar | Horario semanal, ajustado si un día no rinde | Plan semanal revisado con los jefes de turno |
+:::
+
+# Modelos simples y modelos complejos {background-color="#17354A"}
+
+## La tensión entre lo simple y lo complejo
+:::
+
+::: {.content-hidden when-profile="p"}
+
+## Modelos simples y modelos complejos {#sec-simple-complejo}
+
+Modelar es abstraer, y abstraer obliga a elegir. Una **tensión** acompaña a todo modelador: un
+modelo más **complejo**, con más partes, suele ser más **difícil** de construir, de alimentar con
+datos y de resolver; un modelo más **simple** es fácil de resolver, pero puede dejar fuera algo
+importante. Modelar bien es encontrar el punto justo entre ambos extremos. Esta sección lo muestra
+con un ejemplo completo, paso a paso; las piezas de un modelo (variables, función objetivo y
+restricciones) se estudian con detalle en el @sec-anatomia.
+
+### La tensión entre lo simple y lo complejo {#sec-sc-tension}
+
+Cada vez que se agrega un detalle a un modelo, el modelo se parece más a la
+realidad y se pierde **simplicidad** (el modelo cuesta más construirlo, necesita más datos, es más
+difícil de explicar y, a veces, mucho más difícil de resolver). La @tbl-sc-tension resume esta
+tensión.
+
+:::
+
+| | Modelo simple | Modelo complejo (varias partes) |
+|:---:|:---:|:---:|
+| Datos que necesita | Pocos, fáciles de obtener | Muchos; algunos difíciles de medir |
+| Tiempo de construcción | Horas o días | Semanas o meses |
+| Tiempo de resolución | Segundos | De segundos a días, según el tipo de modelo |
+| Facilidad para explicarlo | Alta: cabe en una hoja | Baja: requiere documentación |
+| Riesgo principal | Dejar fuera algo que cambia la decisión | Errores escondidos, datos malos, solución que nadie entiende |
+
+: Modelos simples y complejos. {#tbl-sc-tension}
+
+::: {.content-hidden when-profile="p"}
+
+No todos los detalles cuestan lo mismo. Algunos se agregan **sin cambiar el tipo de modelo**:
+una restricción más, unas variables más, y el modelo sigue siendo lineal y se resuelve igual de
+rápido. Otros **cambian la naturaleza del modelo**: exigir que las variables sean números enteros,
+que un costo crezca en forma no lineal o que la demanda sea aleatoria puede transformar un modelo
+que se resuelve en un segundo en uno que tarda horas (@sec-clas-dificultad). La regla práctica es:
+
+::: {.callout-tip}
+### Consejo: empiece simple
+
+Construya primero el modelo **más simple** que capture la esencia del problema. Resuélvalo,
+mire la solución y pregúntese qué le falta. Agregue los detalles **de a uno**, empezando por los
+que más podrían cambiar la decisión. Así sabrá qué detalle cambió qué cosa, y si el modelo crece
+demasiado, tendrá siempre una versión que funciona.
+:::
+
+El siguiente ejemplo muestra este proceso en una situación concreta: el mismo problema modelado
+primero de forma simple y luego de forma compleja, sin salir de la programación lineal.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## No todos los detalles cuestan lo mismo
+
+- **Sin cambiar el tipo de modelo**: una restricción más, unas variables más → sigue siendo lineal
+- **Cambian la naturaleza del modelo**: variables enteras, costos no lineales, demanda aleatoria
+  → de un segundo a horas
+
+. . .
+
+[Empiece **simple**. Resuelva, mire la solución y agregue detalles **de a uno**.]{.alerta}
+
+## Empanadas en Collao Alimentos
+
+::: {.nonincremental}
+- Planta en Chillán: empanadas de **pino** y de **queso**, por docena
+- **Horno**: 500 min/día; **armado**: cinco personas, seis horas cada una
+- Utilidad: 6 M\$ por docena de pino y 4 M\$ por docena de queso
+:::
+
+**Un plan de producción diario que maximice la utilidad.**
+
+. . .
+
+De esa frase salen **qué** se decide (cuánto producir), el **período** (por día) y el
+**criterio** (máx. utilidad).
+
+## Los datos, con sus unidades
+:::
+
+::: {.content-hidden when-profile="p"}
+
+### Un modelo simple {#sec-sc-simple}
+
+::: {#exm-sc-empanadas-simple}
+### Empanadas en Collao Alimentos: modelo simple
+
+La planta de Collao Alimentos en Chillán elabora dos productos para sus locales de venta:
+**empanadas de pino** y **empanadas de queso**, que se venden por docena. La producción diaria
+está limitada por dos recursos:
+
+- el **horno**: la planta dispone de 500 minutos de horno al día; en promedio, cada docena de
+  pino ocupa 10 minutos de horno (son más grandes y necesitan más cocción) y cada docena de queso,
+  5 minutos;
+- el **armado**: el equipo de armado (cinco personas, seis horas cada una) dispone de 1.800
+  minutos-persona al día; cada docena, de pino o de queso, requiere 30 minutos-persona de armado.
+
+El área comercial informa que cada docena de pino deja una utilidad de **6 M\$** y cada docena de
+queso, **4 M\$**. El gerente pide un plan de producción diario que maximice la utilidad.
+:::
+
+Pasar de este enunciado a un modelo es un trabajo de lectura cuidadosa. Lo haremos en seis pasos,
+que recorren las piezas del @sec-anatomia y muestran de qué frase sale cada una.
+
+#### Paso 1: ¿qué se pregunta?
+
+*"Un plan de producción diario que maximice la utilidad"*: de ahí salen lo que se decide
+(**cuánto producir**), el período (**por día**) y el criterio (**maximizar la utilidad**). Todo lo
+demás son datos o condiciones.
+
+#### Paso 2: ordenar los datos con sus unidades
+
+El armado se informa como "cinco personas, seis horas cada una": hay que convertirlo a la unidad
+de los consumos, 5 · 6 · 60 = 1.800 minutos-persona al día.
+
+:::
+
+| Recurso | Pino | Queso | Disponible |
+|:---:|:---:|:---:|:---:|
+| Horno | 10 min/docena | 5 min/docena | 500 min/día |
+| Armado | 30 min-persona/docena | 30 min-persona/docena | 1.800 min-persona/día |
+| **Utilidad** | **6 M\$/docena** | **4 M\$/docena** | |
+
+: Datos de las empanadas. {#tbl-sc-empanadas}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+[El armado viene en "personas y horas": 5 · 6 · 60 = 1.800 min-persona/día, la unidad de los consumos.]{.alerta}
+:::
+
+::: {.content-hidden when-profile="p"}
+
+#### Paso 3: definir las variables
+
+Una variable por producto:
+
+- $x_1$: docenas de empanadas de pino producidas por día [docenas/día];
+- $x_2$: docenas de empanadas de queso producidas por día [docenas/día].
+
+#### Paso 4: escribir la función objetivo
+
+La utilidad diaria es la suma de las contribuciones de ambos productos:
+
+$$
+\max \  z = 6\,x_1 + 4\,x_2 \qquad [\text{M\$/día}]
+$$
+
+#### Paso 5: escribir una restricción por cada recurso
+
+Cada frase "se dispone de..." se convierte en *lo que se usa ≤ lo que hay*:
+
+- *"500 minutos de horno al día; 10 minutos por docena de pino y 5 por docena de queso"*:
+  $10\,x_1 + 5\,x_2 \le 500$ [min de horno/día];
+- *"1.800 minutos-persona; 30 minutos-persona por docena, de pino o de queso"*:
+  $30\,x_1 + 30\,x_2 \le 1{.}800$ [min-persona de armado/día].
+
+#### Paso 6: dominio de las variables y supuestos
+
+No se pueden producir docenas negativas: $x_1,\ x_2 \ge 0$. Además, conviene dejar escritos los
+**supuestos** que hicimos al leer el enunciado:
+
+1. todo lo que se produce se vende al precio normal;
+2. los tiempos y las utilidades por docena son constantes;
+3. se puede producir cualquier cantidad, incluso fracciones de docena (el resto se completa al
+   día siguiente).
+
+#### El modelo completo
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Variables de decisión
+
+- $x_1$: docenas de empanadas de **pino** producidas **por día** [docenas/día]
+- $x_2$: docenas de empanadas de **queso** producidas **por día** [docenas/día]
+
+. . .
+
+Una variable por producto, con **qué**, **unidad** y **período**.
+
+## Función objetivo
+
+$$\max \  z = 6\,x_1 + 4\,x_2 \qquad [\text{M\$/día}]$$
+
+- Cada término: (M\$/docena) · (docenas/día) = M\$/día
+- La utilidad diaria es la suma de las contribuciones de ambos productos
+
+## Restricciones, una por recurso
+
+*"Se dispone de..."* → *lo que se usa* ≤ *lo que hay*
+
+. . .
+
+$$10\,x_1 + 5\,x_2 \le 500 \qquad [\text{min de horno/día}]$$
+
+. . .
+
+$$30\,x_1 + 30\,x_2 \le 1{.}800 \qquad [\text{min-persona de armado/día}]$$
+
+## Dominio y supuestos
+
+[$x_1,\ x_2 \ge 0$: no se producen docenas negativas.]{.alerta}
+
+Supuestos, **escritos**:
+
+1. Todo lo que se produce se vende al precio normal
+2. Tiempos y utilidades por docena constantes
+3. Se aceptan fracciones de docena
+
+## El modelo simple
+:::
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 6\,x_1 & {}+{} & 4\,x_2 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & 10\,x_1 & {}+{} & 5\,x_2 & {}\le{} & 500 & \quad [\text{min de horno/día}]\\
+ &  & 30\,x_1 & {}+{} & 30\,x_2 & {}\le{} & 1{.}800 & \quad [\text{min-persona de armado/día}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{docenas/día}]
+\end{alignedat}
+$$ {#eq-sc-simple}
+
+::: {.content-hidden when-profile="p"}
+
+Verificación dimensional del horno: (min/docena) · (docenas/día) = min/día, igual que el lado
+derecho; la función objetivo resulta en (M\$/docena) · (docenas/día) = M\$/día.
+
+*Código en el lado J: `ej-02-01` (JuMP, Pyomo).*
+
+**Solución.** El solver entrega $x_1 = 40$ docenas de pino y $x_2 = 20$ docenas de queso por día,
+con una utilidad de $z = 6 \cdot 40 + 4 \cdot 20 = 320$ M\$/día. Ambas restricciones quedan
+**activas**: el horno se usa los 500 minutos ($10 \cdot 40 + 5 \cdot 20 = 500$) y el armado,
+los 1.800 minutos-persona ($30 \cdot 60 = 1{.}800$).
+
+### La validación descubre un problema {#sec-sc-validacion}
+
+El analista presenta el plan "40 docenas de pino y 20 de queso por día" al gerente comercial, que
+responde de inmediato: *"En los locales vendemos, como mucho, 30 docenas de pino al día a precio
+normal. Lo que sobra lo tenemos que vender a un distribuidor, y ahí la docena de pino nos deja
+apenas 2 M\$. El queso sí se vende todo"*.
+
+El supuesto 1 era falso para las empanadas de pino. ¿Cuánto gana realmente la planta con el plan
+del modelo simple? De las 40 docenas de pino, 30 se venden a precio normal y 10 al distribuidor:
+
+$$
+6 \cdot 30 + 2 \cdot 10 + 4 \cdot 20 = 180 + 20 + 80 = 280 \quad [\text{M\$/día}].
+$$
+
+El modelo prometía 320 M\$/día, pero el plan entrega 280 M\$/día. ¿Existe un plan mejor? Para
+saberlo necesitamos un modelo complejo.
+
+### Un modelo más fiel: el pino por destino {#sec-sc-fiel}
+
+::: {#exm-sc-empanadas-fiel}
+### Empanadas en Collao Alimentos: modelo complejo
+
+Con los mismos datos de la @tbl-sc-empanadas, agregue la información del gerente comercial: a
+precio normal se venden a lo más **30 docenas de pino al día** (utilidad 6 M\$/docena); las
+docenas de pino que excedan ese número se venden a un distribuidor, con una utilidad de
+**2 M\$/docena**. Las empanadas de queso se siguen vendiendo todas a precio normal.
+:::
+
+Repetimos los pasos, pero solo cambia lo que el dato nuevo afecta.
+
+**Variables.** El pino ahora tiene dos destinos con utilidades distintas, así que una sola
+variable ya no basta. La idea clave es **separar** la producción de pino según su destino:
+
+- $p$: docenas de pino producidas por día que se venden a precio normal [docenas/día];
+- $d$: docenas de pino producidas por día que se venden al distribuidor [docenas/día];
+- $q$: docenas de queso producidas por día [docenas/día].
+
+**Función objetivo.** Cada destino aporta su propia utilidad: $6\,p + 2\,d + 4\,q$.
+
+**Restricciones.** La producción total de pino es $p + d$, y es esa suma la que consume horno y
+armado. La frase *"a precio normal se venden a lo más 30 docenas de pino al día"* es una **cota**
+sobre $p$.
+
+:::
+
+::: {.content-visible when-profile="p"}
+. . .
+
+[Verificación dimensional: (min/docena) · (docenas/día) = min/día, igual que el lado derecho.]{.alerta}
+
+## Solución del modelo simple
+
+- $x_1 = 40$ docenas de pino y $x_2 = 20$ docenas de queso por día
+- $z = 6 \cdot 40 + 4 \cdot 20 = 320$ M\$/día
+- **Ambas** restricciones activas: horno 500 min, armado 1.800 min-persona
+
+. . .
+
+¿Listo para el gerente?
+
+## Código en el lado J: `ej-02-01`
+
+::: {.nonincremental}
+- **Julia**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/ej-02-01.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/ej-02-01.ipynb)
+- **Python**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/ej-02-01.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/ej-02-01.ipynb)
+:::
+
+## La validación descubre un problema
+
+> *"En los locales vendemos, como mucho, 30 docenas de pino al día a precio normal. Lo que sobra
+> lo vendemos a un distribuidor, y ahí la docena de pino nos deja apenas 2 M\$."*
+
+. . .
+
+$$6 \cdot 30 + 2 \cdot 10 + 4 \cdot 20 = 280 \quad [\text{M\$/día}]$$
+
+[El modelo prometía 320 M\$/día; el plan entrega 280 M\$/día. El supuesto 1 era falso.]{.alerta}
+
+## Un modelo más fiel: el pino por destino
+
+- $p$: docenas de pino por día vendidas a **precio normal** [docenas/día]
+- $d$: docenas de pino por día vendidas al **distribuidor** [docenas/día]
+- $q$: docenas de queso por día [docenas/día]
+
+. . .
+
+- Objetivo: cada destino con su utilidad, $6\,p + 2\,d + 4\,q$
+- Horno y armado los consume la producción **total** de pino, $p + d$
+- *"A lo más 30 docenas de pino a precio normal"*: una **cota**, $p \le 30$
+
+## El modelo complejo
+:::
+
+$$
+\begin{aligned}
+\max \quad & z = 6\,p + 2\,d + 4\,q & & [\text{M\$/día}] \\
+\text{s.a.} \quad & 10\,(p + d) + 5\,q \le 500 & & [\text{min de horno/día}] \\
+& 30\,(p + d) + 30\,q \le 1{.}800 & & [\text{min-persona de armado/día}] \\
+& p \le 30 & & [\text{docenas de pino a precio normal/día}] \\
+& p,\ d,\ q \ge 0 & & [\text{docenas/día}]
+\end{aligned}
+$$ {#eq-sc-fiel}
+
+::: {.content-hidden when-profile="p"}
+
+::: {.callout-note}
+### ¿Por qué el solver no vende al distribuidor antes de llenar el cupo normal?
+
+Nada en el modelo obliga a vender primero a precio normal. No hace falta: cada docena en $p$
+deja 6 M\$ y cada docena en $d$ solo 2 M\$, con los mismos recursos, así que un plan óptimo nunca
+pone producción en $d$ mientras $p$ no llegue a 30. Este recurso funciona porque la utilidad por
+docena **baja** a medida que se vende más (vea la @sec-linealizaciones).
+:::
+
+*Código en el lado J: `ej-02-02` (JuMP, Pyomo).*
+
+**Solución.** El óptimo es $p = 30$, $d = 0$ y $q = 30$ docenas por día, con una utilidad de
+$z = 6 \cdot 30 + 4 \cdot 30 = 300$ M\$/día.
+
+:::
+
+::: {.content-visible when-profile="p"}
+. . .
+
+¿Y si el solver vende al distribuidor antes de llenar el cupo normal? No conviene: $p$ deja
+6 M\$ y $d$ solo 2 M\$ con los mismos recursos.
+
+## Solución del modelo complejo
+
+$p = 30$, $d = 0$, $q = 30$ docenas por día: $z = 6 \cdot 30 + 4 \cdot 30 = 300$ M\$/día
+:::
+
+| Restricción | Usado | Disponible | Holgura | ¿Activa? |
+|:---:|:---:|:---:|:---:|:---:|
+| Horno | 450 min/día | 500 min/día | 50 min/día | no |
+| Armado | 1.800 min-persona/día | 1.800 min-persona/día | 0 min-persona/día | sí |
+| Venta de pino a precio normal | 30 docenas/día | 30 docenas/día | 0 docenas/día | sí |
+
+: Holguras del modelo complejo. {#tbl-sc-fiel-holguras}
+
+::: {.content-hidden when-profile="p"}
+
+### Comparación de los dos modelos {#sec-sc-comparacion}
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Código en el lado J: `ej-02-02`
+
+::: {.nonincremental}
+- **Julia**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/ej-02-02.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/ej-02-02.ipynb)
+- **Python**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/ej-02-02.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/ej-02-02.ipynb)
+:::
+
+## Comparación de los dos modelos
+:::
+
+| | Modelo simple | Modelo complejo |
+|:---:|:---:|:---:|
+| Variables | 2 | 3 |
+| Restricciones (sin contar no negatividad) | 2 | 3 |
+| Plan recomendado | 40 pino, 20 queso | 30 pino, 30 queso |
+| Utilidad que el modelo **promete** | 320 M\$/día | 300 M\$/día |
+| Utilidad **real** del plan | 280 M\$/día | 300 M\$/día |
+| Recurso cuello de botella | Horno y armado | Armado y venta de pino |
+
+: Modelo simple y modelo complejo. {#tbl-sc-comparacion}
+
+::: {.content-hidden when-profile="p"}
+
+La comparación deja tres lecciones:
+
+1. **El modelo simple sirvió.** Fue al validarlo con el gerente comercial que apareció el dato
+   que faltaba.
+2. **La utilidad que promete un modelo no es la que se obtiene.** El modelo simple prometía
+   320 M\$/día porque suponía algo falso. El valor de $z$ es tan bueno como los supuestos.
+3. **Agregar partes no siempre cuesta caro.** El modelo complejo tiene una variable y una
+   restricción más, sigue siendo lineal y se resuelve igual de rápido. Y la planta gana 20 M\$ más
+   por día (unos 7 MM\$ al año, si opera todos los días) por haber hecho una pregunta.
+
+### ¿Y un modelo todavía más complejo? {#sec-sc-mas-fiel}
+
+Podríamos seguir agregando detalles. Algunos ejemplos y lo que costarían:
+
+- **El horno trabaja por bandejas completas**, y cada bandeja lleva un número fijo de empanadas.
+  Las variables pasarían a ser números **enteros** de bandejas. El modelo seguiría siendo pequeño,
+  pero ya no sería de programación lineal sino de **programación entera**, un tipo de modelo en
+  general más difícil de resolver (@sec-clasificacion).
+- **La demanda de los locales no es fija**: un día se venden 25 docenas y otro, 35. Un modelo
+  que considere esa **incertidumbre** necesita datos de muchos días y técnicas que están fuera del
+  alcance de este libro.
+- **Las empanadas que no se venden se pierden** al final del día, y la producción de un día afecta
+  la del siguiente (masa preparada la noche anterior, pino que se cocina el día antes). Esto lleva
+  a modelos de **varios períodos**, que sí son lineales y se estudian en el @sec-periodos.
+
+¿Vale la pena? Depende de cuánto cambien la decisión. Si las bandejas llevan una docena cada
+una, exigir números enteros no cambia nada: el óptimo $(30, 0, 30)$ ya es entero. El modelador
+debe justificar cada simplificación, no evitarlas todas.
+
+## Discusión {#sec-mod-discusion}
+
+- **¿Un modelo "malo" puede ser útil?** Sí, si responde la pregunta para la que se construyó. El
+  diagrama del Metro es "falso" en distancias y, aun así, es la mejor herramienta para decidir
+  dónde combinar.
+- **¿Quién define qué es esencial?** La pregunta que se quiere responder, conversada con quienes
+  conocen el sistema. Por eso la primera etapa del ciclo, reconocer el problema, ocurre antes de
+  escribir cualquier ecuación.
+- **¿Cuándo se termina de modelar?** Cuando el modelo es suficientemente bueno para la decisión,
+  como se vio con el modelo simple y el complejo de las empanadas (@sec-simple-complejo).
+- **¿Qué supuesto pesó más?** El de "todo lo que se produce se vende al mismo precio". Es uno de
+  los supuestos más frecuentes en los modelos de producción y uno de los que más conviene revisar.
+  En la @sec-dem-cotas se estudian las restricciones de demanda con detalle.
+- **¿Por qué no incluir desde el principio todo lo que sabemos?** Porque, al comienzo, el
+  analista no sabe qué detalles importan. El dato del distribuidor apareció al mostrar una
+  solución concreta; mostrar soluciones concretas es una de las mejores formas de descubrir lo que
+  falta.
+- **¿Qué pasa si el distribuidor pagara más?** Si la docena de pino vendida al distribuidor dejara
+  más de 4 M\$ (lo que deja el queso con el mismo armado), el plan cambiaría; estas variaciones se
+  exploran volviendo a resolver el modelo con otros datos.
+- **¿El horno es un cuello de botella?** En el modelo simple, sí; en el complejo, no: sobran 50
+  minutos al día. Comprar un segundo horno, una idea que podría haber surgido del modelo simple,
+  habría sido un mal negocio. **Un modelo incompleto no solo da un plan peor: puede llevar a
+  inversiones equivocadas.**
+- **¿Cuál de los dos modelos se le presenta al gerente?** El complejo, junto con la historia de
+  la validación, que aumenta la confianza en el modelo final.
+
+En el siguiente capítulo abrimos un modelo de optimización y miramos sus piezas una por una.
+
+## Resumen {#sec-mod-resumen}
+
+- Un **modelo** es una representación **simplificada** de un sistema real, construida con un
+  **propósito**. Hay modelos físicos, gráficos, de simulación y matemáticos.
+- **Abstraer** es quedarse con lo esencial para la decisión: qué elementos incluir, con qué nivel
+  de detalle y bajo qué supuestos. Un mismo sistema admite distintos modelos para distintas
+  preguntas.
+- Los **supuestos** se escriben siempre; un supuesto implícito es un error escondido.
+- El **ciclo de modelamiento** tiene cinco etapas —reconocer, formular, construir, resolver e
+  implementar— y una **validación** que puede obligar a volver atrás.
+- Existe una **tensión** entre modelos **simples** (pocos datos, rápidos, fáciles de explicar)
+  y **complejos** (con más partes, más costosos y a veces mucho más difíciles de resolver).
+- Algunos detalles se agregan **sin cambiar el tipo de modelo** (más variables y restricciones
+  lineales); otros, como exigir valores enteros o considerar incertidumbre, **lo vuelven más
+  difícil**.
+- Para pasar de un enunciado a un modelo: identificar qué se pregunta, ordenar los datos con sus
+  unidades, definir las variables, escribir la función objetivo, una restricción por cada
+  condición y el dominio de las variables, dejando escritos los supuestos.
+- **Empiece simple** y agregue detalles de a uno. Evalúe la solución de un modelo simple con la
+  información de uno complejo: en el ejemplo de las empanadas, el plan simple prometía
+  320 M\$/día y entregaba 280 M\$/día, mientras que el modelo complejo entrega 300 M\$/día.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Tres lecciones
+
+1. **El modelo simple sirvió**: al validarlo apareció el dato que faltaba
+2. **La utilidad que promete un modelo no es la que se obtiene**: $z$ es tan bueno como los supuestos
+3. **Agregar partes no siempre cuesta caro**: una variable y una restricción más, sigue siendo lineal
+
+. . .
+
+[Una pregunta al gerente: 20 M\$/día más (unos 7 MM\$ al año).]{.alerta}
+
+## ¿Y un modelo todavía más complejo?
+
+- **Bandejas completas** → variables **enteras**: programación entera, más difícil
+- **Demanda incierta** → datos de muchos días y otras técnicas
+- **Lo que no se vende se pierde**, un día afecta al siguiente → **varios períodos** (lineal)
+
+. . .
+
+Si cada bandeja lleva una docena, el óptimo $(30, 0, 30)$ ya es entero: **justifique** cada
+simplificación, no las evite todas.
+
+## Discusión
+
+- **¿Un modelo "malo" puede ser útil?** Sí: el plano del Metro es "falso" y es la mejor guía
+- **¿Cuándo se termina de modelar?** Cuando es suficientemente bueno para la decisión
+- **¿El horno es un cuello de botella?** En el simple sí; en el complejo sobran 50 min/día
+
+. . .
+
+[Un modelo incompleto no solo da un plan peor: puede llevar a **inversiones equivocadas** (un segundo horno).]{.alerta}
+
+## Discusión (2)
+
+- **¿Quién define qué es esencial?** La pregunta, conversada con quienes conocen el sistema
+- **¿Qué supuesto pesó más?** "Todo lo que se produce se vende al mismo precio"
+- **¿Por qué no incluir todo desde el principio?** Al comienzo no se sabe qué importa: mostrar
+  soluciones concretas descubre lo que falta
+- **¿Y si el distribuidor pagara más?** Con más de 4 M\$/docena el plan cambia: se vuelve a resolver
+- **¿Qué modelo se presenta al gerente?** El complejo, con la historia de la validación
+
+## Resumen
+
+- Un **modelo** es una representación **simplificada** con un **propósito**
+- **Abstraer**: qué incluir, con qué detalle, qué **supuestos** (siempre escritos)
+- **Ciclo**: reconocer, formular, construir, resolver, implementar, con **validación**
+- **Simple** vs. **complejo**: algunos detalles no cambian el tipo de modelo; otros lo hacen difícil
+- **Empiece simple**: el plan simple prometía 320 M\$/día y entregaba 280; el complejo, 300
+
+## Para seguir
+
+::: {.nonincremental}
+- **Lado A:** capítulo 2 completo
+- **Lado B:** ejercicios del capítulo 2
+- **Lado J:** código de `ej-02-01` (modelo simple) y `ej-02-02` (modelo complejo) (JuMP, Pyomo)
+:::
+:::

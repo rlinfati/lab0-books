@@ -1,0 +1,592 @@
+# El simplex en forma matricial y otros métodos {#sec-b-matricial}
+
+Ejercicios del capítulo 5 del lado A. Practican la mirada matricial del simplex: escribir la base
+y su inversa, armar cualquier tabla a partir de su base, calcular los multiplicadores, iterar con
+el simplex revisado sin escribir la tabla, resolver con variables acotadas sin escribir sus cotas
+como restricciones, contar iteraciones en el cubo de Klee-Minty y dar un paso del escalamiento
+afín.
+
+## Ejercicios desarrollados {#sec-b-matricial-desarrollados}
+
+::: {#exr-b-05-01}
+## Pan amasado y empanadas: el simplex revisado
+
+La panadería de Collao Alimentos en Chillán hornea **pan amasado** y **empanadas de pino**, en
+lotes. Cada lote, de pan o de empanadas, ocupa el horno **1 h**, y el horno está disponible
+**8 h/día**. El amasado dispone de **12 h/día**: un lote de pan usa **2 h** y uno de empanadas,
+**1 h**. El pino que prepara la cocina alcanza para **6 lotes de empanadas por día**. La utilidad
+es de **30 M\$** por lote de pan y **20 M\$** por lote de empanadas.
+
+a) Plantee el modelo y escríbalo en forma estándar, con las holguras $h_1$, $h_2$ y $h_3$.
+b) Resuélvalo con el simplex revisado desde el origen: en cada iteración calcule $x_B$, los
+   multiplicadores $y^{\mathsf T} = c_B^{\mathsf T} B^{-1}$, los costos reducidos, la columna de
+   entrada $B^{-1} a_q$ y la razón mínima, y actualice $B^{-1}$ con un pivoteo, sin escribir la
+   tabla.
+c) En el óptimo, escriba $x_B$, $B$, $x_N$, $N$, $c_B$ y $c_N$, y verifique que $B\,B^{-1} = I$.
+d) Use los multiplicadores para demostrar, sin el simplex, que ningún plan deja más de lo que deja
+   el óptimo.
+:::
+
+**Solución.** a) Con $x_1$: lotes de pan amasado por día y $x_2$: lotes de empanadas por día
+[lotes/día]:
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 30\,x_1 & {}+{} & 20\,x_2 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & x_1 & {}+{} & x_2 & {}\le{} & 8 & \quad [\text{h de horno/día}]\\
+ &  & 2\,x_1 & {}+{} & x_2 & {}\le{} & 12 & \quad [\text{h de amasado/día}]\\
+ &  &  &  & x_2 & {}\le{} & 6 & \quad [\text{lotes de pino/día}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{lotes/día}]
+\end{alignedat}
+$$ {#eq-b-05-01}
+
+En forma estándar, $x = (x_1, x_2, h_1, h_2, h_3)$ y
+
+$$
+A = \begin{bmatrix} 1 & 1 & 1 & 0 & 0\\ 2 & 1 & 0 & 1 & 0\\ 0 & 1 & 0 & 0 & 1 \end{bmatrix},
+\qquad
+b = \begin{bmatrix} 8\\ 12\\ 6 \end{bmatrix},
+\qquad
+c = \begin{bmatrix} 30 & 20 & 0 & 0 & 0 \end{bmatrix}^{\mathsf T}.
+$$
+
+Las columnas de las variables de decisión son $a_1 = (1, 2, 0)$ y $a_2 = (1, 1, 1)$; las de las
+holguras, $u_1$, $u_2$ y $u_3$ (las columnas de la identidad).
+
+b) **Iteración 0: el origen.** La base es $x_B = (h_1, h_2, h_3)$, con $B = B^{-1} = I$:
+
+$$
+x_B = B^{-1} b = \begin{bmatrix} 8\\ 12\\ 6 \end{bmatrix},
+\qquad
+y^{\mathsf T} = \begin{bmatrix} 0 & 0 & 0 \end{bmatrix} B^{-1} = \begin{bmatrix} 0 & 0 & 0 \end{bmatrix},
+\qquad
+z = 0 .
+$$
+
+Costos reducidos: $y^{\mathsf T} a_1 - 30 = -30$ e $y^{\mathsf T} a_2 - 20 = -20$. Entra $x_1$.
+Su columna es $B^{-1} a_1 = (1, 2, 0)$ y las razones son $\tfrac81 = 8$ y $\tfrac{12}{2} = 6$ (la
+tercera componente es cero y no limita): sale $h_2$, la segunda básica. El pivote es el 2 de la
+segunda fila de $\big[B^{-1} \mid B^{-1} a_1\big]$:
+
+$$
+\begin{aligned}
+\text{fila 2:}&\quad \tfrac12\,\big(0,\ 1,\ 0 \mid 2\big) = \big(0,\ \tfrac12,\ 0 \mid 1\big)\\
+\text{fila 1:}&\quad \big(1,\ 0,\ 0 \mid 1\big) - 1\,\big(0,\ \tfrac12,\ 0 \mid 1\big) = \big(1,\ -\tfrac12,\ 0 \mid 0\big)\\
+\text{fila 3:}&\quad \big(0,\ 0,\ 1 \mid 0\big) - 0\,\big(0,\ \tfrac12,\ 0 \mid 1\big) = \big(0,\ 0,\ 1 \mid 0\big)
+\end{aligned}
+$$
+
+**Iteración 1: el vértice $(6, 0)$.** La base es $x_B = (h_1, x_1, h_3)$, con $c_B = (0, 30, 0)$:
+
+$$
+B^{-1} = \begin{bmatrix} 1 & -\tfrac12 & 0\\[2pt] 0 & \tfrac12 & 0\\[2pt] 0 & 0 & 1 \end{bmatrix},
+\qquad
+x_B = B^{-1} b = \begin{bmatrix} 2\\ 6\\ 6 \end{bmatrix},
+\qquad
+y^{\mathsf T} = \begin{bmatrix} 0 & 30 & 0 \end{bmatrix} B^{-1} = \begin{bmatrix} 0 & 15 & 0 \end{bmatrix},
+$$
+
+con $z = 30 \cdot 6 = 180$. Costos reducidos de las no básicas:
+$y^{\mathsf T} a_2 - 20 = 15 \cdot 1 - 20 = -5$ e $y^{\mathsf T} u_2 - 0 = 15$. Entra $x_2$, con
+columna
+
+$$
+B^{-1} a_2 = \begin{bmatrix} 1 & -\tfrac12 & 0\\[2pt] 0 & \tfrac12 & 0\\[2pt] 0 & 0 & 1 \end{bmatrix}
+\begin{bmatrix} 1\\ 1\\ 1 \end{bmatrix}
+= \begin{bmatrix} \tfrac12\\[2pt] \tfrac12\\[2pt] 1 \end{bmatrix}.
+$$
+
+Las razones son $\tfrac{2}{1/2} = 4$, $\tfrac{6}{1/2} = 12$ y $\tfrac61 = 6$: sale $h_1$, la
+primera básica, con pivote $\tfrac12$:
+
+$$
+\begin{aligned}
+\text{fila 1:}&\quad 2\,\big(1,\ -\tfrac12,\ 0 \mid \tfrac12\big) = \big(2,\ -1,\ 0 \mid 1\big)\\
+\text{fila 2:}&\quad \big(0,\ \tfrac12,\ 0 \mid \tfrac12\big) - \tfrac12\,\big(2,\ -1,\ 0 \mid 1\big) = \big(-1,\ 1,\ 0 \mid 0\big)\\
+\text{fila 3:}&\quad \big(0,\ 0,\ 1 \mid 1\big) - 1\,\big(2,\ -1,\ 0 \mid 1\big) = \big(-2,\ 1,\ 1 \mid 0\big)
+\end{aligned}
+$$
+
+**Iteración 2: el vértice $(4, 4)$.** La base es $x_B = (x_2, x_1, h_3)$, con $c_B = (20, 30, 0)$:
+
+$$
+B^{-1} = \begin{bmatrix} 2 & -1 & 0\\ -1 & 1 & 0\\ -2 & 1 & 1 \end{bmatrix},
+\qquad
+x_B = B^{-1} b = \begin{bmatrix} 16 - 12\\ -8 + 12\\ -16 + 12 + 6 \end{bmatrix} = \begin{bmatrix} 4\\ 4\\ 2 \end{bmatrix},
+$$
+
+$y^{\mathsf T} = (20, 30, 0)\,B^{-1} = (40 - 30,\ -20 + 30,\ 0) = (10, 10, 0)$ y $z = 20 \cdot 4 + 30 \cdot 4 = 200$. Los costos reducidos de las no básicas son
+$y^{\mathsf T} u_1 = 10$ e $y^{\mathsf T} u_2 = 10$: ninguno es negativo, y **la base es óptima**.
+La @tbl-b-05-01-rev resume el recorrido, y la @fig-b-05-01 lo muestra en el gráfico.
+
+| Iteración | Base $x_B$ | $x_B = B^{-1} b$ | $y^{\mathsf T}$ | Costos reducidos | Entra | Sale | $z$ |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| 0 | $h_1$, $h_2$, $h_3$ | $8$, $12$, $6$ | $0$, $0$, $0$ | $x_1$: $-30$; $x_2$: $-20$ | $x_1$ | $h_2$ | $0$ |
+| 1 | $h_1$, $x_1$, $h_3$ | $2$, $6$, $6$ | $0$, $15$, $0$ | $x_2$: $-5$; $h_2$: $15$ | $x_2$ | $h_1$ | $180$ |
+| 2 | $x_2$, $x_1$, $h_3$ | $4$, $4$, $2$ | $10$, $10$, $0$ | $h_1$: $10$; $h_2$: $10$ | — | — | $200$ |
+
+: Pan amasado y empanadas con el simplex revisado, desde el origen. {#tbl-b-05-01-rev}
+
+![El simplex revisado recorre $(0, 0) \to (6, 0) \to (4, 4)$.](../figures-b/fig-b-05-01.svg){#fig-b-05-01 width=70%}
+
+El orden de $x_B$ es el de las filas: $x_2$ ocupó el lugar de $h_1$ (primera fila) y $x_1$ el de
+$h_2$ (segunda). Si se escribe la tabla con el simplex primal, se obtiene la misma tabla óptima,
+con $B^{-1}$ bajo las holguras y $(10, 10, 0)$ en la fila $z$.
+
+c) En el óptimo:
+
+$$
+x_B = \begin{bmatrix} x_2\\ x_1\\ h_3 \end{bmatrix},
+\qquad
+B = \begin{bmatrix} 1 & 1 & 0\\ 1 & 2 & 0\\ 1 & 0 & 1 \end{bmatrix},
+\qquad
+c_B = \begin{bmatrix} 20\\ 30\\ 0 \end{bmatrix},
+$$
+
+$$
+x_N = \begin{bmatrix} h_1\\ h_2 \end{bmatrix},
+\qquad
+N = \begin{bmatrix} 1 & 0\\ 0 & 1\\ 0 & 0 \end{bmatrix},
+\qquad
+c_N = \begin{bmatrix} 0\\ 0 \end{bmatrix}.
+$$
+
+Las columnas de $B$ son $a_2$, $a_1$ y $u_3$, en el orden de $x_B$. Fila por columna,
+
+$$
+B\,B^{-1} =
+\begin{bmatrix} 1 & 1 & 0\\ 1 & 2 & 0\\ 1 & 0 & 1 \end{bmatrix}
+\begin{bmatrix} 2 & -1 & 0\\ -1 & 1 & 0\\ -2 & 1 & 1 \end{bmatrix}
+=
+\begin{bmatrix} 2 - 1 & -1 + 1 & 0\\ 2 - 2 & -1 + 2 & 0\\ 2 - 2 & -1 + 1 & 1 \end{bmatrix}
+= I .
+$$
+
+d) Los multiplicadores $y = (10, 10, 0)$ no son negativos. Multiplicando el horno por 10, el
+amasado por 10 y el pino por 0, y sumando:
+
+$$
+10\,(x_1 + x_2) + 10\,(2\,x_1 + x_2) + 0 \cdot x_2 = 30\,x_1 + 20\,x_2 \le 10 \cdot 8 + 10 \cdot 12 = 200 .
+$$
+
+La combinación da exactamente la función objetivo: **ningún plan factible deja más de
+200 M\$/día**, y el plan $(4, 4)$ deja 200. El óptimo es hornear **4 lotes de pan amasado y
+4 lotes de empanadas por día**, con una utilidad de **200 M\$/día**; el horno y el amasado quedan
+copados y sobra pino para 2 lotes ($h_3 = 2$). Una hora más de horno o de amasado vale 10 M\$; más
+pino no vale nada.
+
+*Código en el lado J: `eb-05-01` (JuMP, Pyomo).*
+
+::: {#exr-b-05-02}
+## Alimento para salmones: tres bases, tres veredictos
+
+La planta de Collao Acuícola en Puerto Montt produce **alimento de engorda** y **alimento de
+inicio** para salmones, en toneladas por día. La extrusora está disponible **9 h/día** y procesa
+1 t de cualquiera de los dos en **1 h**. El secador está disponible **15 h/día**: la tonelada de
+engorda se seca en **1 h** y la de inicio, en **3 h**. El enfriador está disponible **16 h/día**:
+la tonelada de engorda usa **2 h** y la de inicio, **1 h**. La utilidad es de **40 M\$/t** de
+engorda y **50 M\$/t** de inicio.
+
+Sin hacer iteraciones, escriba la tabla de cada una de estas bases a partir de su matriz $B$ y su
+inversa, y diga si es factible, si cumple el criterio de optimalidad y qué haría con ella:
+
+a) $x_B = (x_1, x_2, h_3)$;
+b) $x_B = (x_1, x_2, h_2)$;
+c) $x_B = (x_1, x_2, h_1)$.
+
+Ubique las tres soluciones básicas en el gráfico.
+:::
+
+**Solución.** Con $x_1$: toneladas de alimento de engorda por día y $x_2$: toneladas de alimento de
+inicio por día [t/día]:
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 40\,x_1 & {}+{} & 50\,x_2 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & x_1 & {}+{} & x_2 & {}\le{} & 9 & \quad [\text{h de extrusora/día}]\\
+ &  & x_1 & {}+{} & 3\,x_2 & {}\le{} & 15 & \quad [\text{h de secador/día}]\\
+ &  & 2\,x_1 & {}+{} & x_2 & {}\le{} & 16 & \quad [\text{h de enfriador/día}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{t/día}]
+\end{alignedat}
+$$ {#eq-b-05-02}
+
+En las tres bases, $x_1$ y $x_2$ son básicas: cada base deja fuera dos holguras, es decir, hace
+activas dos restricciones. Basta invertir la matriz de $2 \times 2$ de esas dos restricciones; la
+holgura básica se despeja después. Recuerde la inversa de una matriz de $2 \times 2$:
+
+$$
+\begin{bmatrix} p & q\\ r & s \end{bmatrix}^{-1} = \frac{1}{ps - qr} \begin{bmatrix} s & -q\\ -r & p \end{bmatrix}.
+$$
+
+a) **Base $(x_1, x_2, h_3)$: extrusora y secador activos.** Las columnas de $B$ son $a_1$, $a_2$ y
+$u_3$:
+
+$$
+B = \begin{bmatrix} 1 & 1 & 0\\ 1 & 3 & 0\\ 2 & 1 & 1 \end{bmatrix},
+\qquad
+B^{-1} = \begin{bmatrix} \tfrac32 & -\tfrac12 & 0\\[2pt] -\tfrac12 & \tfrac12 & 0\\[2pt] -\tfrac52 & \tfrac12 & 1 \end{bmatrix}.
+$$
+
+Las dos primeras filas, en las dos primeras columnas, son la inversa de la matriz de las restricciones activas, de la extrusora y
+el secador:
+
+$$
+\begin{bmatrix} 1 & 1\\ 1 & 3 \end{bmatrix}^{-1} = \frac12 \begin{bmatrix} 3 & -1\\ -1 & 1 \end{bmatrix}.
+$$
+
+La tercera sale de
+$h_3 = 16 - 2\,x_1 - x_2$: $-2 \cdot (\tfrac32, -\tfrac12) - (-\tfrac12, \tfrac12) = (-\tfrac52,
+\tfrac12)$, y un 1 por el $16$. Con ella:
+
+$$
+x_B = B^{-1} b = \begin{bmatrix} 6\\ 3\\ 1 \end{bmatrix},
+\qquad
+y^{\mathsf T} = \begin{bmatrix} 40 & 50 & 0 \end{bmatrix} B^{-1} = \begin{bmatrix} 35 & 5 & 0 \end{bmatrix},
+$$
+
+y $z = y^{\mathsf T} b = 35 \cdot 9 + 5 \cdot 15 = 390$.
+
+Bajo $x_1$ y $x_2$, $B^{-1} A$ tiene las columnas de la identidad y la fila $z$ tiene ceros (son
+básicas); bajo las holguras van $B^{-1}$ e $y^{\mathsf T}$:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $35$ | $5$ | $0$ | $390$ |
+| $x_1$ | $1$ | $0$ | $\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $0$ | $6$ |
+| $x_2$ | $0$ | $1$ | $-\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $3$ |
+| $h_3$ | $0$ | $0$ | $-\tfrac{5}{2}$ | $\tfrac{1}{2}$ | $1$ | $1$ |
+
+: La tabla de la base $(x_1, x_2, h_3)$: factible y óptima. {#tbl-b-05-02-a .simplex}
+
+El lado derecho no tiene negativos (factible) y la fila $z$ tampoco (criterio de optimalidad):
+**es la tabla óptima**. Se producen 6 t de engorda y 3 t de inicio por día, con
+$z = 390$ M\$/día; sobra 1 h de enfriador.
+
+b) **Base $(x_1, x_2, h_2)$: extrusora y enfriador activos.** La matriz de esas dos restricciones
+y su inversa son
+
+$$
+\begin{bmatrix} 1 & 1\\ 2 & 1 \end{bmatrix}^{-1} = \frac{1}{-1} \begin{bmatrix} 1 & -1\\ -2 & 1 \end{bmatrix}
+= \begin{bmatrix} -1 & 1\\ 2 & -1 \end{bmatrix},
+$$
+
+así que $x_1 = -9 + 16 = 7$,
+$x_2 = 18 - 16 = 2$ y $h_2 = 15 - 7 - 3 \cdot 2 = 2$. Los multiplicadores cumplen
+$y^{\mathsf T} a_1 = 40$ e $y^{\mathsf T} a_2 = 50$ con $y_2 = 0$: $y_1 + 2\,y_3 = 40$ e
+$y_1 + y_3 = 50$, de donde $y = (60, 0, -10)$ y $z = 60 \cdot 9 - 10 \cdot 16 = 380$.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $60$ | $0$ | $-10$ | $380$ |
+| $x_1$ | $1$ | $0$ | $-1$ | $0$ | $1$ | $7$ |
+| $x_2$ | $0$ | $1$ | $2$ | $0$ | $-1$ | $2$ |
+| $h_2$ | $0$ | $0$ | $-5$ | $1$ | $2$ | $2$ |
+
+: La tabla de la base $(x_1, x_2, h_2)$: factible, pero no óptima. {#tbl-b-05-02-b .simplex}
+
+Es **factible pero no óptima**: el $-10$ bajo $h_3$ dice que liberar una hora de enfriador (dejar
+$h_3 > 0$) mejora $z$ en 10 M\$. Un pivote del simplex primal: entra $h_3$; las razones son
+$\tfrac71 = 7$ (fila de $x_1$) y $\tfrac22 = 1$ (fila de $h_2$): sale $h_2$, y se llega a la base
+de a).
+
+c) **Base $(x_1, x_2, h_1)$: secador y enfriador activos.** Ahora
+
+$$
+\begin{bmatrix} 1 & 3\\ 2 & 1 \end{bmatrix}^{-1} = \frac{1}{-5} \begin{bmatrix} 1 & -3\\ -2 & 1 \end{bmatrix}
+= \begin{bmatrix} -\tfrac15 & \tfrac35\\[2pt] \tfrac25 & -\tfrac15 \end{bmatrix},
+$$
+
+así que
+$x_1 = -3 + \tfrac{48}{5} = \tfrac{33}{5}$, $x_2 = 6 - \tfrac{16}{5} = \tfrac{14}{5}$ y
+$h_1 = 9 - \tfrac{33}{5} - \tfrac{14}{5} = -\tfrac25$. Con $y_1 = 0$: $y_2 + 2\,y_3 = 40$ y
+$3\,y_2 + y_3 = 50$, de donde $y = (0, 12, 14)$ y $z = 12 \cdot 15 + 14 \cdot 16 = 404$.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $0$ | $12$ | $14$ | $404$ |
+| $x_1$ | $1$ | $0$ | $0$ | $-\tfrac{1}{5}$ | $\tfrac{3}{5}$ | $\tfrac{33}{5}$ |
+| $x_2$ | $0$ | $1$ | $0$ | $\tfrac{2}{5}$ | $-\tfrac{1}{5}$ | $\tfrac{14}{5}$ |
+| $h_1$ | $0$ | $0$ | $1$ | $-\tfrac{1}{5}$ | $-\tfrac{2}{5}$ | $-\tfrac{2}{5}$ |
+
+: La tabla de la base $(x_1, x_2, h_1)$: cumple el criterio de optimalidad, pero no es factible. {#tbl-b-05-02-c .simplex}
+
+**No es factible** ($h_1 = -\tfrac25$: el plan necesita 9,4 h de extrusora), pero su fila $z$ no
+tiene negativos: los multiplicadores $(0, 12, 14)$ dan una **cota**, $z^* \le 404$. Es el punto de
+partida del simplex dual: sale $h_1$; los cocientes son
+$\left|\tfrac{12}{-1/5}\right| = 60$ y $\left|\tfrac{14}{-2/5}\right| = 35$: entra $h_3$, y se
+llega otra vez a la base de a).
+
+La @fig-b-05-02 ubica las tres soluciones básicas. Las de a) y b) son vértices de la región; la de
+c) es el cruce de las rectas del secador y del enfriador, fuera de la región. Sin resolver nada,
+b) y c) acotan el óptimo: $380 \le z^* \le 404$; la base a) cierra la brecha en 390.
+
+![Tres bases del alimento para salmones: el vértice óptimo $(6, 3)$, el vértice $(7, 2)$ y el punto $(6{,}6;\ 2{,}8)$, fuera de la región.](../figures-b/fig-b-05-02.svg){#fig-b-05-02 width=75%}
+
+**Lección:** una base lo determina todo. Para saber qué hacer con ella basta mirar dos cosas en su
+tabla: si el lado derecho tiene negativos (factibilidad) y si la fila $z$ los tiene (criterio de
+optimalidad). Y no hace falta invertir una matriz de $3 \times 3$: con dos variables básicas, la
+inversa de $2 \times 2$ de las restricciones activas da casi todo.
+
+*Código en el lado J: `eb-05-02` (JuMP, Pyomo).*
+
+## Ejercicios resueltos {#sec-b-matricial-resueltos}
+
+::: {#exr-b-05-03}
+## Avena y lupino: una iteración del simplex revisado
+
+Collao Agro decide cuántas hectáreas sembrar de **avena** ($x_1$) y de **lupino** ($x_2$) en Ñuble:
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 700\,x_1 & {}+{} & 400\,x_2 &  &  & \quad [\text{M\$/temporada}]\\
+\text{s.a.} \quad &  & x_1 & {}+{} & x_2 & {}\le{} & 10 & \quad [\text{ha de tierra}]\\
+ &  & 4\,x_1 & {}+{} & x_2 & {}\le{} & 28 & \quad [\text{miles de m}^3\text{ de agua/temporada}]\\
+ &  & x_1 & {}+{} & 2\,x_2 & {}\le{} & 16 & \quad [\text{jornadas/temporada}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{ha}]
+\end{alignedat}
+$$
+
+Después de la primera iteración del simplex revisado, la base es $x_B = (h_1, x_1, h_3)$ y
+
+$$
+B^{-1} = \begin{bmatrix} 1 & -\tfrac14 & 0\\[2pt] 0 & \tfrac14 & 0\\[2pt] 0 & -\tfrac14 & 1 \end{bmatrix}.
+$$
+
+Haga la segunda iteración: calcule $x_B$, $z$, $y^{\mathsf T}$, los costos reducidos, la variable que
+entra, su columna, las razones, la variable que sale y la nueva $B^{-1}$. ¿Es óptima la nueva base?
+:::
+
+**Respuesta.** $x_B = (3, 7, 9)$, $z = 4.900$ M\$; $y = (0, 175, 0)$; costos reducidos: $x_2$:
+$-225$, $h_2$: $175$. Entra $x_2$, con $B^{-1} a_2 = (\tfrac34, \tfrac14, \tfrac74)$; razones 4, 28 y
+$\tfrac{36}{7} \approx 5{,}1$: sale $h_1$. La nueva base es $x_B = (x_2, x_1, h_3)$, con
+
+$$
+B^{-1} = \begin{bmatrix} \tfrac43 & -\tfrac13 & 0\\[2pt] -\tfrac13 & \tfrac13 & 0\\[2pt] -\tfrac73 & \tfrac13 & 1 \end{bmatrix},
+\qquad x_B = (4, 6, 2), \qquad y = (300, 100, 0).
+$$
+
+Es óptima (costos reducidos de $h_1$ y $h_2$: 300 y 100): **6 ha de avena y 4 ha de lupino**, con
+$z^* = 5.800$ M\$/temporada; sobran 2 jornadas.
+
+*Código en el lado J: `eb-05-03` (JuMP, Pyomo).*
+
+::: {#exr-b-05-04}
+## Klee-Minty con cuatro variables
+
+Escriba el cubo de Klee-Minty con $D = 4$ variables (capítulo 5 del lado A) y responda:
+
+a) ¿Cuántos vértices tiene la región? ¿Cuántas iteraciones hace el simplex desde el origen, con
+   la regla del costo reducido más negativo? ¿Cuál es el óptimo?
+b) ¿Qué valores de $z$ recorre?
+c) ¿Cuántas iteraciones haría con $D = 10$ y con $D = 30$ variables?
+d) ¿Con qué variable de entrada en la primera iteración se llega al óptimo en una sola iteración?
+:::
+
+**Respuesta.** El modelo es $\max\ 8\,x_1 + 4\,x_2 + 2\,x_3 + x_4$ s.a. $x_1 \le 5$,
+$4\,x_1 + x_2 \le 25$, $8\,x_1 + 4\,x_2 + x_3 \le 125$, $16\,x_1 + 8\,x_2 + 4\,x_3 + x_4 \le 625$,
+$x \ge 0$. a) $2^4 = 16$ vértices y **15 iteraciones**; el óptimo es $(0, 0, 0, 625)$, con
+$z^* = 625$. b) $z$ = 0, 40, 60, 100, 150, 190, 210, 250 en los ocho vértices con $x_4 = 0$ (los del
+cubo de tres variables) y 375, 415, 435, 475, 525, 565, 585, 625 en los ocho de arriba, en orden
+inverso. c) $2^{10} - 1 = 1.023$ y $2^{30} - 1 = 1.073.741.823$ iteraciones. d) Entrando $x_4$: su
+única razón es $\tfrac{625}{1}$, y el primer pivote lleva al óptimo.
+
+*Código en el lado J: `eb-05-04` (JuMP, Pyomo).*
+
+::: {#exr-b-05-05}
+## Un paso del escalamiento afín
+
+Para el modelo de pan amasado y empanadas (@exr-b-05-01), dé un paso del escalamiento afín desde
+$x_1 = 2$, $x_2 = 2$, con $\gamma = 0{,}9$ (capítulo 5 del lado A). Calcule el punto interior completo
+$x^0$ (con sus holguras), $A\,D^2 A^{\mathsf T}$, $A\,D^2 c$, $w$, $r$, $d$, $t_{\max}$ y $x^1$.
+¿Qué holgura limita el paso? Redondee a dos decimales los números que no sean enteros, salvo las razones y el paso $t$, que
+necesitan cuatro para compararse.
+:::
+
+**Respuesta.** $x^0 = (2, 2, 4, 6, 4)$, con $z = 100$ M\$/día; $D^2 = \operatorname{diag}(4, 4, 16,
+36, 16)$,
+
+$$
+A\,D^2 A^{\mathsf T} = \begin{bmatrix} 24 & 12 & 4\\ 12 & 56 & 4\\ 4 & 4 & 20 \end{bmatrix},
+\qquad
+A\,D^2 c = \begin{bmatrix} 200\\ 320\\ 80 \end{bmatrix},
+$$
+
+$$
+\begin{aligned}
+w &\approx (5{,}84;\ 4{,}32;\ 1{,}97),\\
+r &\approx (15{,}51;\ 7{,}87;\ -5{,}84;\ -4{,}32;\ -1{,}97),\\
+d &\approx (62{,}05;\ 31{,}47;\ -93{,}52;\ -155{,}57;\ -31{,}47).
+\end{aligned}
+$$
+
+Las razones
+de las holguras son $\approx 0{,}0428$, $0{,}0386$ y $0{,}1271$: limita $h_2$ (el amasado),
+$t_{\max} \approx 0{,}0386$ y $t \approx 0{,}0347$. El nuevo punto es
+$x^1 \approx (4{,}15;\ 3{,}09;\ 0{,}75;\ 0{,}60;\ 2{,}91)$, con $z \approx 186{,}46$ M\$/día: la
+holgura del amasado quedó en el 10 % de su valor. Si se sigue iterando, el método se acerca a
+$(4, 4)$ y $w$ se acerca a los multiplicadores $(10, 10, 0)$.
+
+*Código en el lado J: `eb-05-05` (JuMP, Pyomo).*
+
+::: {#exr-b-05-06}
+## Yogur natural y de frutilla: una variable que sale en su cota
+
+La planta de Collao Alimentos en Chillán produce yogur **natural** ($x_1$) y yogur **de frutilla**
+($x_2$), en miles de litros por día, con una utilidad de **200 M\$** y **300 M\$** por mil litros.
+La envasadora procesa **10 mil L/día**. La frutilla alcanza para **6 mil L/día** de yogur de
+frutilla, y el área comercial pide que el yogur de frutilla no supere al natural en más de
+**4 mil L/día**:
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 200\,x_1 & {}+{} & 300\,x_2 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & -x_1 & {}+{} & x_2 & {}\le{} & 4 & \quad [\text{miles de L/día}]\\
+ &  & x_1 & {}+{} & x_2 & {}\le{} & 10 & \quad [\text{miles de L/día}]\\
+ &  & 0 \le x_1 & ,\  & 0 \le x_2 & {}\le{} & 6 & \quad [\text{miles de L/día}]
+\end{alignedat}
+$$
+
+Resuélvalo con el simplex con variables acotadas, sin escribir la cota de $x_2$ como restricción y
+eligiendo en cada iteración el costo reducido más negativo. En cada iteración, diga qué variable
+entra, qué caso de la razón mínima ocurre y en qué punto queda. Interprete la fila $z$ de la tabla
+óptima.
+:::
+
+**Respuesta.** *Iteración 1.* Entra $x_2$ ($-300$). Las razones son $\tfrac{4}{1} = 4$ (primera
+restricción) y $\tfrac{10}{1} = 10$ (envasadora), y la cota de $x_2$ es 6: gana la primera
+restricción (caso 1), sale $h_1$ y se llega a $(0, 4)$, con $z = 1.200$ M\$/día. *Iteración 2.*
+Ahora $x_2 = 4 + x_1 - h_1$ y $z = 1.200 + 500\,x_1 - 300\,h_1$: entra $x_1$ ($-500$). Al crecer
+$x_1$, la básica $x_2$ **sube** (su coeficiente en la columna de $x_1$ es $-1$) y llega a su cota 6
+con $x_1 = 2$; la holgura de la envasadora, $h_2 = 6 - 2\,x_1$, llegaría a cero con $x_1 = 3$. Gana
+la cota de $x_2$ (caso 2): $x_2$ sale de la base en su cota, se reemplaza por $\bar x_2 = 6 - x_2$ y
+$x_1$ ocupa su fila. El punto es $(2, 6)$, con $z = 2.200$ M\$/día. *Iteración 3.* Con
+$x_1 = 2 - \bar x_2 + h_1$ y $h_2 = 2 + 2\,\bar x_2 - h_1$, la función objetivo es
+$z = 2.200 - 500\,\bar x_2 + 200\,h_1$: entra $h_1$ ($-200$). $x_1$ sube sin cota y $h_2$ llega a
+cero con $h_1 = 2$ (caso 1): sale $h_2$. El punto es $(4, 6)$, con $z = 2.600$ M\$/día, y la fila $z$
+queda $z = 2.600 - 100\,\bar x_2 - 200\,h_2$: sin negativos en la tabla, es óptima. Se producen
+4 mil litros de natural y 6 mil de frutilla por día. El 100 bajo $\bar x_2$ es el precio sombra de
+la cota de la frutilla: mil litros más de frutilla valdrían 100 M\$/día (con 7, el óptimo es
+$(3, 7)$ con $z = 2.700$); el 200 bajo $h_2$, el de la envasadora (con 11 mil litros, $(5, 6)$ con
+$z = 2.800$). La primera restricción queda con holgura $h_1 = 2$.
+
+*Código en el lado J: `eb-05-06` (JuMP, Pyomo).*
+
+## Ejercicios propuestos {#sec-b-matricial-propuestos}
+
+::: {#exr-b-05-07}
+## Dos tablas sin iterar
+
+Para el modelo de pan amasado y empanadas (@exr-b-05-01):
+
+a) Escriba la tabla de la base $x_B = (x_1, x_2, h_2)$ a partir de su $B$ y su $B^{-1}$.
+b) Haga lo mismo con la base $x_B = (x_1, x_2, h_1)$.
+c) Diga, para cada una, si es factible y si cumple el criterio de optimalidad, ubique su solución
+   básica en el gráfico y diga qué método la llevaría al óptimo.
+:::
+
+::: {#exr-b-05-08}
+## El simplex revisado con tres variables
+
+El casino de Collao Servicios ofrece tres menús: $x_1$, $x_2$ y $x_3$ cientos de menús de los tipos
+1, 2 y 3 por semana. El modelo es
+
+$$
+\begin{alignedat}{6}
+\max \quad & z ={} & 20\,x_1 & {}+{} & 30\,x_2 & {}+{} & 25\,x_3 &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.} \quad &  & x_1 & {}+{} & x_2 & {}+{} & x_3 & {}\le{} & 40 & \quad [\text{h de cocina/semana}]\\
+ &  & 2\,x_1 & {}+{} & x_2 & {}+{} & x_3 & {}\le{} & 60 & \quad [\text{h de personal de servicio/semana}]\\
+ &  &  &  & x_2 & {}+{} & x_3 & {}\le{} & 30 & \quad [\text{cientos de bandejas térmicas/semana}]\\
+ &  & x_1 & ,\  & x_2 & ,\  & x_3 & {}\ge{} & 0 & \quad [\text{cientos de menús/semana}]
+\end{alignedat}
+$$
+
+a) Resuélvalo con el simplex revisado desde el origen, guardando solo la base y $B^{-1}$.
+b) Compruebe cada número con la tabla simplex del capítulo 2.
+c) ¿Cuántos números guardó por iteración en cada caso?
+:::
+
+::: {#exr-b-05-09}
+## Otra regla de entrada en el cubo de Klee-Minty
+
+En el cubo de Klee-Minty con $D = 3$, use la regla de **Bland**: entra la variable de menor índice
+entre las que tienen costo reducido negativo (las de decisión antes que las holguras) y, si hay
+empate en la razón mínima, sale la de menor índice.
+
+a) ¿Cuántas iteraciones hace desde el origen? ¿Qué vértices visita?
+b) Compare con las siete iteraciones de la regla del costo reducido más negativo. ¿Existe una regla
+   que siempre visite pocos vértices? Discuta.
+:::
+
+::: {#exr-b-05-10}
+## El escalamiento afín con otro paso
+
+Repita el @exr-b-05-05 con $\gamma = 0{,}5$ y haga dos iteraciones.
+
+a) Compare $x^1$ y $z$ con los de $\gamma = 0{,}9$.
+b) Verifique que $A\,d = 0$ y explique por qué eso garantiza que el nuevo punto cumple las
+   restricciones con igualdad.
+c) ¿Por qué el método no usa $\gamma = 1$?
+:::
+
+::: {#exr-b-05-11}
+## Una cota sobre los estantes
+
+En el caso del lado A, suponga que Collao Maderas puede vender **a lo más 18 estantes por semana**
+($x_2 \le 18$), sin cota para los escritorios.
+
+a) Resuelva el modelo con el simplex con variables acotadas, desde el origen y eligiendo el costo
+   reducido más negativo. ¿Qué caso de la razón mínima ocurre en cada iteración?
+b) Resuélvalo de nuevo con la cota escrita como restricción, $x_2 + h_4 = 18$. Compare el número de
+   filas y de pivotes.
+c) ¿Cambia el óptimo respecto del caso sin cota? Explique con la fila $z$ de la tabla óptima qué
+   valor tiene un estante más de demanda.
+:::
+
+<!--
+Lado J, notebooks de este capítulo (lado B). Todos son máximos con restricciones <= y x >= 0
+salvo que se diga otra cosa; resolver con HiGHS y revisar el estado de término.
+
+eb-05-01 · exr-b-05-01 (pan amasado y empanadas, Collao Alimentos)
+  max 30 x1 + 20 x2 ; [1 1; 2 1; 0 1] x <= [8; 12; 6] ; x >= 0
+  Óptimo (4, 4), z = 200; duales (10, 10, 0); h3 = 2.
+  Mostrar: solver + simplex revisado desde el origen (B^-1, x_B, y, costos reducidos, columna de
+  entrada, razones) en cada iteración: bases (h1,h2,h3) -> (h1,x1,h3) -> (x2,x1,h3), z = 0, 180,
+  200. Tablas simplex con simplex.simplex_primal (mismo recorrido).
+
+eb-05-02 · exr-b-05-02 (alimento para salmones, Collao Acuícola)
+  max 40 x1 + 50 x2 ; [1 1; 1 3; 2 1] x <= [9; 15; 16] ; x >= 0
+  Óptimo (6, 3), z = 390; duales (35, 5, 0).
+  Mostrar: la tabla de cada base sin iterar, con B, B^-1, x_B = B^-1 b, y = c_B B^-1:
+  (x1,x2,h3) óptima z = 390; (x1,x2,h2) x = (7, 2), h2 = 2, y = (60, 0, -10), z = 380;
+  (x1,x2,h1) x = (33/5, 14/5), h1 = -2/5, y = (0, 12, 14), z = 404. Con simplex.pivotear desde la
+  tabla inicial. Un pivote primal desde (x1,x2,h2) (entra h3, sale h2) y uno dual desde (x1,x2,h1)
+  (sale h1, entra h3) llevan al óptimo.
+
+eb-05-03 · exr-b-05-03 (avena y lupino, Collao Agro)
+  max 700 x1 + 400 x2 ; [1 1; 4 1; 1 2] x <= [10; 28; 16] ; x >= 0
+  Óptimo (6, 4), z = 5800; duales (300, 100, 0); h3 = 2.
+  Mostrar: simplex revisado; la iteración del ejercicio parte de la base (h1, x1, h3),
+  B^-1 = [1 -1/4 0; 0 1/4 0; 0 -1/4 1], x_B = (3, 7, 9), z = 4900, y = (0, 175, 0); entra x2
+  (costo reducido -225), columna (3/4, 1/4, 7/4), razones 4, 28, 36/7, sale h1; nueva
+  B^-1 = [4/3 -1/3 0; -1/3 1/3 0; -7/3 1/3 1].
+
+eb-05-04 · exr-b-05-04 (Klee-Minty, D = 4)
+  max 8 x1 + 4 x2 + 2 x3 + x4 ;
+  [1 0 0 0; 4 1 0 0; 8 4 1 0; 16 8 4 1] x <= [5; 25; 125; 625] ; x >= 0
+  Óptimo (0, 0, 0, 625), z = 625. Mostrar: solver + simplex primal desde el origen (15
+  iteraciones, z = 0, 40, 60, 100, 150, 190, 210, 250, 375, 415, 435, 475, 525, 565, 585, 625) y
+  un pivote que entra x4 en la primera iteración y llega al óptimo.
+
+eb-05-05 · exr-b-05-05 (escalamiento afín en el modelo de eb-05-01)
+  Forma estándar A = [1 1 1 0 0; 2 1 0 1 0; 0 1 0 0 1], b = (8, 12, 6), c = (30, 20, 0, 0, 0).
+  x0 = (2, 2, 4, 6, 4), gamma = 0.9. Primera iteración: A D^2 A' = [24 12 4; 12 56 4; 4 4 20],
+  A D^2 c = (200, 320, 80), w = (2110, 1560, 710)/361 ~ (5.84, 4.32, 1.97),
+  d ~ (62.05, 31.47, -93.52, -155.57, -31.47), t_max ~ 0.03857 (h2), x1 ~ (4.15, 3.09, 0.75,
+  0.60, 2.91), z ~ 186.46. Mostrar unas 6 iteraciones (z ~ 100, 186.46, 197.85, 199.46, 199.86,
+  199.97) con w acercándose a (10, 10, 0); solver para comparar.
+eb-05-06 · exr-b-05-06 (yogur natural y de frutilla, Collao Alimentos)
+  max 200 x1 + 300 x2 ; -x1 + x2 <= 4 ; x1 + x2 <= 10 ; 0 <= x2 <= 6 (cota en la variable)
+  Óptimo (4, 6), z = 2600; duales (0, 200); costo reducido de x2 en su cota = 100.
+  Mostrar: recorrido (0,0) -> (0,4) -> (2,6) -> (4,6); cota 7 -> (3, 7), z = 2700;
+  envasadora 11 -> (5, 6), z = 2800.
+-->

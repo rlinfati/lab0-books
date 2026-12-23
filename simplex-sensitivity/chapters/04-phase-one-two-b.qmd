@@ -1,0 +1,468 @@
+# Fase 1 y fase 2: cómo encontrar el primer vértice {#sec-b-fases}
+
+Ejercicios del capítulo 4 del lado A. Practican la M grande, las dos fases con variables
+artificiales y el simplex dual–primal, con restricciones $\ge$ e $=$, y la detección de un
+problema infactible en la fase 1. Como en el capítulo, una restricción $=$ lleva solo una
+variable artificial (@exr-b-04-03) y una restricción $\ge$, un excedente y una artificial
+(@exr-b-04-01). En el simplex dual–primal, la fase 1 usa una función objetivo temporal
+($-1$ por cada variable de decisión no básica) y la fase 2 restaura la original.
+
+## Ejercicios desarrollados {#sec-b-fases-desarrollados}
+
+::: {#exr-b-04-01}
+## Avellanos y frutillas con compromiso de empleo: M grande y dos fases
+
+Collao Agro tiene **10 ha** en Ñuble para plantar **avellano europeo** y **frutillas**. Para
+recibir un subsidio regional, se comprometió a dar al menos **18 cientos de jornadas** de trabajo
+por temporada a gente de la comuna. Una hectárea de avellano, muy mecanizada, da **1 ciento de
+jornadas** y deja **5 MM\$** por temporada; una de frutillas da **3 cientos de jornadas** y deja
+**3 MM\$**.
+
+a) Plantee el modelo. ¿Sirve el origen para partir?
+b) Resuélvalo con el método de la M grande.
+c) Resuélvalo con el método de las dos fases.
+d) Siga los dos recorridos en el gráfico e interprete el óptimo.
+:::
+
+**Solución.** a) Con $x_1$ y $x_2$, las hectáreas de avellano y de frutillas [ha]:
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 5\,x_1 & {}+{} & 3\,x_2 &  &  & \quad [\text{MM\$/temporada}]\\
+\text{s.a.} \quad &  & x_1 & {}+{} & x_2 & {}\le{} & 10 & \quad [\text{ha}]\\
+ &  & x_1 & {}+{} & 3\,x_2 & {}\ge{} & 18 & \quad [\text{cientos de jornadas/temporada}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{ha}]
+\end{alignedat}
+$$ {#eq-b-04-01}
+
+La tierra lleva una holgura $h_1$; el empleo, un excedente $e_2$ (las jornadas por sobre el
+compromiso). En el origen, $e_2 = -18$: el origen no es factible. Se agrega una artificial $a_2$:
+$x_1 + 3\,x_2 - e_2 + a_2 = 18$; en el origen, $a_2 = 18$ son jornadas ficticias.
+
+b) **M grande.** La función objetivo castiga la artificial: $\max\ z = 5\,x_1 + 3\,x_2 - M\,a_2$.
+La tabla preinicial tiene $M$ sobre el 1 de $a_2$, que es básica: no es una tabla simplex.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $e_2$ | $a_2$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-5$ | $-3$ | $0$ | $0$ | $M$ | $0$ |
+| $h_1$ | $1$ | $1$ | $1$ | $0$ | $0$ | $10$ |
+| $a_2$ | $1$ | $3$ | $0$ | $-1$ | $1$ | $18$ |
+
+: Avellanos, M grande: tabla preinicial, que no es una tabla simplex. {#tbl-b-04-01-mpre .simplex}
+
+Se resta $M$ veces la fila de $a_2$ a la fila $z$:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $e_2$ | $a_2$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-M - 5$ | $-3M - 3$ | $0$ | $M$ | $0$ | $-18M$ |
+| $h_1$ | $1$ | $1$ | $1$ | $0$ | $0$ | $10$ |
+| $a_2$ | $1$ | $3$ | $0$ | $-1$ | $1$ | $18$ |
+
+: M grande: tabla inicial; entra $x_2$, sale $a_2$ (razones 10 y 6). {#tbl-b-04-01-m0 .simplex entra="x_2" sale="a_2"}
+
+El costo reducido más negativo es el de $x_2$: se compara primero el coeficiente de $M$ ($-3$
+frente a $-1$). Cada hectárea de frutillas reemplaza 3 cientos de jornadas ficticias. Las razones
+son $\tfrac{10}{1} = 10$ y $\tfrac{18}{3} = 6$: sale $a_2$.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $e_2$ | $a_2$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-4$ | $0$ | $0$ | $-1$ | $M + 1$ | $18$ |
+| $h_1$ | $\tfrac{2}{3}$ | $0$ | $1$ | $\tfrac{1}{3}$ | $-\tfrac{1}{3}$ | $4$ |
+| $x_2$ | $\tfrac{1}{3}$ | $1$ | $0$ | $-\tfrac{1}{3}$ | $\tfrac{1}{3}$ | $6$ |
+
+: M grande: entra $x_2$, sale $a_2$; vértice $(0, 6)$, ya factible; entra $x_1$, sale $h_1$ (razones 6 y 18). {#tbl-b-04-01-m1 .simplex entra="x_1" sale="h_1"}
+
+La artificial salió: $(0, 6)$ es un vértice factible, con $z = 18$. Sigue el simplex primal: entra
+$x_1$ ($-4$), con razones $\tfrac{4}{2/3} = 6$ y $\tfrac{6}{1/3} = 18$: sale $h_1$.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $e_2$ | $a_2$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $6$ | $1$ | $M - 1$ | $42$ |
+| $x_1$ | $1$ | $0$ | $\tfrac{3}{2}$ | $\tfrac{1}{2}$ | $-\tfrac{1}{2}$ | $6$ |
+| $x_2$ | $0$ | $1$ | $-\tfrac{1}{2}$ | $-\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $4$ |
+
+: M grande: entra $x_1$, sale $h_1$; óptimo $(6, 4)$. {#tbl-b-04-01-m2 .simplex}
+
+c) **Dos fases.** La fase 1 maximiza $-a_2$. Su tabla preinicial tiene un 1 sobre el 1 de $a_2$;
+se le resta la fila de $a_2$:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $e_2$ | $a_2$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-1$ | $-3$ | $0$ | $1$ | $0$ | $-18$ |
+| $h_1$ | $1$ | $1$ | $1$ | $0$ | $0$ | $10$ |
+| $a_2$ | $1$ | $3$ | $0$ | $-1$ | $1$ | $18$ |
+
+: Dos fases: fase 1, tabla inicial (fila $z$ ajustada); entra $x_2$, sale $a_2$. {#tbl-b-04-01-f10 .simplex entra="x_2" sale="a_2"}
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $e_2$ | $a_2$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $0$ | $0$ | $1$ | $0$ |
+| $h_1$ | $\tfrac{2}{3}$ | $0$ | $1$ | $\tfrac{1}{3}$ | $-\tfrac{1}{3}$ | $4$ |
+| $x_2$ | $\tfrac{1}{3}$ | $1$ | $0$ | $-\tfrac{1}{3}$ | $\tfrac{1}{3}$ | $6$ |
+
+: Fase 1: entra $x_2$, sale $a_2$; la suma de artificiales llega a cero en $(0, 6)$. {#tbl-b-04-01-f11 .simplex}
+
+Fin de la fase 1: un vértice factible, $(0, 6)$. Para la fase 2 se borra la columna de $a_2$ y se
+escribe la fila $z$ con la función objetivo original, $(-5,\ -3,\ 0,\ 0 \mid 0)$. Esa tabla
+preinicial tiene $-3$ sobre el 1 de $x_2$, que es básica; se le suman 3 veces la fila de $x_2$:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $e_2$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-4$ | $0$ | $0$ | $-1$ | $18$ |
+| $h_1$ | $\tfrac{2}{3}$ | $0$ | $1$ | $\tfrac{1}{3}$ | $4$ |
+| $x_2$ | $\tfrac{1}{3}$ | $1$ | $0$ | $-\tfrac{1}{3}$ | $6$ |
+
+: Fase 2: tabla inicial, sin $a_2$ y con la función objetivo original; entra $x_1$, sale $h_1$. {#tbl-b-04-01-f20 .simplex entra="x_1" sale="h_1"}
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $e_2$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $6$ | $1$ | $42$ |
+| $x_1$ | $1$ | $0$ | $\tfrac{3}{2}$ | $\tfrac{1}{2}$ | $6$ |
+| $x_2$ | $0$ | $1$ | $-\tfrac{1}{2}$ | $-\tfrac{1}{2}$ | $4$ |
+
+: Fase 2: entra $x_1$, sale $h_1$; óptimo $(6, 4)$. {#tbl-b-04-01-f21 .simplex}
+
+Las dos tablas finales son la misma, salvo la columna de $a_2$, que la M grande arrastra hasta el
+final y las dos fases borran al terminar la fase 1.
+
+d) Los dos métodos hacen el mismo recorrido: $(0, 0) \to (0, 6) \to (6, 4)$ (@fig-b-04-01). El
+primer tramo va **fuera de la región**, con jornadas ficticias ($a_2 > 0$): en el origen faltan
+18 cientos de jornadas. El segundo va por el borde de la región, sobre la recta del empleo.
+
+![Avellanos y frutillas: con la M grande o con las dos fases, el primer tramo va fuera de la región, hasta el vértice $(0, 6)$, y el segundo por la recta del empleo hasta el óptimo $(6, 4)$.](../figures-b/fig-b-04-01.svg){#fig-b-04-01 width=70%}
+
+El óptimo es plantar **6 ha de avellano y 4 ha de frutillas**, con **42 MM\$ por temporada**. La
+tierra se usa completa y el compromiso de empleo se cumple justo ($e_2 = 0$): las frutillas que se
+plantan son las mínimas para llegar a 18 cientos de jornadas. La fila $z$ final lo cuantifica: una
+hectárea más valdría 6 MM\$, y cada ciento de jornadas adicional que se comprometiera costaría
+1 MM\$ por temporada (el costo reducido de $e_2$).
+
+*Código en el lado J: `eb-04-01` (JuMP, Pyomo).*
+
+::: {#exr-b-04-02}
+## Mesas y sillas con un contrato de madera: el simplex dual–primal
+
+Collao Maderas fabrica **mesas** y **sillas** en lotes. La cabina de barnizado procesa a lo más
+**10 lotes por semana**, de cualquiera de los dos. La empresa firmó con un aserradero un contrato
+que la obliga a usar al menos **8 m³ de madera por semana**: un lote de mesas usa 2 m³ y uno de
+sillas, 1 m³. Además, un colegio pidió al menos **3 lotes de sillas** por semana. Un lote de mesas
+deja **400 M\$** y uno de sillas, **300 M\$**.
+
+a) Plantee el modelo y explique por qué ni el simplex primal ni el simplex dual pueden partir del
+   origen.
+b) Resuélvalo con el simplex dual–primal: en la fase 1, cambie temporalmente la función objetivo
+   para aplicar el simplex dual; en la fase 2, restaure la función objetivo original y siga con el
+   simplex primal.
+c) Siga el recorrido en el gráfico e interprete el óptimo.
+:::
+
+**Solución.** a) Con $x_1$ y $x_2$, los lotes de mesas y de sillas por semana [lotes/semana]:
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 400\,x_1 & {}+{} & 300\,x_2 &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.} \quad &  & x_1 & {}+{} & x_2 & {}\le{} & 10 & \quad [\text{lotes de barnizado/semana}]\\
+ &  & 2\,x_1 & {}+{} & x_2 & {}\ge{} & 8 & \quad [\text{m}^3\text{ de madera/semana}]\\
+ &  &  &  & x_2 & {}\ge{} & 3 & \quad [\text{lotes de sillas/semana}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{lotes/semana}]
+\end{alignedat}
+$$ {#eq-b-04-02}
+
+Las dos restricciones $\ge$ se multiplican por $-1$ y llevan holgura: $-2\,x_1 - x_2 + h_2 = -8$ y
+$-x_2 + h_3 = -3$. En el origen, $h_2 = -8$ y $h_3 = -3$: no es un vértice factible, y el simplex
+primal no puede partir. Tampoco cumple el criterio de optimalidad (los costos reducidos $-400$ y
+$-300$ son negativos), y el simplex dual del capítulo 3 tampoco puede partir.
+
+b) **Fase 1: simplex dual con una función objetivo temporal.** Las variables de decisión $x_1$ y
+$x_2$ no son básicas en la tabla inicial; se cambia temporalmente la función objetivo por
+$\max\ -x_1 - x_2$. Sus costos reducidos son $+1$ y $+1$: la tabla cumple el criterio de
+optimalidad, y el simplex dual puede partir.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $1$ | $1$ | $0$ | $0$ | $0$ | $0$ |
+| $h_1$ | $1$ | $1$ | $1$ | $0$ | $0$ | $10$ |
+| $h_2$ | $-2$ | $-1$ | $0$ | $1$ | $0$ | $-8$ |
+| $h_3$ | $0$ | $-1$ | $0$ | $0$ | $1$ | $-3$ |
+
+: Mesas y sillas, fase 1: tabla inicial con la función objetivo temporal; sale $h_2$, entra $x_1$. {#tbl-b-04-02-f10 .simplex entra="x_1" sale="h_2"}
+
+Sale $h_2 = -8$, la más negativa: faltan 8 m³ de madera. En su fila, $x_1$ y $x_2$ tienen
+coeficiente negativo; los cocientes son $\left|\tfrac{1}{-2}\right| = \tfrac12$ y
+$\left|\tfrac{1}{-1}\right| = 1$: entra $x_1$, que cubre la madera con menos lotes.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $\tfrac{1}{2}$ | $0$ | $\tfrac{1}{2}$ | $0$ | $-4$ |
+| $h_1$ | $0$ | $\tfrac{1}{2}$ | $1$ | $\tfrac{1}{2}$ | $0$ | $6$ |
+| $x_1$ | $1$ | $\tfrac{1}{2}$ | $0$ | $-\tfrac{1}{2}$ | $0$ | $4$ |
+| $h_3$ | $0$ | $-1$ | $0$ | $0$ | $1$ | $-3$ |
+
+: Fase 1: sale $h_2$, entra $x_1$; punto $(4, 0)$, todavía no factible; sale $h_3$, entra $x_2$. {#tbl-b-04-02-f11 .simplex entra="x_2" sale="h_3"}
+
+Ahora sale $h_3 = -3$: faltan los 3 lotes de sillas. Solo $x_2$ tiene coeficiente negativo en su
+fila (cociente $\left|\tfrac{1/2}{-1}\right| = \tfrac12$): entra $x_2$.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $0$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $-\tfrac{11}{2}$ |
+| $h_1$ | $0$ | $0$ | $1$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $\tfrac{9}{2}$ |
+| $x_1$ | $1$ | $0$ | $0$ | $-\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $\tfrac{5}{2}$ |
+| $x_2$ | $0$ | $1$ | $0$ | $0$ | $-1$ | $3$ |
+
+: Fin de la fase 1: ningún lado derecho es negativo; vértice $\big(\tfrac52, 3\big)$. {#tbl-b-04-02-f12 .simplex}
+
+Ningún lado derecho es negativo: fin de la fase 1, en el vértice $\big(\tfrac52, 3\big)$, donde se
+cumplen justo el contrato de madera y el pedido de sillas. No se agregó ninguna variable.
+
+**Fase 2: simplex primal con la función objetivo original.** Se escribe la fila $z$ original,
+$(-400,\ -300,\ 0,\ 0,\ 0 \mid 0)$. Esa tabla preinicial no es una tabla simplex: tiene $-400$ y
+$-300$ sobre los 1 de $x_1$ y $x_2$, que son básicas. Se le suman 400 veces la fila de $x_1$ y 300
+veces la de $x_2$:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $0$ | $-200$ | $-100$ | $1.900$ |
+| $h_1$ | $0$ | $0$ | $1$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $\tfrac{9}{2}$ |
+| $x_1$ | $1$ | $0$ | $0$ | $-\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $\tfrac{5}{2}$ |
+| $x_2$ | $0$ | $1$ | $0$ | $0$ | $-1$ | $3$ |
+
+: Fase 2: tabla inicial, con la función objetivo original ajustada; entra $h_2$, sale $h_1$. {#tbl-b-04-02-f20 .simplex entra="h_2" sale="h_1"}
+
+Entra $h_2$ ($-200$: usar más madera que la del contrato). En su columna, solo la fila de $h_1$
+tiene coeficiente positivo (razón $\tfrac{9/2}{1/2} = 9$): sale $h_1$.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $400$ | $0$ | $100$ | $3.700$ |
+| $h_2$ | $0$ | $0$ | $2$ | $1$ | $1$ | $9$ |
+| $x_1$ | $1$ | $0$ | $1$ | $0$ | $1$ | $7$ |
+| $x_2$ | $0$ | $1$ | $0$ | $0$ | $-1$ | $3$ |
+
+: Fase 2: entra $h_2$, sale $h_1$; óptimo $(7, 3)$. {#tbl-b-04-02-f21 .simplex}
+
+¿Por qué el cambio temporal? Con los costos originales, la fila $z$ tiene costos reducidos
+negativos ($-400$ y $-300$): la tabla no cumple el criterio de optimalidad, que es la condición
+para aplicar el simplex dual, y el método pierde su garantía de terminar. Aquí los dos
+coeficientes tienen el mismo signo y probablemente funcionaría igual, pero en general (con
+coeficientes de distinto signo) podría ciclar. La función objetivo temporal asegura que la fase 1
+parta de una tabla que cumple el criterio de optimalidad.
+
+c) El recorrido es $(0, 0) \to (4, 0) \to \big(\tfrac52, 3\big) \to (7, 3)$ (@fig-b-04-02): la
+fase 1 pasa por $(4, 0)$, sobre la recta de la madera pero sin sillas, y llega a un vértice; la
+fase 2 avanza por la recta del pedido de sillas hasta la del barnizado.
+
+![Mesas y sillas: la fase 1 (simplex dual) recorre $(0, 0) \to (4, 0) \to (5/2, 3)$, y la fase 2 (simplex primal) llega al óptimo $(7, 3)$.](../figures-b/fig-b-04-02.svg){#fig-b-04-02 width=70%}
+
+El óptimo es fabricar **7 lotes de mesas y 3 de sillas por semana**, con **3.700 M\$/semana**. La
+cabina se usa completa, el colegio recibe justo lo que pidió y la madera usada, 17 m³, supera el
+contrato en $h_2 = 9$ m³: el contrato no limita. Cada lote más de barnizado valdría 400 M\$, y
+cada lote de sillas que el colegio pidiera de más costaría 100 M\$ (una silla desplaza una mesa).
+
+*Código en el lado J: `eb-04-02` (JuMP, Pyomo).*
+
+## Ejercicios resueltos {#sec-b-fases-resueltos}
+
+::: {#exr-b-04-03}
+## Un embarque con cobre fino exacto: dos fases
+
+Collao Minería prepara un embarque en Antofagasta con dos concentrados, en decenas de toneladas:
+el **A**, con 30 % de cobre, y el **B**, con 20 %. El contrato exige **exactamente 24 t de cobre
+fino**, y la bodega del barco recibe a lo más **100 t**. Cada decena de toneladas deja **4 MM\$**
+(A) y **3 MM\$** (B).
+
+Resuelva con el método de las dos fases. ¿Qué vértice entrega la fase 1? ¿Coincide con el óptimo?
+:::
+
+**Respuesta.** $\max z = 4\,x_1 + 3\,x_2$ [MM\$], s.a. $x_1 + x_2 \le 10$ [decenas de t],
+$3\,x_1 + 2\,x_2 = 24$ [t de cobre fino], $x \ge 0$; la igualdad lleva una artificial $a_2$.
+Fase 1 (maximizar $-a_2$, fila $z$ ajustada $(-3,\ -2,\ 0,\ 0 \mid -24)$): entra $x_1$, sale $a_2$
+(razones 10 y 8); la suma de artificiales llega a cero en $(8, 0)$. Fase 2: la fila $z$ ajustada
+es $\big(0,\ -\tfrac13,\ 0 \mid 32\big)$; entra $x_2$, sale $h_1$ (razones 6 y 12): óptimo
+$(4, 6)$, con $z = 34$ MM\$ y multiplicadores 1 (bodega) y 1 (cobre); el del cobre no se lee en
+la tabla final, porque la columna de $a_2$ se borró: sale de $y_1 + 3\,y_2 = 4$ y
+$y_1 + 2\,y_2 = 3$ (o, con la M grande, de la columna de $a_2$, que termina en $M + 1$). El vértice de la fase 1,
+$(8, 0)$ con 32 MM\$, no es el óptimo: se embarcan **40 t de A y 60 t de B**, con la bodega llena.
+Con la M grande, el recorrido es el mismo: $(0, 0) \to (8, 0) \to (4, 6)$.
+
+*Código en el lado J: `eb-04-03` (JuMP, Pyomo).*
+
+::: {#exr-b-04-04}
+## Fertilizante con nitrógeno exacto: M grande en un mínimo
+
+Collao Agro debe aplicar en un campo **exactamente 20 cientos de kg de nitrógeno**, con
+**sulfato de amonio** (2 cientos de kg de nitrógeno por tonelada, **400 M\$/t**) y **urea**
+(4 cientos de kg por tonelada, **600 M\$/t**). Para que la esparcidora cubra el campo de forma
+pareja hacen falta al menos **6 t** de fertilizante en total.
+
+Resuelva el modelo de costo mínimo con el método de la M grande (como máximo de $-z$) y con las
+dos fases.
+:::
+
+**Respuesta.** $\min z = 400\,x_1 + 600\,x_2$ [M\$], s.a. $x_1 + x_2 \ge 6$ [t],
+$2\,x_1 + 4\,x_2 = 20$ [cientos de kg de N], que dividida por 2 es $x_1 + 2\,x_2 = 10$, $x \ge 0$.
+Con artificiales $a_1$ y $a_2$, la fila $-z$ ajustada es
+$(-2M + 400,\ -3M + 600,\ M,\ 0,\ 0 \mid -16M)$. Iteración 1: entra $x_2$, sale $a_2$ (razones 6 y
+5); punto $(0, 5)$, todavía con $a_1 = 1$. Iteración 2: entra $x_1$ ($-\tfrac12 M + 100$), sale
+$a_1$ (razones 2 y 10): $(2, 4)$, $-z = -3.200$, óptimo. Con las dos fases, la fase 1 hace los
+mismos dos pivotes y termina en $(2, 4)$, que ya es óptimo para la fase 2. Se compran **2 t de
+sulfato y 4 t de urea**, con **3.200 M\$**; exigir una tonelada más de fertilizante costaría
+200 M\$ (el número bajo $e_1$).
+
+*Código en el lado J: `eb-04-04` (JuMP, Pyomo).*
+
+::: {#exr-b-04-05}
+## Lechugas con contrato y poca agua: infactible en la fase 1
+
+Collao Agro debe sembrar **exactamente 10 ha** de lechugas ($x_1$) y zapallos ($x_2$). Un
+supermercado exige al menos **7 ha de lechugas**. El agua disponible es de **16 mil m³** por
+temporada: una hectárea de lechugas usa 2 mil m³ y una de zapallos, 1 mil m³. La utilidad es de
+**5 MM\$/ha** (lechuga) y **3 MM\$/ha** (zapallo).
+
+Aplique la fase 1 de las dos fases. ¿Qué indica su final? ¿Qué detecta el simplex dual–primal?
+:::
+
+**Respuesta.** $\max z = 5\,x_1 + 3\,x_2$ [MM\$], s.a. $2\,x_1 + x_2 \le 16$ [miles de m³],
+$x_1 \ge 7$ [ha], $x_1 + x_2 = 10$ [ha], $x \ge 0$, con artificiales $a_2$ y $a_3$. Fase 1: entra
+$x_1$, sale $a_2$ (razones 8, 7 y 10), punto $(7, 0)$; entra $x_2$ (empata con $e_2$; la de menor índice), sale $h_1$ (razones 2 y 3),
+punto $(7, 2)$. La fila $z$ queda $(0,\ 0,\ 1,\ 1,\ 0,\ 0 \mid -1)$: es óptima para la fase 1,
+pero la suma de artificiales vale **1** ($a_3 = 1$). El problema es **infactible**: con 7 ha de
+lechugas y toda el agua se siembran solo 9 ha; falta 1 ha (o mil m³ de agua). Con el simplex
+dual–primal (la igualdad como dos desigualdades $\le$ y la función objetivo temporal
+$\max\ -x_1 - x_2$), la fase 1 hace dos pivotes: sale $h_4$ ($-10$), con cocientes 1 y 1
+(empate: entra $x_1$, la de menor índice), y después sale $h_1$ ($-4$), entra $x_2$. Termina con
+la fila del contrato, $h_2 = -1$, sin coeficientes negativos: infactible, por la misma razón (con
+el agua que hay, las 10 ha admiten a lo más 6 ha de lechugas).
+
+*Código en el lado J: `eb-04-05` (JuMP, Pyomo).*
+
+::: {#exr-b-04-06}
+## Los avellanos con el simplex dual–primal
+
+Resuelva el @exr-b-04-01 con el simplex dual–primal y compare su recorrido con el de la M grande.
+:::
+
+**Respuesta.** Con el empleo como $-x_1 - 3\,x_2 + h_2 = -18$, la fase 1 usa la función
+objetivo temporal $\max\ -x_1 - x_2$: fila $z$ $(1,\ 1,\ 0,\ 0 \mid 0)$, con $h_2 = -18$. Sale
+$h_2$; los cocientes son $\left|\tfrac{1}{-1}\right| = 1$ y $\left|\tfrac{1}{-3}\right| =
+\tfrac13$: entra $x_2$, porque cada hectárea de frutillas cubre 3 cientos de jornadas. Punto
+$(0, 6)$, factible; fila $z$ $\big(\tfrac23,\ 0,\ 0,\ \tfrac13 \mid -6\big)$. Fase 2: la fila $z$
+original $(-5,\ -3,\ 0,\ 0 \mid 0)$, más 3 veces la fila de $x_2$, queda $(-4,\ 0,\ 0,\ -1 \mid
+18)$; entra $x_1$, sale $h_1$ (razones 6 y 18): $(6, 4)$, $z = 42$. Es el mismo recorrido que la M grande, $(0, 0) \to (0, 6) \to (6, 4)$, con las
+mismas tablas sin la columna de $a_2$ y sin ninguna variable artificial.
+
+*Código en el lado J: `eb-04-06` (JuMP, Pyomo).*
+
+## Ejercicios propuestos {#sec-b-fases-propuestos}
+
+::: {#exr-b-04-07}
+## Tres métodos para una igualdad
+
+Collao Buses asigna buses a dos líneas, $x_1$ y $x_2$ (en decenas de buses). La flota es de
+**8 decenas**; la cobertura exige $x_1 + 2\,x_2 \ge 6$, y por un acuerdo con la autoridad la línea
+1 debe tener **exactamente 2 decenas** más que la línea 2. Cada decena de buses deja **30 M\$/día**
+en la línea 1 y **20 M\$/día** en la línea 2.
+
+a) Resuelva con la M grande y con las dos fases. Dibuje los recorridos.
+b) Resuelva con el simplex dual–primal, escribiendo la igualdad como dos desigualdades $\le$.
+c) ¿Cuántas iteraciones hizo cada método? ¿Cuántas variables agregó cada uno?
+:::
+
+::: {#exr-b-04-08}
+## Un pedido que no cabe, visto tres veces
+
+Collao Maderas quiere fabricar $x_1$ escritorios y $x_2$ estantes con a lo más **4** muebles por
+día en total y a lo más **3 estantes**, para maximizar la utilidad, de **40 M\$** por escritorio y
+**30 M\$** por estante. Un cliente exige al menos **10 módulos** por día: un escritorio cuenta
+como un módulo y un estante como dos ($x_1 + 2\,x_2 \ge 10$).
+
+a) Muestre en el gráfico que el modelo es infactible.
+b) Aplique la fase 1 de las dos fases: ¿cuánto vale el mínimo de la suma de artificiales? ¿Qué
+   significa?
+c) Aplique la M grande: ¿qué queda en la base al final?
+d) Aplique el simplex dual–primal: ¿en qué fila y en qué tabla se detecta?
+:::
+
+::: {#exr-b-04-09}
+## ¿Qué tan grande debe ser M?
+
+En el @exr-b-04-01, reemplace $M$ por un número.
+
+a) Resuelva con $M = 10$, $M = 2$ y $M = 0{,}5$. ¿En qué caso la artificial queda en la base al
+   final? ¿Qué «solución» entrega?
+b) Explique por qué una $M$ demasiado pequeña da una respuesta equivocada y por qué una
+   demasiado grande trae problemas numéricos en un computador.
+c) ¿Por qué el método de las dos fases y el simplex dual–primal no tienen este problema?
+:::
+
+::: {#exr-b-04-10}
+## El embarque con el simplex dual–primal
+
+Resuelva el @exr-b-04-03 con el simplex dual–primal, escribiendo la igualdad
+$3\,x_1 + 2\,x_2 = 24$ como $3\,x_1 + 2\,x_2 \le 24$ y $-3\,x_1 - 2\,x_2 \le -24$.
+
+a) Escriba la función objetivo temporal de la fase 1. ¿Qué fila sale primero y qué variable
+   entra?
+b) ¿Cuántas tablas tiene la fase 1? Ajuste la fila $z$ original para la fase 2: ¿cuántas
+   iteraciones hace? ¿Alguna es un pivote degenerado?
+c) En la tabla final, una de las dos holguras de la igualdad es básica. ¿Cuánto vale y por qué?
+:::
+
+<!--
+Lado J, notebooks de este capítulo (lado B). Resolver con HiGHS y revisar el estado de término.
+Para las tablas, el dual–primal (capítulo 4 actual): fase 1 con la función objetivo TEMPORAL
+-1 x_j para cada variable de decisión no básica en la tabla inicial, es decir,
+simplex.tabla_inicial([-1, -1], A, b, ...) (las >= multiplicadas por -1; fila z = +1, +1), y
+simplex.simplex_dual. Fase 2: reemplazar la fila z por la original (-c, 0 ... | 0), ajustarla
+(sumar c_j veces la fila de cada x_j básica: la tabla preinicial no es una tabla simplex) y
+simplex.simplex_primal. La M
+grande y las dos fases necesitan columnas artificiales: con simplex.py se pueden armar a mano
+(tabla T con la columna a_i), usar M numérica grande (por ejemplo 10^6) o mostrar solo las dos
+fases; simplex.pivotear(t, fila, "x2") hace cada pivote.
+
+eb-04-01 · exr-b-04-01 (avellanos y frutillas, Collao Agro)
+  max 5 x1 + 3 x2 ; x1 + x2 <= 10 ; x1 + 3 x2 >= 18 ; x >= 0
+  Óptimo (6, 4), z = 42; duales (6, -1) (el de la >= con el signo del solver).
+  Columnas: x1 x2 h1 s2 a2. M grande: fila z inicial (-M-5, -3M-3, 0, M, 0 | -18M); entra x2
+  sale a2 -> (0, 6), z = 18 -> entra x1 sale h1 -> (6, 4), z = 42. Dos fases: fase 1 fila z
+  (-1, -3, 0, 1, 0 | -18), entra x2 sale a2 (suma 0); fase 2 fila z (-4, 0, 0, -1 | 18), entra x1
+  sale h1 -> z = 42. Fila z final: 0 0 6 1 | 42.
+
+eb-04-02 · exr-b-04-02 (mesas y sillas con contrato de madera, Collao Maderas)
+  max 400 x1 + 300 x2 ; x1 + x2 <= 10 ; 2 x1 + x2 >= 8 ; x2 >= 3 ; x >= 0
+  Óptimo (7, 3), z = 3700; duales (400, 0, -100).
+  Dual–primal. Fase 1: tabla_inicial([-1, -1], [[1,1],[-2,-1],[0,-1]], [10,-8,-3]); fila z
+  (1, 1, 0, 0, 0 | 0). simplex_dual: sale h2 (-8), entra x1 (1/2 vs 1) -> (4, 0), fila z
+  (0, 1/2, 0, 1/2, 0 | -4) -> sale h3 (-3), entra x2 (1/2) -> (5/2, 3), fila z
+  (0, 0, 0, 1/2, 1/2 | -11/2). Fase 2: fila z original (-400, -300, 0, 0, 0 | 0) + 400 fila x1
+  + 300 fila x2 = (0, 0, 0, -200, -100 | 1900); simplex_primal: entra h2, sale h1 (razón 9)
+  -> (7, 3), z = 3700.
+
+eb-04-03 · exr-b-04-03 (embarque con cobre fino exacto, Collao Minería)
+  max 4 x1 + 3 x2 ; x1 + x2 <= 10 ; 3 x1 + 2 x2 == 24 ; x >= 0
+  Óptimo (4, 6), z = 34; duales (1, 1).
+  Dos fases: fase 1 entra x1 sale a2 -> (8, 0); fase 2 fila z (0, -1/3, 0 | 32), entra x2 sale h1
+  -> (4, 6), z = 34. M grande: mismo recorrido.
+
+eb-04-04 · exr-b-04-04 (fertilizante con nitrógeno exacto, Collao Agro)
+  min 400 x1 + 600 x2 ; x1 + x2 >= 6 ; 2 x1 + 4 x2 == 20 ; x >= 0
+  Óptimo (2, 4), z = 3200; duales (200, 100) (la igualdad en la forma 2 x1 + 4 x2 = 20).
+  M grande como máximo de -z, con x1 + 2 x2 = 10: fila -z inicial (-2M+400, -3M+600, M, 0, 0 |
+  -16M); entra x2 sale a2 -> (0, 5) -> entra x1 sale a1 -> (2, 4), -z = -3200. Dos fases: la
+  fase 1 termina en (2, 4) y la fase 2 no pivotea.
+
+eb-04-05 · exr-b-04-05 (lechugas con contrato y poca agua, Collao Agro)
+  max 5 x1 + 3 x2 ; 2 x1 + x2 <= 16 ; x1 >= 7 ; x1 + x2 == 10 ; x >= 0
+  Infactible (INFEASIBLE).
+  Fase 1: fila z (-2, -1, 0, 1, 0, 0 | -17); entra x1 sale a2 -> entra x2 sale h1 -> fila z
+  (0 0 1 1 0 0 | -1): mínimo de la suma de artificiales = 1 (a3 = 1).
+  Dual–primal, fase 1: tabla_inicial([-1, -1], [[2,1],[-1,0],[1,1],[-1,-1]], [16,-7,10,-10]);
+  simplex_dual: sale h4 (-10), empate x1/x2 (1 y 1), entra x1 (menor índice) -> sale h1 (-4),
+  entra x2 (cociente 0) -> fila de h2 (0 0 1 1 0 1 | -1) sin coeficientes negativos: infactible.
+
+eb-04-06 · exr-b-04-06 (avellanos con el simplex dual–primal; mismo modelo que eb-04-01)
+  Fase 1: tabla_inicial([-1, -1], [[1,1],[-1,-3]], [10,-18]); simplex_dual: sale h2 (-18),
+  entra x2 (1 vs 1/3) -> (0, 6), fila z (2/3, 0, 0, 1/3 | -6).
+  Fase 2: fila z original (-5, -3, 0, 0 | 0) + 3 fila x2 = (-4, 0, 0, -1 | 18); simplex_primal:
+  entra x1, sale h1 (razones 6 y 18) -> (6, 4), z = 42.
+-->

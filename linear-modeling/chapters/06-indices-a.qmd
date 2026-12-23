@@ -1,0 +1,680 @@
+# Notación compacta: conjuntos e índices {#sec-indices}
+
+<!-- Archivo de origen común: lado A (libro) y lado P (slides, perfil "p"). Bloques content-hidden when-profile="p" = solo libro; content-visible when-profile="p" = solo slides; lo que está fuera de ambos aparece en los dos. -->
+
+::: {.content-hidden when-profile="p"}
+
+Hasta ahora cada variable tenía su propio nombre: $x_1$, $x_2$, $x_3$. Pero Collao Maderas no
+fabrica dos muebles, sino cuarenta, y Collao Agro tiene varios campos con varios cultivos. Un
+modelo con 40 productos y 12 recursos tendría 12 restricciones de 40 términos cada una: nadie
+podría revisarlo sin equivocarse. La salida es **dejar de escribir casos y empezar a escribir
+reglas**, con **conjuntos**, **índices** y **sumatorias**, de modo que el mismo modelo sirva para
+2 o para 4.000 productos, y **separar los datos del modelo**.
+
+Al terminar este capítulo usted será capaz de:
+
+- definir los conjuntos, índices, parámetros y variables de un modelo con notación indexada;
+- escribir restricciones con sumatorias ($\sum$) y con el cuantificador "para todo" ($\forall$);
+- pasar de un modelo escrito "a mano" a su forma compacta, y viceversa;
+- distinguir entre el **modelo** (las reglas) y la **instancia** (los datos), y guardar los datos en archivos separados;
+- detectar dos errores frecuentes: el índice libre sin $\forall$ y la suma sobre el índice equivocado.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Del caso particular a la regla
+
+- Escritorios y estantes: $2\,x_1 + 1\,x_2 \le 40$ [h de corte/semana]
+- Con veladores y camarotes: $2\,x_1 + 1\,x_2 + 1\,x_3 + 3\,x_4 \le 65$
+- Y lo mismo con el armado y los tableros...
+
+. . .
+
+[Para cada recurso, la suma sobre los productos del consumo por la cantidad no supera lo disponible: **esa frase es el modelo**.]{.alerta}
+
+## Conjuntos e índices
+
+- **Conjunto**: lista de elementos del mismo tipo, con mayúscula
+  - $\mathcal{P} = \{\text{escritorio},\ \text{estante},\ \text{velador},\ \text{camarote}\}$, $|\mathcal{P}| = 4$
+  - $\mathcal{R} = \{\text{corte},\ \text{armado},\ \text{tableros}\}$, $|\mathcal{R}| = 3$
+- **Índice**: minúscula que recorre el conjunto: $p \in \mathcal{P}$, $r \in \mathcal{R}$
+- El índice ($p$) se escribe como **subíndice** ($c_p$)
+
+## Parámetros y variables indexados
+
+- $c_p$: utilidad del producto $p$ [M\$/unidad de $p$]
+- $b_r$: disponibilidad del recurso $r$ [unidades de $r$/semana]
+- $a_{rp}$: consumo del recurso $r$ por unidad de $p$ [unidades de $r$/unidad de $p$]
+- $x_p$: unidades de $p$ fabricadas por semana, $\forall p \in \mathcal{P}$
+
+. . .
+
+[Con dos índices, **el orden se fija una vez**: $a_{rp}$ es "recurso, producto".]{.alerta}
+
+## Convenciones de notación
+:::
+
+::: {.content-hidden when-profile="p"}
+
+## Del caso particular a la regla {#sec-ind-regla}
+
+Recuerde el modelo de escritorios y estantes del @sec-anatomia. La restricción del taller de corte
+era
+
+$$
+2\,x_1 + 1\,x_2 \le 40 \qquad [\text{h de corte/semana}].
+$$
+
+Si Collao Maderas agrega veladores y camarotes, la restricción crece a
+$2\,x_1 + 1\,x_2 + 1\,x_3 + 3\,x_4 \le 65$, y lo mismo ocurre con la de armado y la de tableros.
+Las tres restricciones tienen **la misma forma**: "para cada recurso, la suma, sobre todos los
+productos, del consumo unitario por la cantidad producida no puede superar lo disponible". Esa
+frase es el modelo; los números son solo un caso.
+
+La notación indexada escribe exactamente esa frase. Necesita cuatro ingredientes.
+
+### Conjuntos
+
+Un **conjunto** es una lista de elementos del mismo tipo (productos, recursos, campos, semanas).
+Se escribe con mayúscula caligráfica:
+
+$$
+\mathcal{P} = \{\text{escritorio},\ \text{estante},\ \text{velador},\ \text{camarote}\},
+\qquad
+\mathcal{R} = \{\text{corte},\ \text{armado},\ \text{tableros}\}.
+$$
+
+Su tamaño se anota con barras: $|\mathcal{P}| = 4$, $|\mathcal{R}| = 3$.
+
+### Índices
+
+Un **índice** es una letra minúscula que recorre un conjunto y lo recuerda: $p \in \mathcal{P}$
+("$p$ recorre los productos"), $r \in \mathcal{R}$, $i$ para campos, $t$ para períodos.
+
+**Índice y subíndice no son lo mismo.** El *índice* es la letra que recorre el conjunto ($p$); el
+*subíndice* es solo el lugar donde se escribe, abajo y a la derecha del símbolo ($c_p$). Se dice
+"el parámetro $c$ con índice $p$", y ese índice se escribe como subíndice.
+
+### Parámetros indexados
+
+Un parámetro que cambia de un producto a otro lleva el índice del producto como subíndice. Un
+parámetro que depende del recurso **y** del producto lleva los dos:
+
+- $c_p$: utilidad del producto $p$ [M\$/unidad de $p$];
+- $b_r$: disponibilidad del recurso $r$ [unidades de $r$/semana];
+- $a_{rp}$: consumo del recurso $r$ por unidad del producto $p$ [unidades de $r$/unidad de $p$].
+
+Con dos índices, el **orden** importa y se fija una vez: aquí $a_{rp}$ es "recurso, producto",
+como una tabla con los recursos en las filas y los productos en las columnas. Si usted escribe
+$a_{\text{corte},\,\text{velador}} = 1$, todos deben leer "1 hora de corte por velador".
+
+::: {.callout-tip}
+## Nombres que recuerden el significado
+
+En modelos con muchos parámetros conviene usar nombres que se expliquen solos ($A_i$ para el área
+del campo $i$, $W_i$ para el agua; `utilidad[p]` en vez de `c[p]` en el código). Lo importante es
+**declarar cada símbolo con su unidad** en una lista antes del modelo.
+:::
+
+### Variables indexadas
+
+Las variables también llevan índices. En vez de $x_1, x_2, x_3, x_4$ se escribe una **familia** de
+variables:
+
+- $x_p$: cantidad del producto $p$ fabricada por semana [unidades de $p$/semana], $\forall p \in \mathcal{P}$.
+
+Una sola línea define cuatro variables (o cuatrocientas). Las convenciones del libro son:
+
+:::
+
+| Elemento | Convención | Ejemplo |
+|:---:|:---:|:---:|
+| Conjunto | mayúscula (caligráfica si hay riesgo de confusión) | $\mathcal{P}$, $\mathcal{R}$, $\mathcal{I}$ |
+| Índice | minúscula, la letra recuerda el conjunto | $p \in \mathcal{P}$, $r \in \mathcal{R}$ |
+| Parámetro | letra o nombre corto, con subíndices de los conjuntos de los que depende | $c_p$, $a_{rp}$, $A_i$ |
+| Variable | minúscula, normalmente $x$, $y$, $z$, o un nombre que recuerde lo que mide | $x_p$, $y_{ij}$ |
+
+: Convenciones de notación. {#tbl-ind-convenciones}
+
+::: {.content-visible when-profile="p"}
+## La sumatoria y el "para todo"
+
+- $\sum_{p \in \mathcal{P}} a_{rp}\,x_p$: "la suma, sobre todos los productos $p$, de $a_{rp}$ por $x_p$"
+  - reemplaza los **términos** que se repiten
+- $\forall r \in \mathcal{R}$: "para todo recurso $r$"
+  - una restricción **por cada** elemento: reemplaza las **filas** que se repiten
+
+## [Sumar o repetir]{.alerta}
+
+- Un índice **bajo una sumatoria** se *consume*
+- Un índice **libre** necesita un $\forall$
+
+. . .
+
+$$\sum_{p \in \mathcal{P}} a_{rp}\,x_p \le b_r \qquad \forall r \in \mathcal{R}$$
+
+- $p$ está sumado; $r$ está libre → $|\mathcal{R}|$ restricciones
+
+## Cuatro muebles en Collao Maderas
+
+::: {.nonincremental}
+- Además de escritorios y estantes, ahora **veladores** y **camarotes**
+- Los cuatro usan los mismos tres recursos: **corte**, **armado** y **tableros**
+- Todo lo que se fabrica se vende
+:::
+
+**¿Cuántas unidades de cada mueble fabricar por semana para maximizar la utilidad?**
+
+## Los datos, con sus unidades
+:::
+
+::: {.content-hidden when-profile="p"}
+
+### Sumatoria y "para todo"
+
+Dos símbolos hacen el resto del trabajo:
+
+- La **sumatoria** $\sum_{p \in \mathcal{P}} a_{rp}\,x_p$ se lee "la suma, sobre todos los
+  productos $p$, de $a_{rp}$ por $x_p$". Reemplaza el término que se repite.
+- El **cuantificador** $\forall r \in \mathcal{R}$ se lee "para todo recurso $r$". Indica que la
+  restricción **no es una, sino una por cada elemento** de $\mathcal{R}$. Reemplaza las filas que se
+  repiten.
+
+La diferencia entre ambos es la idea más importante de este capítulo:
+
+::: {.callout-important}
+## Sumar o repetir
+
+- Un índice que está **bajo una sumatoria** se *consume*: la expresión ya no depende de él.
+- Un índice que **no** está bajo una sumatoria queda *libre*: la restricción depende de él, y por
+  eso debe llevar un $\forall$ que diga para qué valores se escribe.
+
+En $\sum_{p \in \mathcal{P}} a_{rp}\,x_p \le b_r$, el índice $p$ está sumado y el índice $r$ está
+libre. Por eso la restricción se completa con "$\forall r \in \mathcal{R}$", y representa
+$|\mathcal{R}|$ restricciones.
+:::
+
+## Un modelo de mezcla de productos con índices {#sec-ind-mezcla}
+
+::: {#exm-ind-muebles}
+## Cuatro muebles en Collao Maderas
+
+Collao Maderas amplió su línea. Además de escritorios y estantes, ahora fabrica **veladores** y
+**camarotes**. Los cuatro productos usan los mismos tres recursos: horas del taller de corte,
+horas del taller de armado y tableros de pino. El área de investigación operativa de Empresas
+Collao reunió los datos de la @tbl-ind-muebles. Todo lo que se fabrica se vende.
+
+¿Cuántas unidades de cada mueble conviene fabricar por semana para maximizar la utilidad?
+:::
+
+:::
+
+| Recurso $r$ | Escritorio | Estante | Velador | Camarote | Disponible $b_r$ |
+|:---:|---:|---:|---:|---:|:---:|
+| Corte [h/unidad] | 2 | 1 | 1 | 3 | 65 h/semana |
+| Armado [h/unidad] | 1 | 2 | 1 | 3 | 70 h/semana |
+| Tableros [tableros/unidad] | 3 | 2 | 1 | 4 | 100 tableros/semana |
+| **Utilidad $c_p$ [M\$/unidad]** | **40** | **30** | **15** | **65** | |
+
+: Datos de los cuatro muebles. {#tbl-ind-muebles}
+
+::: {.content-visible when-profile="p"}
+## El modelo sin índices
+:::
+
+::: {.content-hidden when-profile="p"}
+
+### Primero, sin índices
+
+Con $x_1$ escritorios, $x_2$ estantes, $x_3$ veladores y $x_4$ camarotes por semana, el modelo
+escrito "a mano" es:
+
+:::
+
+$$
+\begin{alignedat}{7}
+\max \quad & z ={} & 40\,x_1 & {}+{} & 30\,x_2 & {}+{} & 15\,x_3 & {}+{} & 65\,x_4 &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.} \quad &  & 2\,x_1 & {}+{} & 1\,x_2 & {}+{} & 1\,x_3 & {}+{} & 3\,x_4 & {}\le{} & 65 & \quad [\text{h de corte/semana}]\\
+ &  & 1\,x_1 & {}+{} & 2\,x_2 & {}+{} & 1\,x_3 & {}+{} & 3\,x_4 & {}\le{} & 70 & \quad [\text{h de armado/semana}]\\
+ &  & 3\,x_1 & {}+{} & 2\,x_2 & {}+{} & 1\,x_3 & {}+{} & 4\,x_4 & {}\le{} & 100 & \quad [\text{tableros/semana}]\\
+ &  & x_1 & ,\  & x_2 & ,\  & x_3 & ,\  & x_4 & {}\ge{} & 0 & \quad [\text{unidades/semana}]
+\end{alignedat}
+$$ {#eq-ind-muebles-explicito}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+[Tres filas y cuatro términos con **la misma estructura**.]{.alerta}
+
+## Las mismas piezas, con índices
+
+- **Conjuntos:** productos $p \in \mathcal{P}$; recursos $r \in \mathcal{R}$
+- **Parámetros:** $c_p$ [M\$/unidad], $a_{rp}$ [unidad de $r$/unidad de $p$], $b_r$ [unidad de $r$/semana]
+- **Variables:** $x_p$ [unidades/semana], $\forall p \in \mathcal{P}$
+
+## El modelo con índices
+:::
+
+::: {.content-hidden when-profile="p"}
+
+Observe cuánto se repite: tres filas y cuatro términos con la misma estructura.
+
+### Ahora, con índices
+
+**Conjuntos e índices.**
+
+- $\mathcal{P}$: productos, $p \in \mathcal{P} = \{\text{escritorio}, \text{estante}, \text{velador}, \text{camarote}\}$;
+- $\mathcal{R}$: recursos, $r \in \mathcal{R} = \{\text{corte}, \text{armado}, \text{tableros}\}$.
+
+**Parámetros.**
+
+- $c_p$: utilidad del producto $p$ [M\$/unidad];
+- $a_{rp}$: consumo del recurso $r$ por unidad del producto $p$ [unidad de $r$/unidad de $p$];
+- $b_r$: disponibilidad semanal del recurso $r$ [unidad de $r$/semana].
+
+**Variables.**
+
+- $x_p$: unidades del producto $p$ fabricadas por semana [unidades/semana], $\forall p \in \mathcal{P}$.
+
+**Modelo.**
+
+:::
+
+$$
+\begin{aligned}
+\max \quad & z = \sum_{p \in \mathcal{P}} c_p\,x_p & & [\text{M\$/semana}] \\
+\text{s.a.} \quad & \sum_{p \in \mathcal{P}} a_{rp}\,x_p \le b_r & \forall r \in \mathcal{R} \quad & [\text{unidad de } r\text{/semana}] \\
+& x_p \ge 0 & \forall p \in \mathcal{P} \quad & [\text{unidades/semana}]
+\end{aligned}
+$$ {#eq-ind-muebles}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+[Tres líneas que **no cambian** si se agrega un mueble o un recurso: solo cambian los datos.]{.alerta}
+
+## Código en el lado J: `ej-06-01`
+
+::: {.nonincremental}
+- **Julia (JuMP):** [notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/ej-06-01.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/ej-06-01.ipynb)
+- **Python (Pyomo):** [notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/ej-06-01.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/ej-06-01.ipynb)
+:::
+
+## Verificación dimensional con índices
+
+- Se hace **una vez**, para un $r$ genérico
+- $a_{rp}$ [unidad de $r$/unidad de $p$] · $x_p$ [unidades de $p$/semana] = [unidad de $r$/semana]
+- Igual que $b_r$: horas de corte para $r = \text{corte}$, tableros para $r = \text{tableros}$
+
+. . .
+
+[Cada restricción de la familia tiene **su propia unidad**: no se suman entre ellas.]{.alerta}
+
+## Desarmar el modelo
+
+- Con números: $\mathcal{P} = \{1, \dots, n\}$, $\mathcal{R} = \{1, \dots, m\}$ → modelo general $\sum_{j} a_{ij}\,x_j \le b_i$
+- Cada dato tiene **un lugar**: $c_1 = 40$, $b_1 = 65$, $a_{14} = 3$
+
+. . .
+
+Para $r = \text{corte}$:
+
+$$\sum_{p} a_{\text{corte},p}\,x_p \le b_{\text{corte}}
+\quad\Longrightarrow\quad 2\,x_1 + 1\,x_2 + 1\,x_3 + 3\,x_4 \le 65$$
+
+## Solución
+:::
+
+::: {.content-hidden when-profile="p"}
+
+Tres líneas que **no cambian** si mañana se agrega un quinto mueble o un cuarto recurso: solo
+cambian los conjuntos y la tabla de datos.
+
+::: {.callout-note}
+## Verificación dimensional con índices
+
+La verificación dimensional se hace una vez, para un $r$ genérico: $a_{rp}$ está en
+[unidad de $r$/unidad de $p$] y $x_p$ en [unidades de $p$/semana], así que cada término queda en
+[unidad de $r$/semana], igual que $b_r$. Para $r = \text{corte}$ son horas de corte por semana;
+para $r = \text{tableros}$, tableros por semana. Observe que **cada restricción de la familia
+tiene su propia unidad**: no se pueden sumar entre ellas.
+:::
+
+### Índices numerados: la forma de los libros de texto
+
+Si los productos y recursos se numeran, $\mathcal{P} = \{1, \dots, n\}$ y
+$\mathcal{R} = \{1, \dots, m\}$, el mismo modelo toma la forma que encontrará en muchos textos,
+el **modelo general de mezcla de productos**:
+
+$$
+\max \  \sum_{j=1}^{n} c_j\,x_j
+\quad \text{s.a.} \quad
+\sum_{j=1}^{n} a_{ij}\,x_j \le b_i \ \  \forall i = 1, \dots, m;
+\qquad x_j \ge 0 \ \  \forall j = 1, \dots, n.
+$$
+
+Aquí $i$ recorre recursos y $j$ productos; lo que importa no es la letra, sino ser consistente.
+Cada dato de la @tbl-ind-muebles tiene exactamente un lugar: $c_{\text{escritorio}} = c_1 = 40$
+M\$/unidad, $b_{\text{corte}} = b_1 = 65$ h/semana, $a_{\text{corte},\text{camarote}} = a_{14} = 3$
+h/unidad, y así con los $3 \times 4 = 12$ consumos. Para "desarmar" el modelo general, tome
+$r = \text{corte}$: la restricción $\sum_{p} a_{rp}\,x_p \le b_r$ es
+
+$$
+a_{\text{corte},\text{escritorio}}\,x_{\text{escritorio}}
++ a_{\text{corte},\text{estante}}\,x_{\text{estante}}
++ a_{\text{corte},\text{velador}}\,x_{\text{velador}}
++ a_{\text{corte},\text{camarote}}\,x_{\text{camarote}}
+\le b_{\text{corte}},
+$$
+
+y al reemplazar los valores queda $2\,x_1 + 1\,x_2 + 1\,x_3 + 3\,x_4 \le 65$, la primera fila de
+la @eq-ind-muebles-explicito. Haga lo mismo con los otros recursos y con la función objetivo.
+
+### Solución e interpretación
+
+El solver entrega la solución de la @tbl-ind-muebles-sol.
+
+:::
+
+| Producto | $x_p$ [unidades/semana] | Utilidad [M\$/semana] |
+|:---:|---:|---:|
+| Escritorio | 10 | 400 |
+| Estante | 15 | 450 |
+| Velador | 0 | 0 |
+| Camarote | 10 | 650 |
+| **Total** | | **1.500** |
+
+: Solución de los cuatro muebles. {#tbl-ind-muebles-sol}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+- Corte, armado y tableros: los tres **sin holgura**
+- [El velador tiene utilidad positiva, pero **no se fabrica**: compite por recursos escasos.]{.alerta}
+
+## ¿Y si el velador ganara 22 M\$?
+
+- El plan cambia completamente: 15 escritorios, 20 estantes, 15 veladores, **ningún camarote**
+- $z = 1.530$ M\$/semana
+- Probarlo toma segundos: **el modelo está separado de los datos**
+
+## Modelo e instancia
+
+- **Modelo**: las reglas, sin ningún número
+- **Instancia**: el modelo con sus conjuntos y datos
+- Un modelo, muchas instancias: esta semana, la próxima, Chillán, Concepción
+
+. . .
+
+[Los datos viven en **archivos**; el modelo vive en el **código**.]{.alerta}
+
+## Los datos en archivos: CSV, JSON o XML
+
+:::: {.columns}
+::: {.column width="50%"}
+```{.default filename="productos.csv"}
+producto,utilidad_Mpeso_por_unidad
+escritorio,40
+estante,30
+velador,15
+camarote,65
+```
+:::
+::: {.column width="50%"}
+```{.default filename="consumos.csv"}
+recurso,producto,consumo
+corte,escritorio,2
+corte,estante,1
+...
+tableros,camarote,4
+```
+:::
+::::
+
+- Un archivo por **conjunto o parámetro**
+- Dos índices en **formato largo**: una fila por par $(r, p)$
+- La **unidad** en el nombre de la columna
+- Lo mismo en **JSON** o **XML**, o en una **hoja de cálculo**: el modelo no cambia
+
+## Los mismos datos en JSON y en XML
+
+:::: {.columns}
+::: {.column width="50%"}
+```{.default filename="productos.json"}
+[
+  {"producto": "escritorio", "utilidad_Mpeso_por_unidad": 40},
+  {"producto": "estante",    "utilidad_Mpeso_por_unidad": 30},
+  ...
+]
+```
+:::
+::: {.column width="50%"}
+```{.default filename="productos.xml"}
+<productos>
+  <producto nombre="escritorio" utilidad_Mpeso_por_unidad="40"/>
+  <producto nombre="estante" utilidad_Mpeso_por_unidad="30"/>
+  ...
+</productos>
+```
+:::
+::::
+
+## Dos índices: campos y cultivos
+
+- Decisión con **dos dimensiones**: qué cultivo **y** en qué campo
+- $y_{ij}$: hectáreas del cultivo $j$ en el campo $i$
+- Superficie: una restricción **por campo** ($\forall i$), sumando sobre $j$
+- Tope de un cultivo: suma **sobre todos los campos**
+
+## Error 1: índice libre sin "para todo"
+
+- $\sum_{p} a_{rp}\,x_p \le b_r$ sin $\forall r$: ¿corte o todos los recursos?
+
+. . .
+
+[Todo índice de una restricción está **bajo una $\sum$ o bajo un $\forall$**, nunca suelto.]{.alerta}
+
+## Error 2: sumar sobre el índice equivocado
+
+- Transporte: a lo más **50 muebles por semana en total**
+  - correcto: $\sum_{p} x_p \le 50$
+  - incorrecto: $x_p \le 50 \ \  \forall p$ → 50 **de cada** mueble
+- El solver no se queja: entrega una utilidad **mayor y falsa**
+
+## Cómo detectar estos errores
+
+1. Lea cada restricción **en voz alta**, en castellano
+2. **Cuente** cuántas restricciones genera cada línea: ¿límite total o por producto?
+3. Revise que la **unidad** de $b_r$ calce con el lado izquierdo
+
+## Discusión
+
+- **Agregar un producto**: una fila en `productos.csv` y tres en `consumos.csv`; el modelo y el código no cambian
+- **¿Datos completos?** Un par que falta puede leerse como consumo cero: revise los pares antes de resolver
+- **¿Sacar el velador del catálogo?** El modelo no sabe si quien compra un camarote quiere un velador: lo decide la gerencia
+
+## Resumen
+
+- **Conjuntos** agrupan, **índices** recorren, parámetros y variables llevan subíndices
+- $\sum$ **consume** un índice; $\forall$ genera una restricción **por cada** valor
+- El modelo de **mezcla de productos** cabe en tres líneas
+- Verificación dimensional **una vez**, para un índice genérico
+- **Modelo** en el código; **instancia** en archivos CSV, JSON o XML (formato largo, con unidades)
+- Errores típicos: **índice libre** y **suma sobre el índice equivocado**
+
+## Para seguir
+
+::: {.nonincremental}
+- **Lado A:** capítulo 6 completo
+- **Lado B:** ejercicios del capítulo 6 (siembra de Collao Agro, errores con dos índices)
+- **Lado J:** código del ejemplo `ej-06-01` (JuMP, Pyomo); ejercicios `eb-06-01` a `eb-06-07`
+:::
+:::
+
+::: {.content-hidden when-profile="p"}
+
+Los tres recursos se usan completos: corte $2 \cdot 10 + 15 + 0 + 3 \cdot 10 = 65$ h, armado
+$10 + 2 \cdot 15 + 0 + 3 \cdot 10 = 70$ h y tableros $3 \cdot 10 + 2 \cdot 15 + 0 + 4 \cdot 10 = 100$.
+No hay holgura en ninguno.
+
+Lo interesante es el **velador**: tiene utilidad positiva, pero el plan óptimo no fabrica
+ninguno, porque los recursos que consume rinden más en los otros muebles. Un producto rentable
+"por sí solo" puede no convenir cuando compite por recursos escasos. Si la utilidad del velador subiera a
+22 M\$/unidad, el solver cambia completamente el plan: 15 escritorios, 20 estantes, 15 veladores y
+ningún camarote, con 1.530 M\$/semana. Probar este "qué pasa si" toma segundos justamente porque el
+modelo está separado de los datos, como veremos ahora.
+
+## Separar los datos del modelo {#sec-ind-datos}
+
+La @eq-ind-muebles no contiene ningún número. Es un **modelo**: un conjunto de reglas. Cuando se
+le entregan los conjuntos y los valores de los parámetros se obtiene una **instancia**: un problema
+concreto que el solver puede resolver. Con el mismo modelo se resuelven la instancia de esta semana,
+la de la próxima, la de la planta de Chillán y la de Concepción.
+
+En la práctica, **los datos viven en archivos** (CSV, JSON, XML o una hoja de cálculo), mantenidos
+por quien los conoce, y **el modelo vive en el código**, escrito una vez con conjuntos y sumatorias. Así nadie
+toca el código para cambiar un número, y si un resultado es raro se revisan primero los datos y
+después el modelo.
+
+Para el @exm-ind-muebles basta con tres archivos CSV (valores separados por comas), que se pueden
+abrir y editar en cualquier hoja de cálculo:
+
+```{.default filename="productos.csv"}
+producto,utilidad_Mpeso_por_unidad
+escritorio,40
+estante,30
+velador,15
+camarote,65
+```
+
+```{.default filename="recursos.csv"}
+recurso,unidad,disponible_por_semana
+corte,h,65
+armado,h,70
+tableros,tableros,100
+```
+
+```{.default filename="consumos.csv"}
+recurso,producto,consumo
+corte,escritorio,2
+corte,estante,1
+corte,velador,1
+corte,camarote,3
+armado,escritorio,1
+armado,estante,2
+armado,velador,1
+armado,camarote,3
+tableros,escritorio,3
+tableros,estante,2
+tableros,velador,1
+tableros,camarote,4
+```
+
+Observe tres decisiones de diseño:
+
+1. **Cada archivo corresponde a un conjunto o a un parámetro.** `productos.csv` define
+   $\mathcal{P}$ y $c_p$; `recursos.csv` define $\mathcal{R}$ y $b_r$; `consumos.csv` define $a_{rp}$.
+2. **Los parámetros con dos índices se guardan "en formato largo"**: una fila por cada par
+   $(r, p)$. La tabla rectangular de la @tbl-ind-muebles es más cómoda para leer, pero el formato
+   largo es más fácil de leer desde código y admite pares que no existen (simplemente no aparecen).
+3. **La unidad va en el nombre de la columna o en una columna propia.** Un archivo de datos sin
+   unidades es una invitación al error de escala.
+
+CSV no es el único formato. Los mismos datos se pueden guardar en **JSON** (el formato habitual de
+los servicios web) o en **XML** (común en sistemas empresariales), por ejemplo:
+
+```{.default filename="productos.json"}
+[
+  {"producto": "escritorio", "utilidad_Mpeso_por_unidad": 40},
+  {"producto": "estante", "utilidad_Mpeso_por_unidad": 30},
+  {"producto": "velador", "utilidad_Mpeso_por_unidad": 15},
+  {"producto": "camarote", "utilidad_Mpeso_por_unidad": 65}
+]
+```
+
+```{.default filename="productos.xml"}
+<productos>
+  <producto nombre="escritorio" utilidad_Mpeso_por_unidad="40"/>
+  <producto nombre="estante" utilidad_Mpeso_por_unidad="30"/>
+  <producto nombre="velador" utilidad_Mpeso_por_unidad="15"/>
+  <producto nombre="camarote" utilidad_Mpeso_por_unidad="65"/>
+</productos>
+```
+
+El formato cambia la forma de **leer** los datos, no el modelo: las mismas tres decisiones de
+diseño valen para cualquiera de ellos.
+
+*Código en el lado J: `ej-06-01` (JuMP, Pyomo; lee los tres archivos CSV de la carpeta de datos
+del lado J).*
+
+En el código, la línea de la restricción se lee casi igual que la @eq-ind-muebles: **el modelo en
+papel y el modelo en el computador tienen la misma forma**, y ninguno depende de cuántos productos
+haya.
+
+## Dos índices: campos y cultivos {#sec-ind-dos-indices}
+
+Los parámetros con dos índices ya aparecieron ($a_{rp}$). El paso siguiente son las **variables
+con dos índices**, que aparecen cuando la decisión tiene dos dimensiones: qué cultivo *y* en qué
+campo, qué producto *y* en qué semana. Por ejemplo, $y_{ij}$, hectáreas del cultivo $j$ en el
+campo $i$, con una restricción de superficie por campo ($\forall i$) y un tope de un cultivo que suma
+sobre todos los campos. El modelo completo de la siembra de Collao Agro está desarrollado en el lado B,
+capítulo 6.
+
+## Errores frecuentes con índices {#sec-ind-errores}
+
+Los índices hacen el modelo corto, pero un error pequeño en la notación cambia mucho el
+significado. Los dos más comunes, con el modelo de los muebles:
+
+- **Índice libre sin "para todo".** Escribir $\sum_{p} a_{rp}\,x_p \le b_r$ sin
+  $\forall r \in \mathcal{R}$ deja $r$ suelto: ¿es la restricción del corte o de todos los
+  recursos? La regla es mecánica: **todo índice que aparece en una restricción debe estar bajo una
+  sumatoria o bajo un $\forall$**, nunca suelto.
+- **Sumar sobre el índice equivocado.** Produce un modelo válido... de otro problema. Si el
+  transporte permite despachar a lo más 50 muebles por semana **en total**, la restricción es
+  $\sum_{p} x_p \le 50$; escribir $x_p \le 50 \ \  \forall p$ permite 50 **de cada** mueble, y el
+  solver, sin quejarse, puede entregar una utilidad mayor y falsa. El error contrario (una suma donde el
+  enunciado pide un límite por producto) recorta soluciones válidas o vuelve infactible el modelo.
+
+::: {.callout-warning}
+## Cómo detectar estos errores
+
+1. Lea cada restricción en voz alta, en castellano: "para cada recurso, la suma sobre los productos
+   del consumo no supera lo disponible". Si la frase no tiene sentido, la restricción tampoco.
+2. Cuente cuántas restricciones genera cada línea ($|\mathcal{R}|$, $|\mathcal{P}|$, una) y compare
+   con lo que dice el enunciado: ¿hay un límite en total o uno por producto?
+3. Revise que la unidad de un parámetro con índice ($b_r$, en unidades *del recurso $r$*) calce con
+   el lado izquierdo.
+:::
+
+El desarrollo de estos errores con dos índices, con sus consecuencias numéricas, está en el lado B,
+capítulo 6.
+
+## Discusión {#sec-ind-discusion}
+
+- **¿Cuánto cuesta agregar un producto?** En el @exm-ind-muebles, una fila en `productos.csv` y
+  tres en `consumos.csv`; el modelo y el código no cambian. Esa es la verdadera razón para usar
+  índices: el modelo **escala** y se mantiene.
+- **¿Los datos están completos?** Si en `consumos.csv` falta un par, el código puede interpretar
+  que ese consumo es cero. Conviene verificar que estén todos los pares esperados antes de
+  resolver.
+- **¿El velador debe salir del catálogo?** Con estos datos no conviene fabricarlo, pero quizás
+  quien compra un camarote también quiere un velador. El modelo no sabe eso; la decisión de
+  catálogo la toma la gerencia.
+
+## Resumen {#sec-ind-resumen}
+
+- Los **conjuntos** agrupan elementos del mismo tipo; los **índices** los recorren; los
+  **parámetros** y las **variables** llevan como subíndices los índices de los que dependen.
+- La **sumatoria** $\sum$ consume un índice; el cuantificador **$\forall$** genera una restricción por
+  cada valor de un índice libre. Todo índice de una restricción debe estar en uno de los dos.
+- El modelo general de **mezcla de productos** con $n$ productos y $m$ recursos se escribe en tres
+  líneas y no cambia cuando cambian los datos; cada dato de la instancia tiene un lugar preciso.
+- La verificación dimensional se hace una vez para un índice genérico; cada restricción de una
+  familia tiene su propia unidad.
+- **Modelo** (reglas) e **instancia** (datos) se separan: los datos van en archivos (CSV, JSON, XML u hojas de cálculo),
+  en formato largo para los parámetros con varios índices y con la unidad declarada; el modelo va en
+  el código.
+- Los errores típicos son el **índice libre sin $\forall$** y la **suma sobre el índice equivocado**;
+  el segundo produce modelos que el solver resuelve sin quejarse, con respuestas falsas.
+
+:::

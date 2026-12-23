@@ -1,0 +1,743 @@
+# Del gráfico al álgebra {#sec-algebra}
+
+<!-- Archivo de origen común: lado A (libro) y lado P (slides, perfil "p"). Bloques content-hidden when-profile="p" = solo libro; content-visible when-profile="p" = solo slides; lo que está fuera de ambos aparece en los dos. -->
+
+::: {.content-hidden when-profile="p"}
+
+En *Del problema al modelo*, otro cuaderno de esta serie, usted aprendió a plantear modelos de
+optimización lineal y a resolverlos de dos maneras: dibujando la región factible, cuando el modelo
+tiene dos variables, y entregándoselo a un solver. El solver respondía en un instante, pero no
+decía cómo. Este libro abre esa caja: explica el **método simplex**, uno de los procedimientos que usan los
+solvers de optimización lineal, y lo que se puede leer en sus
+resultados.
+
+El punto de partida es lo que ya sabe del método gráfico: el óptimo de un modelo lineal está en un
+vértice de la región factible. En este capítulo traducimos esa idea al álgebra. Escribimos el
+modelo en una forma común (la forma estándar), vemos qué significa un vértice cuando no se puede
+dibujar y qué condiciones debe cumplir el modelo para que el método tenga por dónde empezar.
+
+Al terminar este capítulo usted será capaz de:
+
+- escribir un modelo lineal en forma canónica y en forma estándar;
+- agregar variables de holgura y de excedente, e interpretarlas;
+- transformar un modelo cualquiera (mínimo, restricciones $\ge$ e $=$, variables no positivas, con
+  cota o libres) a la forma canónica;
+- decidir si el origen sirve como solución inicial factible;
+- calcular las soluciones básicas de un modelo pequeño y reconocer cuáles son vértices;
+- describir la región factible como un poliedro convexo, con sus vértices (puntos extremos),
+  aristas, caras y direcciones, y enunciar el teorema fundamental de la programación lineal.
+
+:::
+
+::: {.content-hidden when-profile="p"}
+## El caso que recorre el libro {#sec-algebra-caso}
+
+Todo el libro usa un mismo caso, el de los escritorios y estantes de Collao Maderas (capítulo 3 de
+*Del problema al modelo*). Así, cada método nuevo se puede comparar con lo que ya sabe de él.
+
+::: {#exm-escritorios2}
+## Escritorios y estantes en Collao Maderas
+
+Collao Maderas fabrica escritorios y estantes de pino. Un escritorio usa 2 h del taller de corte,
+1 h del taller de armado y 3 tableros, y deja una utilidad de 40 M\$; un estante usa 1 h de corte,
+2 h de armado y 2 tableros, y deja 30 M\$. Cada semana hay 40 h de corte, 50 h de armado y
+80 tableros. Con $x_1$ y $x_2$ los escritorios y estantes fabricados por semana:
+
+$$
+\begin{alignedat}{6}
+\max\quad & z ={} & 40\,x_1 & {}+{} & 30\,x_2 &  &  & \quad [\text{M\$/semana}] & \qquad\text{(0)}\\
+\text{s.a.}\quad &  & 2\,x_1 & {}+{} & x_2 & {}\le{} & 40 & \quad [\text{h de corte/semana}] & \qquad\text{(1)}\\
+ &  & x_1 & {}+{} & 2\,x_2 & {}\le{} & 50 & \quad [\text{h de armado/semana}] & \qquad\text{(2)}\\
+ &  & 3\,x_1 & {}+{} & 2\,x_2 & {}\le{} & 80 & \quad [\text{tableros/semana}] & \qquad\text{(3)}\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{muebles/semana}] & \qquad\text{(4)}
+\end{alignedat}
+$$ {#eq-caso}
+:::
+
+*Código en el lado J: `ej-01-01` (JuMP, Pyomo).*
+
+Usted ya conoce la respuesta: el plan óptimo es **10 escritorios y 20 estantes por
+semana**, con una utilidad de **1.000 M\$/semana**. Las horas de corte y de armado se usan
+completas y sobran 10 tableros. La región factible es un cuadrilátero con vértices $(0, 0)$,
+$(20, 0)$, $(10, 20)$ y $(0, 25)$ (@fig-01-01); el método de los puntos extremos evalúa $z$ en cada uno y
+elige el mejor.
+
+![Región factible del caso, con la recta de isoutilidad por el óptimo $(10, 20)$.](../figures-a/fig-01-01.svg){#fig-01-01 width=70%}
+
+Con dos variables el gráfico basta. Con veinte, o con dos mil, no se puede dibujar, y los vértices
+son tantos que no se pueden revisar todos. Necesitamos describir los vértices con ecuaciones.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## El caso que recorre el libro
+
+::: {.nonincremental}
+- Collao Maderas fabrica **escritorios** ($x_1$) y **estantes** ($x_2$) por semana
+- Escritorio: 2 h de corte, 1 h de armado, 3 tableros; **40 M\$**
+- Estante: 1 h de corte, 2 h de armado, 2 tableros; **30 M\$**
+- Cada semana: **40 h** de corte, **50 h** de armado, **80 tableros**
+:::
+
+$$
+\begin{alignedat}{5}
+\max\quad & z ={} & 40\,x_1 & {}+{} & 30\,x_2 &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.}\quad &  & 2\,x_1 & {}+{} & x_2 & {}\le{} & 40 & \quad [\text{h de corte/semana}]\\
+ &  & x_1 & {}+{} & 2\,x_2 & {}\le{} & 50 & \quad [\text{h de armado/semana}]\\
+ &  & 3\,x_1 & {}+{} & 2\,x_2 & {}\le{} & 80 & \quad [\text{tableros/semana}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{muebles/semana}]
+\end{alignedat}
+$$
+
+## Lo que ya sabemos del caso
+
+:::: {.columns}
+::: {.column width="50%"}
+![](../figures-a/fig-01-01.svg){width=95%}
+:::
+::: {.column width="50%"}
+- Óptimo: **10 escritorios y 20 estantes** por semana, $z = 1.000$ M\$/semana
+- Corte y armado se usan completos; sobran **10 tableros**
+- Vértices: $(0, 0)$, $(20, 0)$, $(10, 20)$, $(0, 25)$
+- Con 20 o 2.000 variables no se puede dibujar: [hay que describir los vértices **con ecuaciones**]{.alerta}
+:::
+::::
+
+## Código en el lado J: `ej-01-01`
+
+::: {.nonincremental}
+- **Julia**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-01-01.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-01-01.ipynb)
+- **Python**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-01-01.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-01-01.ipynb)
+:::
+
+## Forma canónica y forma estándar
+
+:::: {.columns}
+::: {.column width="50%"}
+**Canónica**
+
+$$
+\begin{aligned}
+\max\quad & z = c^{\mathsf T} x\\
+\text{s.a.}\quad & A\,x \le b\\
+& x \ge 0
+\end{aligned}
+$$
+:::
+::: {.column width="50%"}
+**Estándar**
+
+$$
+\begin{aligned}
+\max\quad & z = c^{\mathsf T} x\\
+\text{s.a.}\quad & A\,x = b\\
+& x \ge 0
+\end{aligned}
+$$
+:::
+::::
+
+$$
+c = \begin{bmatrix} 40 \\ 30 \end{bmatrix}, \qquad
+A = \begin{bmatrix} 2 & 1 \\ 1 & 2 \\ 3 & 2 \end{bmatrix}, \qquad
+b = \begin{bmatrix} 40 \\ 50 \\ 80 \end{bmatrix}
+$$
+
+. . .
+
+[El simplex usa la forma **estándar**: con igualdades se pueden despejar variables.]{.alerta}
+
+## Variables de holgura
+
+$$
+\begin{aligned}
+& 2\,x_1 + x_2 \le 40\\
+\Longleftrightarrow\quad & 2\,x_1 + x_2 + h_1 = 40, \quad h_1 \ge 0\\
+\Longleftrightarrow\quad & h_1 = 40 - 2\,x_1 - x_2, \quad h_1 \ge 0
+\end{aligned}
+$$
+
+- $h_1$: horas de corte que **sobran** [h de corte/semana]
+- $h_1 \ge 0$ es la misma restricción: no se usan más horas de las que hay
+
+## El caso en forma estándar
+
+$$
+\begin{alignedat}{8}
+\max\quad & z ={} & 40\,x_1 & {}+{} & 30\,x_2\\
+\text{s.a.}\quad &  & 2\,x_1 & {}+{} & x_2 & {}+{} & h_1 &  &  &  &  & {}={} & 40\\
+ &  & x_1 & {}+{} & 2\,x_2 &  &  & {}+{} & h_2 &  &  & {}={} & 50\\
+ &  & 3\,x_1 & {}+{} & 2\,x_2 &  &  &  &  & {}+{} & h_3 & {}={} & 80\\
+ &  & x_1 & ,\  & x_2 & ,\  & h_1 & ,\  & h_2 & ,\  & h_3 & {}\ge{} & 0
+\end{alignedat}
+$$
+
+- Cada holgura tiene la unidad de su restricción: $h_1$, $h_2$ en h/semana; $h_3$ en tableros/semana
+- En el óptimo $(10, 20)$: $h_1 = h_2 = 0$ (talleres copados) y $h_3 = 10$ (sobran 10 tableros)
+:::
+
+::: {.content-hidden when-profile="p"}
+
+## Forma canónica y forma estándar {#sec-algebra-formas}
+
+Un modelo lineal está en **forma canónica** cuando se maximiza, todas las restricciones son
+$\le$ y todas las variables son no negativas. En notación matricial:
+
+$$
+\begin{aligned}
+\max\quad & z = c^{\mathsf T} x\\
+\text{s.a.}\quad & A\,x \le b\\
+& x \ge 0
+\end{aligned}
+$$ {#eq-canonica}
+
+donde $x$ es el vector de variables de decisión, $c$ el de coeficientes de la función objetivo,
+$b$ el de lados derechos y $A$ la matriz de coeficientes tecnológicos (el consumo de cada recurso
+por unidad de cada actividad). El caso ya está en forma canónica:
+
+$$
+x = \begin{bmatrix} x_1 \\ x_2 \end{bmatrix}, \qquad
+c = \begin{bmatrix} 40 \\ 30 \end{bmatrix}, \qquad
+A = \begin{bmatrix} 2 & 1 \\ 1 & 2 \\ 3 & 2 \end{bmatrix}, \qquad
+b = \begin{bmatrix} 40 \\ 50 \\ 80 \end{bmatrix}.
+$$
+
+Un modelo está en **forma estándar** cuando, además, todas las restricciones son igualdades:
+
+$$
+\begin{aligned}
+\max\quad & z = c^{\mathsf T} x\\
+\text{s.a.}\quad & A\,x = b\\
+& x \ge 0
+\end{aligned}
+$$ {#eq-estandar}
+
+La forma estándar es la que usa el método simplex, porque con igualdades se pueden despejar
+variables, que es lo que hace el método en cada paso.
+
+## Variables de holgura {#sec-algebra-holguras}
+
+Para pasar una restricción $\le$ a igualdad se agrega una **variable de holgura**: lo que sobra
+del recurso. En el taller de corte, la restricción, la igualdad con su holgura $h_1$ y la holgura
+despejada son:
+
+$$
+\begin{aligned}
+& 2\,x_1 + x_2 \le 40\\
+\Longleftrightarrow\quad & 2\,x_1 + x_2 + h_1 = 40, \quad h_1 \ge 0\\
+\Longleftrightarrow\quad & h_1 = 40 - 2\,x_1 - x_2, \quad h_1 \ge 0
+\end{aligned}
+$$
+
+La holgura es la diferencia entre las horas disponibles y las usadas, y la condición $h_1 \ge 0$
+es la misma restricción original: no se pueden usar más horas de las que hay. Con las tres holguras, el caso en forma estándar queda:
+
+$$
+\begin{alignedat}{8}
+\max\quad & z ={} & 40\,x_1 & {}+{} & 30\,x_2\\
+\text{s.a.}\quad &  & 2\,x_1 & {}+{} & x_2 & {}+{} & h_1 &  &  &  &  & {}={} & 40\\
+ &  & x_1 & {}+{} & 2\,x_2 &  &  & {}+{} & h_2 &  &  & {}={} & 50\\
+ &  & 3\,x_1 & {}+{} & 2\,x_2 &  &  &  &  & {}+{} & h_3 & {}={} & 80\\
+ &  & x_1 & ,\  & x_2 & ,\  & h_1 & ,\  & h_2 & ,\  & h_3 & {}\ge{} & 0
+\end{alignedat}
+$$ {#eq-caso-estandar}
+
+Cada holgura tiene la unidad de su restricción: $h_1$ y $h_2$ en horas por semana, $h_3$ en
+tableros por semana. En el óptimo $(10, 20)$, $h_1 = h_2 = 0$ (corte y armado copados) y
+$h_3 = 10$ (sobran 10 tableros).
+
+## Transformaciones a la forma canónica {#sec-algebra-transformaciones}
+
+Cualquier modelo lineal se puede llevar a la forma canónica con unas pocas transformaciones, todas
+reversibles (@tbl-transformaciones):
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Transformaciones a la forma canónica
+:::
+
+| Situación | Transformación |
+|:---:|:---:|
+| Minimizar $c^{\mathsf T}x$ | Maximizar $-c^{\mathsf T}x$ (y cambiar el signo del valor óptimo) |
+| Restricción $a_i^{\mathsf T}x \ge b_i$ | Multiplicar por $-1$: $-a_i^{\mathsf T}x \le -b_i$ |
+| Restricción $a_i^{\mathsf T}x = b_i$ | Dos restricciones: $a_i^{\mathsf T}x \le b_i$ y $-a_i^{\mathsf T}x \le -b_i$ |
+| Variable $x_j \le 0$ | $x_j = -\bar x_j$, con $\bar x_j \ge 0$ |
+| Variable $x_j \ge L_j$ (con $L_j \ne 0$) | $x_j = \bar x_j + L_j$, con $\bar x_j \ge 0$ |
+| Variable libre (sin signo) | $x_j = x_j^+ - x_j^-$, con $x_j^+,\ x_j^- \ge 0$ |
+
+: Transformaciones a la forma canónica. {#tbl-transformaciones}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+[Todas son **reversibles**: el problema no cambia.]{.alerta}
+
+## Las transformaciones, una por una
+
+- **Mínimo**: $\min\ 5\,x_1 + 3\,x_2$ = $\max\ -5\,x_1 - 3\,x_2$; si el máximo de $-z$ es $-120$, el costo mínimo es 120
+- **$\ge$**: $x_1 + x_2 \ge 12$ → $-x_1 - x_2 \le -12$
+- **$=$**: $x_1 = 12$ → $x_1 \le 12$ y $-x_1 \le -12$
+- **$x_2 \le 0$**: $x_2 = -\bar x_2$; $2\,x_1 + x_2 \le 10$ → $2\,x_1 - \bar x_2 \le 10$
+- **$x_2 \ge -5$**: $x_2 = \bar x_2 - 5$; $2\,x_1 + x_2 \le 10$ → $2\,x_1 + \bar x_2 \le 15$
+- **Libre**: $x_2 = x_2^+ - x_2^-$ (lo que sube menos lo que baja)
+
+## Transformar a forma canónica
+
+$$
+\begin{aligned}
+\min\quad & z = 3\,x_1 - 2\,x_2 + 4\,x_3\\
+\text{s.a.}\quad & x_1 + x_2 + x_3 \ge 4\\
+& 2\,x_1 - x_2 = 6\\
+& x_1 + 3\,x_2 - x_3 \le 15\\
+& x_1 \ge 0,\quad x_2 \text{ libre},\quad x_3 \le 0
+\end{aligned}
+$$
+
+- $x_2 = x_2^+ - x_2^-$ y $x_3 = -\bar x_3$
+- Mínimo → máximo de $-z$; la $\ge$ por $-1$; la igualdad, en dos desigualdades
+
+## La forma canónica del ejemplo
+
+$$
+\begin{alignedat}{7}
+\max\quad & -z ={} & -3\,x_1 & {}+{} & 2\,x_2^+ & {}-{} & 2\,x_2^- & {}+{} & 4\,\bar x_3\\
+\text{s.a.}\quad &  & -x_1 & {}-{} & x_2^+ & {}+{} & x_2^- & {}+{} & \bar x_3 & {}\le{} & -4\\
+ &  & 2\,x_1 & {}-{} & x_2^+ & {}+{} & x_2^- &  &  & {}\le{} & 6\\
+ &  & -2\,x_1 & {}+{} & x_2^+ & {}-{} & x_2^- &  &  & {}\le{} & -6\\
+ &  & x_1 & {}+{} & 3\,x_2^+ & {}-{} & 3\,x_2^- & {}+{} & \bar x_3 & {}\le{} & 15\\
+ &  & x_1 & ,\  & x_2^+ & ,\  & x_2^- & ,\  & \bar x_3 & {}\ge{} & 0
+\end{alignedat}
+$$
+
+. . .
+
+[Forma canónica, pero con **dos lados derechos negativos**.]{.alerta}
+
+## Código en el lado J: `ej-01-02`
+
+::: {.nonincremental}
+- **Julia**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-01-02.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-01-02.ipynb)
+- **Python**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-01-02.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-01-02.ipynb)
+:::
+:::
+
+::: {.content-hidden when-profile="p"}
+Veamos cada transformación por separado, con un ejemplo pequeño.
+
+**Minimizar.** Minimizar un costo $z = 5\,x_1 + 3\,x_2$ es lo mismo que maximizar
+$-z = -5\,x_1 - 3\,x_2$: el mejor punto es el mismo, y el costo mínimo es el valor máximo con el
+signo cambiado. Si el máximo de $-z$ es $-120$, el costo mínimo es 120.
+
+**Restricción $\ge$.** Un cliente exige al menos 12 muebles por semana: $x_1 + x_2 \ge 12$.
+Multiplicando por $-1$, la desigualdad cambia de sentido: $-x_1 - x_2 \le -12$.
+
+**Restricción $=$.** Si un pedido exige exactamente 12 escritorios (una demanda exacta), $x_1 = 12$ equivale a cumplir
+a la vez $x_1 \le 12$ y $x_1 \ge 12$, es decir, $x_1 \le 12$ y $-x_1 \le -12$.
+
+**Variable no positiva.** Si $x_2 \le 0$ (por ejemplo, una variación de inventario que solo
+puede bajar el stock) y aparece en $2\,x_1 + x_2 \le 10$, se reemplaza $x_2 = -\bar x_2$ con
+$\bar x_2 \ge 0$: la restricción queda $2\,x_1 - \bar x_2 \le 10$.
+
+**Variable con cota inferior.** Suponga que $x_2$ es la variación semanal del inventario de
+estantes en bodega: puede ser negativa (se sacan estantes de la bodega), pero no menor que $-5$,
+porque en la bodega hay solo 5 estantes. La cota es $x_2 \ge -5$, y se reemplaza
+$x_2 = \bar x_2 - 5$ con $\bar x_2 \ge 0$, donde $\bar x_2$ es lo que la variación supera a la cota.
+La restricción $2\,x_1 + x_2 \le 10$ queda $2\,x_1 + \bar x_2 - 5 \le 10$, es decir,
+$2\,x_1 + \bar x_2 \le 15$. Una cota positiva se trata igual: $x_1 \ge 12$ se reemplaza por
+$x_1 = \bar x_1 + 12$. Este cambio sirve solo para una cota de una variable; una restricción como
+$x_1 + x_2 \ge 12$ no se puede trasladar así.
+
+**Variable libre.** Si la variación del inventario $x_2$ puede subir o bajar sin límite, la
+variable es libre. Se reemplaza $x_2 = x_2^+ - x_2^-$, con $x_2^+,\ x_2^- \ge 0$: $x_2^+$ es lo que
+sube (la parte positiva) y $x_2^-$ lo que baja (la parte negativa). La restricción
+$x_1 + x_2 \le 30$ queda $x_1 + x_2^+ - x_2^- \le 30$.
+
+El ejemplo siguiente combina varias transformaciones.
+
+::: {#exm-transformar}
+## Transformar a forma canónica
+
+Lleve a la forma canónica el modelo
+
+$$
+\begin{aligned}
+\min\quad & z = 3\,x_1 - 2\,x_2 + 4\,x_3\\
+\text{s.a.}\quad & x_1 + x_2 + x_3 \ge 4\\
+& 2\,x_1 - x_2 = 6\\
+& x_1 + 3\,x_2 - x_3 \le 15\\
+& x_1 \ge 0,\quad x_2 \text{ libre},\quad x_3 \le 0.
+\end{aligned}
+$$
+
+*Código en el lado J: `ej-01-02` (JuMP, Pyomo).*
+
+**Solución.** Se reemplaza $x_2 = x_2^+ - x_2^-$, con $x_2^+,\ x_2^- \ge 0$, y $x_3 = -\bar x_3$,
+con $\bar x_3 \ge 0$. El mínimo se cambia por el máximo de la función con signo contrario. La
+restricción $\ge$ se multiplica por $-1$, y la igualdad se divide en dos desigualdades:
+
+$$
+\begin{alignedat}{7}
+\max\quad & -z ={} & -3\,x_1 & {}+{} & 2\,x_2^+ & {}-{} & 2\,x_2^- & {}+{} & 4\,\bar x_3\\
+\text{s.a.}\quad &  & -x_1 & {}-{} & x_2^+ & {}+{} & x_2^- & {}+{} & \bar x_3 & {}\le{} & -4\\
+ &  & 2\,x_1 & {}-{} & x_2^+ & {}+{} & x_2^- &  &  & {}\le{} & 6\\
+ &  & -2\,x_1 & {}+{} & x_2^+ & {}-{} & x_2^- &  &  & {}\le{} & -6\\
+ &  & x_1 & {}+{} & 3\,x_2^+ & {}-{} & 3\,x_2^- & {}+{} & \bar x_3 & {}\le{} & 15\\
+ &  & x_1 & ,\  & x_2^+ & ,\  & x_2^- & ,\  & \bar x_3 & {}\ge{} & 0
+\end{alignedat}
+$$
+
+El modelo está en forma canónica, pero dos lados derechos son negativos. Eso tiene una
+consecuencia importante, que vemos a continuación.
+:::
+
+## La solución inicial y las variables de excedente {#sec-algebra-inicial}
+
+El método simplex recorre vértices, y para recorrerlos necesita **uno para empezar**. En la forma
+estándar del caso (@eq-caso-estandar) ese vértice está a la vista: si $x_1 = x_2 = 0$, cada
+holgura es igual a su lado derecho,
+
+$$
+h_1 = 40,\qquad h_2 = 50,\qquad h_3 = 80,
+$$
+
+y todas son no negativas. Es el origen, la solución «no fabricar nada»: factible, aunque mala.
+
+Esto funciona siempre que **todas las restricciones sean $\le$ y todos los lados derechos sean no
+negativos**. Para ver qué pasa en otro caso, suponga que un cliente firma un contrato que exige
+**al menos 12 escritorios por semana** (una demanda mínima): $x_1 \ge 12$. Una restricción $\ge$ se pasa a igualdad
+restando una **variable de excedente**, lo que se supera el mínimo:
+
+$$
+x_1 \ge 12 \qquad \Longleftrightarrow \qquad x_1 - e_4 = 12,\quad e_4 \ge 0,
+$$
+
+donde $e_4$ es la cantidad de escritorios por sobre los 12 del contrato. En el origen,
+$e_4 = x_1 - 12 = -12$: no sirve como variable básica de partida. En general, el origen deja de
+servir:
+
+- con una restricción $\ge$, el excedente en el origen es negativo, como $e_4 = -12$;
+- con una igualdad no hay holgura que despejar: el pedido exacto $x_1 = 12$ no se cumple en el
+  origen;
+- con un lado derecho negativo (como en el @exm-transformar), la holgura en el origen es negativa.
+
+En el gráfico, el contrato recorta la región factible: solo queda la parte a la derecha de la recta
+$x_1 = 12$, y el origen queda fuera (@fig-01-02).
+
+![Con la restricción $x_1 \ge 12$, el origen queda fuera de la región factible.](../figures-a/fig-01-02.svg){#fig-01-02 width=70%}
+
+Cuando el origen no es factible hace falta un método para encontrar el primer vértice. Ese es el
+tema del capítulo 4, que usa este mismo contrato; los capítulos 2 y 3 parten de tablas que ya
+tienen un punto de partida.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## El punto de partida: el origen
+
+Si $x_1 = x_2 = 0$, cada holgura es igual a su lado derecho:
+
+$$
+h_1 = 40,\qquad h_2 = 50,\qquad h_3 = 80
+$$
+
+- Todas no negativas: el origen es **factible** («no fabricar nada»: factible, aunque malo)
+- Funciona si **todas** las restricciones son $\le$ con lado derecho **no negativo**
+
+## Una restricción $\ge$: $x_1 \ge 12$
+
+:::: {.columns}
+::: {.column width="50%"}
+![](../figures-a/fig-01-02.svg){width=95%}
+:::
+::: {.column width="50%"}
+$$x_1 \ge 12 \iff x_1 - e_4 = 12,\quad e_4 \ge 0$$
+
+- $e_4$: **excedente**, escritorios por sobre los 12
+- En el origen, $e_4 = -12$: [el origen queda **fuera**]{.alerta}
+- Tampoco sirve con una **igualdad** ni con un lado derecho **negativo**
+- Encontrar el primer vértice: **capítulo 4**
+:::
+::::
+
+## Soluciones básicas
+
+- Forma estándar del caso: **3 ecuaciones** y **5 variables**
+- Se fijan **2 variables en cero** (no básicas) y se despejan las otras 3 (**básicas**, la **base**)
+- Cada variable en cero = el punto está sobre **una recta** ($x_1 = 0$: el eje; $h_1 = 0$: corte copado)
+- Dos variables en cero = el **corte de dos rectas**
+- Si cumple todas las restricciones: **solución básica factible** = un **vértice**
+
+## Las diez soluciones básicas del caso
+:::
+
+::: {.content-hidden when-profile="p"}
+
+## Soluciones básicas {#sec-algebra-basicas}
+
+La forma estándar del caso tiene 3 ecuaciones y 5 variables. Si se fijan 2 variables en cero, quedan
+3 ecuaciones con 3 incógnitas, que en general tienen solución única. A esa solución se le llama
+**solución básica**: las variables fijadas en cero son las **no básicas** y las que se despejan
+son las **básicas**. El conjunto de variables básicas se llama **base**.
+
+La pregunta clave es qué representa una solución básica en el gráfico. Cada variable que vale cero
+indica que el punto está sobre una recta: $x_1 = 0$ es el eje vertical, $h_1 = 0$ es la recta del
+corte (se usan las 40 h), y así. Fijar dos variables en cero es elegir dos rectas y calcular su
+corte. Si ese corte cumple todas las restricciones, es un vértice de la región factible: una
+**solución básica factible**. Si no, es un corte de rectas fuera de la región: una solución básica
+no factible. La @tbl-basicas las calcula todas para el caso.
+
+:::
+
+| No básicas | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | ¿Factible? |
+|:---:|---:|---:|---:|---:|---:|:---:|
+| $x_1,\ x_2$ | [0]{.alerta} | [0]{.alerta} | 40 | 50 | 80 | sí: vértice $(0, 0)$ |
+| $x_1,\ h_1$ | [0]{.alerta} | 40 | [0]{.alerta} | $-30$ | 0 | no |
+| $x_1,\ h_2$ | [0]{.alerta} | 25 | 15 | [0]{.alerta} | 30 | sí: vértice $(0, 25)$ |
+| $x_1,\ h_3$ | [0]{.alerta} | 40 | 0 | $-30$ | [0]{.alerta} | no |
+| $x_2,\ h_1$ | 20 | [0]{.alerta} | [0]{.alerta} | 30 | 20 | sí: vértice $(20, 0)$ |
+| $x_2,\ h_2$ | 50 | [0]{.alerta} | $-60$ | [0]{.alerta} | $-70$ | no |
+| $x_2,\ h_3$ | $\tfrac{80}{3}$ | [0]{.alerta} | $-\tfrac{40}{3}$ | $\tfrac{70}{3}$ | [0]{.alerta} | no |
+| $h_1,\ h_2$ | 10 | 20 | [0]{.alerta} | [0]{.alerta} | 10 | sí: vértice $(10, 20)$ |
+| $h_1,\ h_3$ | 0 | 40 | [0]{.alerta} | $-30$ | [0]{.alerta} | no |
+| $h_2,\ h_3$ | 15 | $\tfrac{35}{2}$ | $-\tfrac{15}{2}$ | [0]{.alerta} | [0]{.alerta} | no |
+
+: Las diez soluciones básicas del caso; en naranja, las no básicas, que valen cero. {#tbl-basicas}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+[Cuatro factibles = los **cuatro vértices**; $(0, 40)$ aparece tres veces (tres rectas pasan por él).]{.alerta}
+
+## Vértices y soluciones básicas
+
+[Cada vértice es una solución básica factible, y cada solución básica factible es un vértice.]{.alerta}
+
+. . .
+
+- El óptimo (si existe) está en un vértice
+- Basta buscarlo entre las **soluciones básicas factibles**
+
+## La región factible es un poliedro convexo
+
+- Cada restricción: un **semiespacio**; su borde, un **hiperplano** (en el plano, una recta)
+- Región factible = intersección de semiespacios = **poliedro**
+- **Convexa**: el segmento entre dos puntos factibles es factible
+- Con $z$ lineal: [si ningún vértice vecino es mejor, el vértice es **óptimo**]{.alerta}
+- No hay óptimos «locales» que engañen
+
+## Combinación convexa, punto extremo y dirección
+
+:::: {.columns}
+::: {.column width="50%"}
+![](../figures-a/fig-01-03.svg){width=95%}
+:::
+::: {.column width="50%"}
+- **Combinación convexa**: $\lambda\,x + (1 - \lambda)\,x'$, $0 \le \lambda \le 1$; el punto medio de $(0, 25)$ y $(20, 0)$ es $(10;\ 12{,}5)$, con $z = 775$, el promedio de 750 y 800
+- **Punto extremo**: no está en medio de otros dos; $(5;\ 22{,}5)$ no lo es, $(10, 20)$ sí
+- Puntos extremos = vértices = soluciones básicas factibles
+- **Dirección** $d$: $d \ge 0$, $A\,d \le 0$; si $c^{\mathsf T} d > 0$, [no acotado]{.alerta}
+:::
+::::
+
+## Vértices, aristas y caras
+
+:::: {.columns}
+::: {.column width="50%"}
+![](../figures-a/fig-01-04.svg){width=95%}
+:::
+::: {.column width="50%"}
+- **Vértice**: se cruzan tantas restricciones activas como variables
+- **Arista**: une dos vértices vecinos; una restricción activa menos
+- **Cara**: el trozo de un plano en el borde del sólido
+- Vértices vecinos = bases que difieren en **una** variable básica: [el simplex camina por las aristas]{.alerta}
+:::
+::::
+
+## Teorema fundamental de la programación lineal
+
+En forma estándar:
+
+1. Si tiene una solución factible, tiene una **solución básica factible**
+2. Si tiene una solución óptima, tiene una **solución básica factible óptima**
+
+. . .
+
+Tres resultados posibles: **infactible**, **no acotado** u **óptimo en un vértice** (puede haber otros óptimos en una arista o una cara)
+
+## ¿Por qué no revisar todas las soluciones básicas?
+
+- Con $n$ variables (incluidas las holguras) y $m$ restricciones: hasta $\binom{n}{m}$ soluciones básicas
+- El caso: $\binom{5}{3} = 10$, a mano
+- 50 variables y 30 restricciones: $\binom{80}{30} \approx 8{,}9 \times 10^{21}$
+- A mil millones por segundo: **más de 280.000 años**
+
+. . .
+
+[El simplex parte de un vértice y se mueve solo a vértices **vecinos** que **mejoran** $z$.]{.alerta}
+
+## Discusión
+
+- **La forma estándar no cambia el problema**: holguras y excedentes miden lo que sobra o lo que se supera
+- **El punto de partida importa**: un contrato, una demanda mínima o una igualdad obligan a buscar un primer vértice
+- **Vértices y bases**: un vértice donde se cruzan más rectas de las necesarias tiene varias bases (degeneración, capítulo 2)
+
+## Resumen
+
+- Forma canónica: máximo, $\le$, variables $\ge 0$; estándar: además, igualdades
+- $\le$: **suma** una holgura; $\ge$: **resta** un excedente
+- Mínimo, $\ge$, $=$, variables no positivas, acotadas o libres: se transforman
+- Todas $\le$ con lado derecho $\ge 0$: el **origen** es la solución inicial
+- Soluciones básicas factibles = **vértices**; la región es un **poliedro convexo**
+- Si hay óptimo, hay un **vértice óptimo**
+
+## Para seguir
+
+::: {.nonincremental}
+- **Lado A:** capítulo 1 completo
+- **Lado B:** ejercicios del capítulo 1
+- **Lado J:** `ej-01-01` (el caso y sus diez soluciones básicas) y `ej-01-02` (transformar a forma canónica), en Julia y Python
+:::
+:::
+
+::: {.content-hidden when-profile="p"}
+De las diez soluciones básicas, cuatro son factibles, y son exactamente los cuatro vértices de la
+región factible. Las otras seis son cortes de rectas fuera de la región; el punto $(0, 40)$ aparece
+tres veces porque por él pasan tres rectas: el eje vertical, la del corte y la de los tableros.
+
+Esta correspondencia es el puente entre el gráfico y el álgebra:
+
+::: {.callout-important}
+## Vértices y soluciones básicas
+
+Cada vértice de la región factible corresponde a una solución básica factible, y cada solución
+básica factible es un vértice. Como un modelo lineal con óptimo tiene al menos un óptimo en un vértice,
+basta buscarlo entre las soluciones básicas factibles.
+:::
+
+## La geometría de la región factible {#sec-algebra-geometria}
+
+La correspondencia entre vértices y soluciones básicas tiene una base geométrica que vale para
+cualquier número de variables.
+
+**Semiespacios y poliedros.** Cada restricción $a_i^{\mathsf T} x \le b_i$ divide el espacio en dos:
+los puntos que la cumplen forman un **semiespacio**, y su borde, $a_i^{\mathsf T} x = b_i$, es un
+**hiperplano**. Con dos variables, un semiespacio es un semiplano y su borde una recta (la recta del
+corte, por ejemplo); con tres, un semiespacio y un plano. La región factible es la intersección de
+un número finito de semiespacios, incluidos los de $x_j \ge 0$: un **poliedro**. Con dos variables,
+un polígono como el cuadrilátero del caso; con tres, un sólido de caras planas.
+
+**Convexidad.** Los puntos del segmento que une dos puntos $x$ y $x'$ son las **combinaciones
+convexas** de ambos: $\lambda\,x + (1 - \lambda)\,x'$, con $0 \le \lambda \le 1$ ($\lambda = 1$ da
+$x$, $\lambda = 0$ da $x'$, $\lambda = \tfrac{1}{2}$ el punto medio). Si dos puntos cumplen todas
+las restricciones, todas sus combinaciones convexas también las cumplen: la región factible es
+**convexa**, sin entrantes ni agujeros. En el caso, el punto medio de los vértices $(0, 25)$ y
+$(20, 0)$ es $(10;\ 12{,}5)$, que usa 32,5 h de corte, 35 h de armado y 55 tableros: es factible
+(@fig-01-03). Además, como $z$ es lineal, su valor en una combinación convexa es la misma
+combinación de los valores: en $(10;\ 12{,}5)$, $z = 775$, el promedio de 750 y 800. Junto con la
+convexidad, esto tiene una consecuencia que usa el simplex: **si ningún vértice vecino es mejor que
+un vértice, ese vértice es óptimo**. No hay óptimos «locales» que engañen.
+
+**Puntos extremos.** Un **punto extremo** de la región es un punto factible que no está en medio de
+otros dos: no se puede escribir como combinación convexa de dos puntos factibles distintos con
+$0 < \lambda < 1$. El punto $(5;\ 22{,}5)$ no es extremo: es el punto medio de $(0, 25)$ y
+$(10, 20)$, en el borde del armado. El punto $(10, 20)$ sí lo es: cualquier segmento factible que lo
+contenga termina en él. Los puntos extremos son los vértices del gráfico, y por eso son las
+soluciones básicas factibles del álgebra. En una región acotada, todo punto factible es una
+combinación convexa de los vértices; como $z$ en ese punto es un promedio ponderado de $z$ en los
+vértices, no puede superar al mejor de ellos.
+
+![Combinación convexa y punto extremo en la región del caso: el punto medio $(10;\ 12{,}5)$ del segmento entre $(0, 25)$ y $(20, 0)$ es factible; $(5;\ 22{,}5)$ está en medio de dos vértices y no es extremo; $(10, 20)$ sí lo es.](../figures-a/fig-01-03.svg){#fig-01-03 width=70%}
+
+**Direcciones.** Si la región no es acotada, se puede avanzar sin salir de ella. Una **dirección**
+de la región es un vector $d \ne 0$ tal que, desde cualquier punto factible $x$, todos los puntos
+$x + t\,d$ con $t \ge 0$ son factibles. En un modelo $A\,x \le b$, $x \ge 0$, eso equivale a
+$d \ge 0$ y $A\,d \le 0$: avanzar en $d$ no consume ningún recurso. Por ejemplo, con solo las
+restricciones $-x_1 + x_2 \le 10$ y $x_2 \le 25$, el vector $d = (1, 0)$ es una dirección:
+$-1 + 0 \le 0$ y $0 \le 0$. Si además la función objetivo mejora en esa dirección
+($c^{\mathsf T} d > 0$ en un máximo), $z$ crece sin límite y el problema es **no acotado**; con
+$z = 40x_1 + 30x_2$, $c^{\mathsf T} d = 40$. El capítulo 2 muestra cómo encuentra el simplex esa
+dirección, y el capítulo 6, cómo prueba con ella que no hay óptimo. En general, todo punto factible
+es una combinación convexa de vértices más una combinación no negativa de direcciones.
+
+**Caras de un poliedro.** Las partes del borde de un poliedro se llaman **caras** (@fig-01-04):
+
+- un **vértice** es un punto donde se cruzan tantas restricciones activas (independientes) como
+  variables hay: dos rectas en el plano, tres planos en el espacio;
+- una **arista** es un segmento (o una semirrecta, si la región no es acotada) del borde que une dos
+  vértices vecinos: en ella se mantienen activas una restricción menos que en un vértice;
+- con tres variables, las **caras planas** son los trozos de cada plano que forman el borde del
+  sólido; en general, las caras de dimensión una menos que la del poliedro se llaman **facetas**.
+
+En álgebra, un vértice es una solución básica factible, y dos vértices unidos por una arista son
+soluciones básicas que difieren en una sola variable básica. El simplex del capítulo 2 camina por
+las aristas, de vértice en vértice.
+
+![Un poliedro de tres variables, con un vértice, una arista y una cara destacados.](../figures-a/fig-01-04.svg){#fig-01-04 width=60%}
+
+::: {.callout-important}
+## Teorema fundamental de la programación lineal
+
+Para un modelo en forma estándar:
+
+1. si tiene una solución factible, tiene una solución básica factible;
+2. si tiene una solución óptima, tiene una solución básica factible óptima.
+
+En consecuencia, un modelo lineal tiene solo tres resultados posibles: es **infactible**, es **no
+acotado**, o tiene un **óptimo** en un vértice (puede haber otros óptimos, en una arista o una cara
+completa).
+:::
+
+El teorema justifica todo el libro: basta buscar el óptimo entre los vértices, y el simplex es una
+manera ordenada de hacerlo.
+
+## ¿Por qué no revisar todas las soluciones básicas? {#sec-algebra-contar}
+
+Con $n$ variables en total en forma estándar (incluidas las holguras) y $m$ restricciones, hay a lo más
+$\binom{n}{m}$ soluciones básicas: una por cada forma de elegir las $m$ variables básicas. En el
+caso son $\binom{5}{3} = 10$, y se pueden revisar a mano. Pero un modelo modesto, con 50 variables
+de decisión y 30 restricciones, tiene 80 variables en forma estándar y hasta
+$\binom{80}{30} \approx 8{,}9 \times 10^{21}$ soluciones básicas. Un computador que revisara mil
+millones por segundo tardaría más de 280.000 años.
+
+El método simplex evita esa enumeración: parte de un vértice y se mueve solo a vértices vecinos
+que mejoran la función objetivo. En la práctica visita una fracción minúscula de ellos. Es el tema
+del próximo capítulo.
+
+## Discusión {#sec-algebra-discusion}
+
+- **La forma estándar no cambia el problema.** Las holguras y los excedentes no son decisiones
+  nuevas: miden lo que sobra o lo que se supera. Sus valores se leen en la solución y tienen
+  significado económico (horas libres, tableros sobrantes).
+- **El punto de partida importa.** Con restricciones $\le$ y lados derechos no negativos, el
+  origen está disponible y el simplex parte de inmediato. Un contrato, una demanda mínima o una
+  igualdad obligan a buscar primero un vértice.
+- **Vértices y bases.** El gráfico muestra vértices; el álgebra trabaja con bases. Un vértice
+  donde se cruzan más rectas de las necesarias corresponde a varias bases; eso se llama
+  degeneración y lo veremos en el capítulo 2.
+
+## Resumen {#sec-algebra-resumen}
+
+- Forma canónica: máximo, restricciones $\le$, variables no negativas. Forma estándar: además,
+  restricciones de igualdad.
+- Una restricción $\le$ se convierte en igualdad sumando una holgura; una $\ge$, restando un
+  excedente.
+- Mínimo, restricciones $\ge$ o $=$, variables no positivas, acotadas o libres se transforman a la
+  forma canónica (@tbl-transformaciones).
+- Si todas las restricciones son $\le$ con lado derecho no negativo, el origen (con las holguras
+  como base) es una solución inicial factible; si no, hay que buscar un primer vértice (capítulo 4).
+- Una solución básica fija $n - m$ variables en cero y despeja las demás. Las soluciones básicas
+  factibles son los vértices de la región factible.
+- La región factible es un poliedro convexo: contiene las combinaciones convexas de sus puntos. Sus
+  vértices (puntos extremos, que no están en medio de otros dos) son las soluciones básicas
+  factibles, y sus aristas unen vértices vecinos. Si no es acotada, tiene direcciones $d \ge 0$ con
+  $A\,d \le 0$; si $z$ mejora en una de ellas, el problema es no acotado. Teorema fundamental: si hay óptimo, hay un vértice óptimo; los
+  resultados posibles son infactible, no acotado u óptimo.
+- Revisar todas las soluciones básicas es imposible en modelos reales; el método simplex recorre
+  solo algunas.
+
+:::

@@ -1,0 +1,24 @@
+# Perfil b: lado B, los ejercicios (PDF; el formato está en _quarto.yml).
+project:
+  type: book
+  output-dir: _output/side-b
+
+book:
+  title: "Del problema al modelo"
+  author: "Rodrigo Linfati"
+  date: today
+  output-file: "from-problem-to-model-side-b"
+  chapters:
+    - index.qmd
+    - author.qmd
+    - chapters/01-operations-research-b.qmd
+    - chapters/02-modeling-b.qmd
+    - chapters/03-anatomy-b.qmd
+    - chapters/04-graphical-method-b.qmd
+    - chapters/05-capacity-demand-blending-b.qmd
+    - chapters/06-indices-b.qmd
+    - chapters/07-periods-shifts-b.qmd
+    - chapters/08-next-steps-b.qmd
+
+titulo-inicio: Presentación   # título de index.qmd
+lado: B

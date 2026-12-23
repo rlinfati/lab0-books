@@ -1,0 +1,700 @@
+# El método simplex dual {#sec-sdual}
+
+<!-- Archivo de origen común: lado A (libro) y lado P (slides, perfil "p"). Bloques content-hidden when-profile="p" = solo libro; content-visible when-profile="p" = solo slides; lo que está fuera de ambos aparece en los dos. -->
+
+::: {.content-hidden when-profile="p"}
+
+El simplex primal parte de un vértice factible y avanza hasta cumplir el criterio de optimalidad.
+El **simplex dual** hace lo contrario: parte de ecuaciones que **ya cumplen el criterio de
+optimalidad, pero no son factibles**, y avanza hasta recuperar la factibilidad sin perder la
+optimalidad. Eso ocurre, de manera natural, al minimizar costos no negativos con restricciones de
+mínimo ($\ge$): no producir ni comprar nada cuesta cero, lo más barato posible, pero no cumple los
+mínimos.
+
+El simplex dual fue presentado por Lemke en 1954 [@lemke1954], y durante casi cuarenta años no se
+consideró una alternativa competitiva al simplex primal. Hoy los solvers lo usan como método
+general para modelos lineales grandes [@koberstein2005, pp. 1–2]. HiGHS, el solver
+de los notebooks de esta serie, usa por defecto el simplex dual;^[HiGHS, documentación de opciones:
+<https://ergo-code.github.io/HiGHS/dev/options/definitions/>.] Gurobi, por omisión, suele correr en un modelo lineal
+varios métodos a la vez (según los hilos disponibles) y suele usar el simplex dual para la
+relajación de un modelo entero.^[Gurobi, parámetro `Method`:
+<https://docs.gurobi.com/projects/optimizer/en/current/reference/parameters.html>.] Una de sus
+ventajas es que no necesita un vértice factible para partir: en el capítulo 4 se usa como fase 1
+para cualquier modelo. Su nombre se explica en el capítulo 6.
+
+Al terminar este capítulo usted será capaz de:
+
+- reconocer cuándo unas ecuaciones cumplen el criterio de optimalidad pero no son factibles;
+- aplicar el método simplex dual por ecuaciones y en tabla;
+- explicar en el gráfico el recorrido del simplex dual y por qué $z$ empeora en cada iteración;
+- detectar un problema infactible con el simplex dual.
+
+## Compra de tableros a dos aserraderos {#sec-sdual-caso}
+
+::: {#exm-aserraderos}
+## Compra de tableros a dos aserraderos
+
+Collao Maderas compra los tableros de pino a dos aserraderos, que los despachan en cargas
+completas. Una carga de Aserradero Los Lirios trae 4 pallets de tableros de primera y 2 de segunda,
+y cuesta 700 M\$; una carga de Aserradero Nonguén trae 1 pallet de primera y 1 de segunda, y cuesta
+300 M\$. Cada semana la fábrica necesita al menos 24 pallets de primera y 16 de segunda, y el patio
+recibe a lo más 15 cargas. Con $x_1$ y $x_2$ las cargas semanales de Los Lirios y de Nonguén:
+
+$$
+\begin{alignedat}{5}
+\min\quad & z ={} & 700\,x_1 & {}+{} & 300\,x_2 &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.}\quad &  & 4\,x_1 & {}+{} & x_2 & {}\ge{} & 24 & \quad [\text{pallets de primera/semana}]\\
+ &  & 2\,x_1 & {}+{} & x_2 & {}\ge{} & 16 & \quad [\text{pallets de segunda/semana}]\\
+ &  & x_1 & {}+{} & x_2 & {}\le{} & 15 & \quad [\text{cargas/semana}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{cargas/semana}]
+\end{alignedat}
+$$ {#eq-aserraderos}
+:::
+
+*Código en el lado J: `ej-03-01` (JuMP, Pyomo).*
+
+Las dos primeras restricciones son de mínimo. Como en el capítulo 1, cada una se multiplica por
+$-1$ y queda como una restricción $\le$: $-4x_1 - x_2 \le -24$ y $-2x_1 - x_2 \le -16$. Así las
+tres restricciones son $\le$ y cada una lleva una **holgura**, como en el capítulo 2:
+$h_1 = -24 + 4x_1 + x_2$, $h_2 = -16 + 2x_1 + x_2$ y $h_3 = 15 - x_1 - x_2$. La holgura de una
+restricción de mínimo es su excedente, lo que se recibe por sobre lo necesario; usar la misma letra
+para las tres permite tratarlas igual en las ecuaciones y en la tabla. La región factible está arriba de las rectas de primera y de segunda, y
+abajo de la del patio.
+
+![Región factible de la compra de tableros; el origen queda fuera de ella.](../figures-a/fig-03-01.svg){#fig-03-01 width=65%}
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Compra de tableros a dos aserraderos
+
+::: {.nonincremental}
+- Carga de **Los Lirios** ($x_1$): 4 pallets de primera y 2 de segunda; **700 M\$**
+- Carga de **Nonguén** ($x_2$): 1 pallet de primera y 1 de segunda; **300 M\$**
+- Cada semana: al menos **24** pallets de primera y **16** de segunda; el patio recibe a lo más **15 cargas**
+:::
+
+$$
+\begin{alignedat}{5}
+\min\quad & z ={} & 700\,x_1 & {}+{} & 300\,x_2 &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.}\quad &  & 4\,x_1 & {}+{} & x_2 & {}\ge{} & 24 & \quad [\text{pallets de primera/semana}]\\
+ &  & 2\,x_1 & {}+{} & x_2 & {}\ge{} & 16 & \quad [\text{pallets de segunda/semana}]\\
+ &  & x_1 & {}+{} & x_2 & {}\le{} & 15 & \quad [\text{cargas/semana}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{cargas/semana}]
+\end{alignedat}
+$$
+
+## Holguras de las restricciones de mínimo
+
+:::: {.columns}
+::: {.column width="50%"}
+![](../figures-a/fig-03-01.svg){width=95%}
+:::
+::: {.column width="50%"}
+- Cada $\ge$ por $-1$: $-4x_1 - x_2 \le -24$, $-2x_1 - x_2 \le -16$
+- Tres holguras:
+  - $h_1 = -24 + 4x_1 + x_2$
+  - $h_2 = -16 + 2x_1 + x_2$
+  - $h_3 = 15 - x_1 - x_2$
+- $h_1$, $h_2$: lo que se recibe **por sobre** lo necesario
+- [El origen queda **fuera** de la región]{.alerta}
+:::
+::::
+
+## Código en el lado J: `ej-03-01`
+
+::: {.nonincremental}
+- **Julia**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-03-01.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-03-01.ipynb)
+- **Python**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-03-01.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-03-01.ipynb)
+:::
+
+## Óptimo pero no factible
+
+$$
+\begin{aligned}
+z &= \phantom{-0}0 + 700\,x_1 + 300\,x_2\\
+h_1 &= -24 + 4\,x_1 + \phantom{0}x_2\\
+h_2 &= -16 + 2\,x_1 + \phantom{0}x_2\\
+h_3 &= \phantom{-}15 - \phantom{0}x_1 - \phantom{0}x_2
+\end{aligned}
+$$
+
+- Mínimo: criterio de optimalidad = **ningún coeficiente negativo** en $z$. Se cumple
+- Pero $h_1 = -24$ y $h_2 = -16$: faltan pallets
+- [**Óptimas pero no factibles**: el primal no puede partir; el dual, sí]{.alerta}
+:::
+
+::: {.content-hidden when-profile="p"}
+## Óptimo pero no factible {#sec-sdual-punto}
+
+Escribimos las ecuaciones con las holguras despejadas, como en el capítulo 2:
+
+$$
+\begin{aligned}
+z &= \phantom{-0}0 + 700\,x_1 + 300\,x_2\\
+h_1 &= -24 + 4\,x_1 + \phantom{0}x_2\\
+h_2 &= -16 + 2\,x_1 + \phantom{0}x_2\\
+h_3 &= \phantom{-}15 - \phantom{0}x_1 - \phantom{0}x_2
+\end{aligned}
+$$ {#eq-asr0}
+
+La solución actual es el origen: no comprar nada, con $z = 0$. Como se minimiza, el criterio de
+optimalidad es el del capítulo 2 al revés: **ningún coeficiente de la ecuación de $z$ es
+negativo**. Se cumple: comprar cualquier carga solo aumenta el costo. Pero $h_1 = -24$ y
+$h_2 = -16$: faltan 24 pallets de primera y 16 de segunda. Las ecuaciones son **óptimas pero no
+factibles**.
+
+El simplex primal no puede partir de aquí, porque necesita un vértice factible. El simplex dual sí.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Primera iteración: sale $h_1$, entra $x_1$
+
+- En el simplex dual, [primero **sale** y después **entra**]{.alerta}
+- **Sale** la básica más negativa: $h_1 = -24$ (lo que más falta)
+- **Entra** una no básica que haga **subir** a $h_1$: $x_1$ (4) o $x_2$ (1)
+- La que **menos empeora $z$** por unidad corregida:
+
+$$
+x_1:\ \tfrac{700}{4} = 175, \qquad x_2:\ \tfrac{300}{1} = 300
+$$
+
+- Un pallet de primera cuesta 175 M\$ en Los Lirios y 300 M\$ en Nonguén: **entra $x_1$**
+- Esa regla mantiene el criterio de optimalidad
+
+## Nuevas ecuaciones: el punto $(6, 0)$
+
+$$
+\begin{aligned}
+z &= 4.200 + 125\,x_2 + 175\,h_1\\
+x_1 &= \phantom{-0.0}6 - \tfrac14\,x_2 + \tfrac14\,h_1\\
+h_2 &= \phantom{0.0}{-4} + \tfrac12\,x_2 + \tfrac12\,h_1\\
+h_3 &= \phantom{-0.0}9 - \tfrac34\,x_2 - \tfrac14\,h_1
+\end{aligned}
+$$
+
+- Seis cargas de Los Lirios: 24 pallets de primera, pero faltan 4 de segunda ($h_2 = -4$)
+- Ningún coeficiente de $z$ negativo: **sigue cumpliendo** el criterio de optimalidad
+
+## Segunda iteración: sale $h_2$, entra $x_2$
+
+$$
+x_2:\ \tfrac{125}{1/2} = 250, \qquad h_1:\ \tfrac{175}{1/2} = 350
+$$
+
+- Segunda con Nonguén: 250 M\$ por pallet; comprando primera de más: 350 M\$
+
+. . .
+
+$$
+\begin{aligned}
+z &= 5.200 + 50\,h_1 + 250\,h_2\\
+x_1 &= \phantom{0.00}4 + \tfrac12\,h_1 - \tfrac12\,h_2\\
+x_2 &= \phantom{0.00}8 - \phantom{\tfrac12}h_1 + 2\,h_2\\
+h_3 &= \phantom{0.00}3 + \tfrac12\,h_1 - \tfrac32\,h_2
+\end{aligned}
+$$
+
+- **Factible y óptima**: 4 cargas de Los Lirios y 8 de Nonguén, $z = 5.200$ M\$/semana; sobran 3 cargas en el patio
+:::
+
+::: {.content-hidden when-profile="p"}
+## El simplex dual por ecuaciones {#sec-sdual-ecuaciones}
+
+En el simplex dual las dos decisiones se toman en el orden inverso al del primal: **primero se
+elige la variable que sale y después la que entra**.
+
+### Primera iteración
+
+**Variable de salida.** Sale una variable básica negativa; si hay varias, la más negativa (si
+empatan, la de menor índice, como en el capítulo 2). Aquí,
+$h_1 = -24$: lo que más falta son pallets de primera.
+
+**Variable de entrada.** Para llevar $h_1$ a cero hay que hacer crecer una no básica que la haga
+subir, es decir, con coeficiente positivo en la ecuación de $h_1$: $x_1$ (4) o $x_2$ (1). Entre las
+candidatas entra la que **menos empeora $z$ por unidad de infactibilidad que corrige**: se divide
+su coeficiente en la ecuación de $z$ por su coeficiente en la ecuación de $h_1$, y se elige el
+menor cociente.
+
+$$
+x_1:\ \tfrac{700}{4} = 175, \qquad x_2:\ \tfrac{300}{1} = 300 .
+$$
+
+Los cocientes tienen un significado directo: un pallet de primera cuesta 175 M\$ si viene de Los
+Lirios y 300 M\$ si viene de Nonguén. Entra $x_1$. Esa regla es la que mantiene el criterio de
+optimalidad después del cambio; con otra elección, algún coeficiente de $z$ quedaría negativo.
+
+**Nuevas ecuaciones.** Se despeja $x_1$ de la ecuación de $h_1$ y se reemplaza en las demás:
+
+$$
+\begin{aligned}
+z &= 4.200 + 125\,x_2 + 175\,h_1\\
+x_1 &= \phantom{-0.0}6 - \tfrac14\,x_2 + \tfrac14\,h_1\\
+h_2 &= \phantom{0.0}{-4} + \tfrac12\,x_2 + \tfrac12\,h_1\\
+h_3 &= \phantom{-0.0}9 - \tfrac34\,x_2 - \tfrac14\,h_1
+\end{aligned}
+$$ {#eq-asr1}
+
+Seis cargas de Los Lirios: 24 pallets de primera, justo lo necesario, pero solo 12 de segunda;
+faltan 4 ($h_2 = -4$). El costo es 4.200 M\$, y ningún coeficiente de $z$ es negativo: el criterio
+de optimalidad se sigue cumpliendo.
+
+### Segunda iteración
+
+**Variable de salida:** $h_2 = -4$.
+
+**Variable de entrada.** En la ecuación de $h_2$, $x_2$ y $h_1$ tienen coeficiente positivo. Los
+cocientes son
+
+$$
+x_2:\ \tfrac{125}{1/2} = 250, \qquad h_1:\ \tfrac{175}{1/2} = 350 .
+$$
+
+Conseguir los pallets de segunda que faltan con cargas de Nonguén cuesta 250 M\$ por pallet (ya
+descontado lo que se ahorra en Los Lirios); hacerlo comprando más primera de la necesaria
+($h_1 > 0$), 350 M\$. Entra $x_2$.
+
+**Nuevas ecuaciones.** De $h_2 = -4 + \tfrac12 x_2 + \tfrac12 h_1$ se despeja
+$x_2 = 8 - h_1 + 2\,h_2$, y se reemplaza:
+
+$$
+\begin{aligned}
+z &= 5.200 + 50\,h_1 + 250\,h_2\\
+x_1 &= \phantom{0.00}4 + \tfrac12\,h_1 - \tfrac12\,h_2\\
+x_2 &= \phantom{0.00}8 - \phantom{\tfrac12}h_1 + 2\,h_2\\
+h_3 &= \phantom{0.00}3 + \tfrac12\,h_1 - \tfrac32\,h_2
+\end{aligned}
+$$ {#eq-asr2}
+
+Todas las básicas son no negativas y ningún coeficiente de la ecuación de $z$ es negativo: la
+solución es **factible y óptima**. Conviene comprar 4 cargas de Los Lirios y 8 de Nonguén por
+semana, con un costo de 5.200 M\$; el patio recibe 12 cargas y le sobran 3.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## El simplex dual en el gráfico
+
+:::: {.columns}
+::: {.column width="50%"}
+![](../figures-a/fig-03-02.svg){width=95%}
+:::
+::: {.column width="50%"}
+- Recorre **cortes de rectas fuera de la región**, cada vez menos infactibles
+- $(0, 0)$: faltan los dos tipos de pallets
+- $(6, 0)$: cubierta la primera, falta segunda
+- $(4, 8)$: un **vértice**, el óptimo
+- $z$ **empeora**: 0, 4.200, 5.200
+:::
+::::
+
+## Por qué $z$ empeora: cada valor es una cota
+
+Los multiplicadores de la ecuación final: 50 (primera), 250 (segunda), 0 (patio):
+
+$$
+50\,(4x_1 + x_2) + 250\,(2x_1 + x_2) = 700\,x_1 + 300\,x_2 \ge 50 \cdot 24 + 250 \cdot 16 = 5.200
+$$
+
+- Ninguna compra factible cuesta menos de 5.200 M\$, y $(4, 8)$ cuesta eso
+- En la primera iteración: $175\,(4x_1 + x_2) \ge 4.200$, y $z \ge 4.200$
+
+. . .
+
+[El dual empieza con una cota **optimista** (gastar 0) y la empeora hasta que un punto factible la alcanza.]{.alerta}
+
+## Primal y dual, frente a frente
+
+| | Simplex primal | Simplex dual |
+|:---:|:---:|:---:|
+| Mantiene | Un vértice factible | El criterio de optimalidad |
+| Busca | El criterio de optimalidad | La factibilidad |
+| Primero elige | Entrada: costo reducido más negativo | Salida: lado derecho más negativo |
+| Después elige | Salida: menor $\tfrac{\text{lado derecho}}{\text{coeficiente}}$, coeficiente positivo | Entrada: menor $\left\lvert\tfrac{\text{costo reducido}}{\text{coeficiente}}\right\rvert$, coeficiente negativo |
+| Sin candidatos | No acotado | Infactible |
+| En el gráfico | Vértices de la región | Cortes de rectas fuera de la región |
+| $z$ | Mejora | Empeora (cada valor es una cota) |
+:::
+
+::: {.content-hidden when-profile="p"}
+## El simplex dual en el gráfico {#sec-sdual-grafico}
+
+El simplex primal se mueve por vértices de la región factible. El simplex dual se mueve por
+**cortes de rectas fuera de la región**, cada vez menos infactibles, hasta llegar a un vértice. En
+el caso, el recorrido es $(0, 0) \to (6, 0) \to (4, 8)$:
+
+- en el origen faltan los dos tipos de pallets;
+- la primera iteración avanza por el eje $x_1$ hasta la recta de primera, en $(6, 0)$: la
+  necesidad de primera queda cubierta, pero el punto sigue debajo de la recta de segunda;
+- la segunda iteración sube por la recta de primera hasta la de segunda, en $(4, 8)$, que es un
+  vértice de la región.
+
+![Recorrido del simplex dual: $(0, 0) \to (6, 0) \to (4, 8)$, por puntos fuera de la región hasta el vértice óptimo.](../figures-a/fig-03-02.svg){#fig-03-02 width=65%}
+
+En el primal, $z$ mejora en cada iteración. En el dual, **$z$ empeora**: en este mínimo sube de 0 a
+4.200 y a 5.200. La razón está en los multiplicadores simplex (capítulo 2). Como la ecuación de $z$
+cumple el criterio de optimalidad en cada iteración, sus multiplicadores dan siempre una **cota
+válida**, que en un mínimo es una cota inferior. En @eq-asr2 los multiplicadores son 50 para los
+pallets de primera, 250 para los de segunda y 0 para el patio:
+
+$$
+50\,(4x_1 + x_2) + 250\,(2x_1 + x_2) = 700\,x_1 + 300\,x_2 \;\ge\; 50 \cdot 24 + 250 \cdot 16 = 5.200 .
+$$
+
+Ninguna compra que cumpla las necesidades cuesta menos de 5.200 M\$, y $(4, 8)$ cuesta eso. En la
+primera iteración, el multiplicador 175 de la primera da
+$175\,(4x_1 + x_2) = 700\,x_1 + 175\,x_2 \ge 4.200$; como $300\,x_2 \ge 175\,x_2$, también
+$z \ge 4.200$. El simplex dual empieza con una cota optimista (gastar 0) y la empeora hasta que un
+punto factible la alcanza.
+
+::: {.callout-note}
+## Primal y dual, frente a frente
+
+| | Simplex primal | Simplex dual |
+|:---:|:---:|:---:|
+| Mantiene | Un vértice factible | El criterio de optimalidad (una cota válida) |
+| Busca | El criterio de optimalidad | La factibilidad |
+| Primero elige | La variable de entrada: costo reducido más negativo | La variable de salida: lado derecho más negativo |
+| Después elige | La variable de salida: menor $\tfrac{\text{lado derecho}}{\text{coeficiente}}$, con coeficiente positivo | La variable de entrada: menor $\left\lvert\tfrac{\text{costo reducido}}{\text{coeficiente}}\right\rvert$, con coeficiente negativo |
+| Si no hay candidatos | El problema es no acotado | El problema es infactible |
+| En el gráfico | Vértices de la región | Cortes de rectas fuera de la región |
+| $z$ en cada iteración | Mejora | Empeora (cada valor es una cota) |
+| Termina cuando | Ningún costo reducido es negativo | Ningún lado derecho es negativo |
+:::
+
+:::
+
+::: {.content-visible when-profile="p"}
+## El simplex dual en tabla
+
+- Mínimo = máximo de $-z$: la primera fila es la de **$-z$**: $-z + 700x_1 + 300x_2 = 0$
+- Cada $\ge$ va como $\le$ con su holgura: $-4x_1 - x_2 + h_1 = -24$
+
+. . .
+
+1. **Factibilidad**: ningún lado derecho negativo: factible y óptima
+2. **Salida**: el lado derecho **más negativo** (empate: menor índice)
+3. **Entrada**: columnas con coeficiente **negativo** en esa fila; menor $\left\lvert\tfrac{\text{costo reducido}}{\text{coeficiente}}\right\rvert$
+4. **Pivoteo**: igual que en el primal
+
+## Tabla inicial: óptima, no factible
+
+:::: {.columns}
+::: {.column width="56%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $-z$ | $700$ | $300$ | $0$ | $0$ | $0$ | $0$ |
+| $h_1$ | $-4$ | $-1$ | $1$ | $0$ | $0$ | $-24$ |
+| $h_2$ | $-2$ | $-1$ | $0$ | $1$ | $0$ | $-16$ |
+| $h_3$ | $1$ | $1$ | $0$ | $0$ | $1$ | $15$ |
+
+: Compra de tableros: tabla inicial. {#tbl-p-asr-t0 .simplex entra="x_1" sale="h_1"}
+
+- Sale $h_1$ ($-24$)
+- Coeficientes negativos: $x_1$ ($-4$) y $x_2$ ($-1$)
+- $\left|\tfrac{700}{-4}\right| = 175$, $\left|\tfrac{300}{-1}\right| = 300$: entra $x_1$
+:::
+::: {.column width="44%"}
+![](../figures-a/fig-03-03.svg){width=100%}
+:::
+::::
+
+## Primera iteración: el punto $(6, 0)$
+
+:::: {.columns}
+::: {.column width="56%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $-z$ | $0$ | $125$ | $175$ | $0$ | $0$ | $-4.200$ |
+| $x_1$ | $1$ | $\tfrac{1}{4}$ | $-\tfrac{1}{4}$ | $0$ | $0$ | $6$ |
+| $h_2$ | $0$ | $-\tfrac{1}{2}$ | $-\tfrac{1}{2}$ | $1$ | $0$ | $-4$ |
+| $h_3$ | $0$ | $\tfrac{3}{4}$ | $\tfrac{1}{4}$ | $0$ | $1$ | $9$ |
+
+: Primera iteración: sale $h_1$, entra $x_1$. {#tbl-p-asr-t1 .simplex entra="x_2" sale="h_2"}
+
+- Sale $h_2$ ($-4$)
+- $\left|\tfrac{125}{-1/2}\right| = 250$, $\left|\tfrac{175}{-1/2}\right| = 350$: entra $x_2$
+:::
+::: {.column width="44%"}
+![](../figures-a/fig-03-04.svg){width=100%}
+:::
+::::
+
+## Segunda iteración: el óptimo $(4, 8)$
+
+:::: {.columns}
+::: {.column width="56%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $-z$ | $0$ | $0$ | $50$ | $250$ | $0$ | $-5.200$ |
+| $x_1$ | $1$ | $0$ | $-\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $4$ |
+| $x_2$ | $0$ | $1$ | $1$ | $-2$ | $0$ | $8$ |
+| $h_3$ | $0$ | $0$ | $-\tfrac{1}{2}$ | $\tfrac{3}{2}$ | $1$ | $3$ |
+
+: Segunda iteración: sale $h_2$, entra $x_2$. {#tbl-p-asr-t2 .simplex}
+
+- Factible y óptima: $z = 5.200$ ($-z = -5.200$)
+- Multiplicadores 50 y 250: lo que costaría un pallet más de primera o de segunda
+:::
+::: {.column width="44%"}
+![](../figures-a/fig-03-05.svg){width=100%}
+:::
+::::
+
+## Algoritmo: simplex dual (en tabla)
+
+Datos: una tabla que cumple el criterio de optimalidad (ningún costo reducido negativo).
+
+1. **Factibilidad.** Ningún lado derecho negativo: factible y óptima, fin
+2. **Salida.** La fila $r$ con el lado derecho **más negativo** (empate: menor índice)
+3. **Infactible.** La fila $r$ sin coeficientes negativos: infactible, fin
+4. **Entrada.** Entre las columnas con coeficiente **negativo** en $r$, la de menor $\left\lvert\tfrac{\text{costo reducido}}{\text{coeficiente}}\right\rvert$
+5. **Pivoteo.** Igual que en el simplex primal
+
+## Errores frecuentes
+
+- Elegir primero la variable de **entrada**: en el dual, primero **sale**
+- Usar coeficientes **positivos** en la razón
+- Dividir el **lado derecho** en lugar del costo reducido
+- Partir de una tabla que **no cumple** el criterio de optimalidad (fase 1, capítulo 4)
+- Olvidar el signo de $z$ en un mínimo: la primera fila es $-z$
+:::
+
+::: {.content-hidden when-profile="p"}
+## El simplex dual en tabla {#sec-sdual-tabla}
+
+La tabla usa la convención del capítulo 2, que es la de un máximo. Minimizar $z$ es maximizar
+$-z$ (@sec-primal-minimo), así que la primera fila es la de **$-z$**: la ecuación
+$-z + 700x_1 + 300x_2 = 0$, con los costos 700 y 300 con signo positivo, y en el lado derecho el
+valor de $-z$. Cada restricción de mínimo va como $\le$, con su holgura:
+$-4x_1 - x_2 + h_1 = -24$. Como en el capítulo 2, la optimalidad se mira en la fila $-z$ y la
+factibilidad en el lado derecho. La tabla inicial (@tbl-asr-t0) cumple la primera, porque ningún
+costo reducido es negativo, pero no la segunda, porque $h_1 = -24$ y $h_2 = -16$. Las reglas:
+
+1. **Criterio de factibilidad:** si ningún lado derecho es negativo, la tabla es factible y, como
+   cumple el criterio de optimalidad, óptima.
+2. **Variable de salida:** la básica con el lado derecho más negativo; si empatan, la de menor
+   índice.
+3. **Variable de entrada:** entre las columnas con coeficiente **negativo** en la fila que sale, la
+   de menor **valor absoluto del cociente** entre su costo reducido y ese coeficiente. Si ninguna
+   columna tiene coeficiente negativo, el problema es infactible.
+4. **Pivoteo:** igual que en el simplex primal.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $-z$ | $700$ | $300$ | $0$ | $0$ | $0$ | $0$ |
+| $h_1$ | $-4$ | $-1$ | $1$ | $0$ | $0$ | $-24$ |
+| $h_2$ | $-2$ | $-1$ | $0$ | $1$ | $0$ | $-16$ |
+| $h_3$ | $1$ | $1$ | $0$ | $0$ | $1$ | $15$ |
+
+: Compra de tableros: tabla inicial; cumple el criterio de optimalidad, pero no es factible. {#tbl-asr-t0 .simplex entra="x_1" sale="h_1"}
+
+
+![Tabla inicial (@tbl-asr-t0): sale $h_1$ (recta de primera) y entra $x_1$.](../figures-a/fig-03-03.svg){#fig-03-03 width=65%}
+
+En la fila de $h_1$, las columnas con coeficiente negativo son $x_1$ ($-4$) y $x_2$ ($-1$). Los
+cocientes, en valor absoluto, son $\left|\tfrac{700}{-4}\right| = 175$ y
+$\left|\tfrac{300}{-1}\right| = 300$. Entra $x_1$:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $-z$ | $0$ | $125$ | $175$ | $0$ | $0$ | $-4.200$ |
+| $x_1$ | $1$ | $\tfrac{1}{4}$ | $-\tfrac{1}{4}$ | $0$ | $0$ | $6$ |
+| $h_2$ | $0$ | $-\tfrac{1}{2}$ | $-\tfrac{1}{2}$ | $1$ | $0$ | $-4$ |
+| $h_3$ | $0$ | $\tfrac{3}{4}$ | $\tfrac{1}{4}$ | $0$ | $1$ | $9$ |
+
+: Primera iteración: sale $h_1$, entra $x_1$; punto $(6, 0)$, todavía no factible. {#tbl-asr-t1 .simplex entra="x_2" sale="h_2"}
+
+
+![Primera iteración (@tbl-asr-t1): en $(6, 0)$ sale $h_2$ (recta de segunda) y entra $x_2$.](../figures-a/fig-03-04.svg){#fig-03-04 width=65%}
+
+En la fila de $h_2$, las columnas con coeficiente negativo son $x_2$ y $h_1$ (los dos $-\tfrac12$).
+Los cocientes, en valor absoluto, son $\left|\tfrac{125}{-1/2}\right| = 250$ y
+$\left|\tfrac{175}{-1/2}\right| = 350$. Entra $x_2$:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $-z$ | $0$ | $0$ | $50$ | $250$ | $0$ | $-5.200$ |
+| $x_1$ | $1$ | $0$ | $-\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $4$ |
+| $x_2$ | $0$ | $1$ | $1$ | $-2$ | $0$ | $8$ |
+| $h_3$ | $0$ | $0$ | $-\tfrac{1}{2}$ | $\tfrac{3}{2}$ | $1$ | $3$ |
+
+: Segunda iteración: sale $h_2$, entra $x_2$; tabla factible y óptima, $(4, 8)$. {#tbl-asr-t2 .simplex}
+
+
+![Segunda iteración (@tbl-asr-t2): vértice óptimo $(4, 8)$ con la recta de isocosto.](../figures-a/fig-03-05.svg){#fig-03-05 width=65%}
+
+La tabla final trae, en la fila $-z$, el costo $z = 5.200$ (como $-z = -5.200$) y, bajo las
+holguras de primera y de segunda, los multiplicadores 50 y 250: lo que costaría un pallet más de primera o de segunda.
+
+::: {.callout-note}
+## Algoritmo: simplex dual (en tabla)
+
+Datos: una tabla que cumple el criterio de optimalidad (ningún costo reducido negativo).
+
+1. **Factibilidad.** Si ningún lado derecho es negativo, la tabla es factible y óptima: fin.
+2. **Salida.** Elija la fila $r$ con el lado derecho más negativo (si empatan, la de menor índice).
+   Sale su variable básica.
+3. **Infactible.** Si la fila $r$ no tiene coeficientes negativos, el problema es infactible: fin.
+4. **Entrada.** Entre las columnas con coeficiente negativo en la fila $r$, elija la de menor
+   valor absoluto del cociente entre su costo reducido y ese coeficiente.
+5. **Pivoteo.** Igual que en el simplex primal. Vuelva al paso 1.
+:::
+
+::: {.callout-warning}
+## Errores frecuentes
+
+- **Elegir primero la variable de entrada.** En el simplex dual se elige primero la que **sale**:
+  la básica más negativa.
+- **Usar coeficientes positivos en la razón.** Solo sirven las columnas con coeficiente
+  **negativo** en la fila que sale: son las que, al crecer, hacen subir a la básica negativa.
+- **Dividir el lado derecho en lugar del costo reducido.** La razón del simplex dual se calcula con
+  la fila $z$, no con el lado derecho.
+- **Partir de una tabla que no cumple el criterio de optimalidad.** Si algún costo reducido es
+  negativo, el simplex dual no garantiza nada; hace falta una fase 1 (capítulo 4).
+- **Olvidar el signo de $z$ en un mínimo.** En la tabla se maximiza $-z$: la primera fila es la de
+  $-z$, y su lado derecho es el valor de $-z$.
+:::
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Un problema infactible: patio de 6 cargas
+
+:::: {.columns}
+::: {.column width="56%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $-z$ | $0$ | $0$ | $50$ | $250$ | $0$ | $-5.200$ |
+| $x_1$ | $1$ | $0$ | $-\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $4$ |
+| $x_2$ | $0$ | $1$ | $1$ | $-2$ | $0$ | $8$ |
+| $h_3$ | $0$ | $0$ | $-\tfrac{1}{2}$ | $\tfrac{3}{2}$ | $1$ | $-6$ |
+
+: Patio de 6 cargas: después de dos iteraciones. {#tbl-p-asrinf-t2 .simplex entra="h_1" sale="h_3"}
+
+- Segunda: al menos 8 cargas; caben 6
+- Mismas dos iteraciones; ahora $h_3 = -6$
+- Sale $h_3$; solo $h_1$ tiene coeficiente negativo: entra $h_1$
+:::
+::: {.column width="44%"}
+![](../figures-a/fig-03-06.svg){width=100%}
+:::
+::::
+
+## El simplex dual detecta la infactibilidad
+
+:::: {.columns}
+::: {.column width="56%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $-z$ | $0$ | $0$ | $0$ | $400$ | $100$ | $-5.800$ |
+| $x_1$ | $1$ | $0$ | $0$ | $-1$ | $-1$ | $10$ |
+| $x_2$ | $0$ | $1$ | $0$ | $1$ | $2$ | $-4$ |
+| $h_1$ | $0$ | $0$ | $1$ | $-3$ | $-2$ | $12$ |
+
+: Patio de 6 cargas: sale $h_3$, entra $h_1$. {#tbl-p-asrinf-t3 .simplex}
+:::
+::: {.column width="44%"}
+- $x_2 = -4$ debe salir, pero su fila **no tiene coeficientes negativos**
+- $x_2 = -4 - h_2 - 2\,h_3$ nunca llega a cero
+- [El problema es **infactible**]{.alerta}
+:::
+::::
+
+## Código en el lado J: `ej-03-02`
+
+::: {.nonincremental}
+- **Julia**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-03-02.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-03-02.ipynb)
+- **Python**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-03-02.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-03-02.ipynb)
+:::
+
+## Discusión
+
+- **Los cocientes tienen significado**: 175 y 300 M\$, el costo de un pallet de primera en cada aserradero
+- **La cota empeora**: cada valor de $z$ es una cota; termina cuando un punto factible la alcanza
+- **Cuándo usarlo**: cuando la tabla inicial ya cumple el criterio de optimalidad; con una función objetivo temporal, sirve de **fase 1** (capítulo 4)
+
+## Resumen
+
+- Parte de ecuaciones **óptimas pero no factibles** y recupera la factibilidad
+- Primero **sale** la básica más negativa; después **entra** la de menor $\left\lvert\tfrac{\text{costo reducido}}{\text{coeficiente}}\right\rvert$
+- Fila que sale sin coeficientes negativos: **infactible**
+- En el gráfico: cortes de rectas fuera de la región; $z$ empeora (cota)
+- Es el método simplex **principal** de los solvers
+
+## Para seguir
+
+::: {.nonincremental}
+- **Lado A:** capítulo 3 completo
+- **Lado B:** ejercicios del capítulo 3
+- **Lado J:** `ej-03-01` (compra de tableros) y `ej-03-02` (patio de 6 cargas, infactible), en Julia y Python
+:::
+:::
+
+::: {.content-hidden when-profile="p"}
+## Un problema infactible {#sec-sdual-infactible}
+
+Suponga que una obra en el patio reduce su capacidad a **6 cargas por semana**. Para cubrir los
+pallets de segunda hacen falta al menos 8 cargas (8 de Los Lirios traen 16), así que el problema no
+tiene solución. El simplex dual hace las mismas dos iteraciones (la capacidad del patio no
+interviene en ellas) y llega a:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $-z$ | $0$ | $0$ | $50$ | $250$ | $0$ | $-5.200$ |
+| $x_1$ | $1$ | $0$ | $-\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $4$ |
+| $x_2$ | $0$ | $1$ | $1$ | $-2$ | $0$ | $8$ |
+| $h_3$ | $0$ | $0$ | $-\tfrac{1}{2}$ | $\tfrac{3}{2}$ | $1$ | $-6$ |
+
+: Patio de 6 cargas: después de dos iteraciones, $h_3 = -6$. {#tbl-asrinf-t2 .simplex entra="h_1" sale="h_3"}
+
+
+Ahora $h_3 = -6$: el plan $(4, 8)$ usa 12 cargas y caben 6. Sale $h_3$; en su fila, solo $h_1$
+tiene coeficiente negativo, y entra:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $-z$ | $0$ | $0$ | $0$ | $400$ | $100$ | $-5.800$ |
+| $x_1$ | $1$ | $0$ | $0$ | $-1$ | $-1$ | $10$ |
+| $x_2$ | $0$ | $1$ | $0$ | $1$ | $2$ | $-4$ |
+| $h_1$ | $0$ | $0$ | $1$ | $-3$ | $-2$ | $12$ |
+
+: Patio de 6 cargas: sale $h_3$, entra $h_1$; la fila de $x_2$ tiene lado derecho negativo y ningún coeficiente negativo: el problema es infactible. {#tbl-asrinf-t3 .simplex}
+
+
+Ahora $x_2 = -4$ y debe salir, pero en su fila ningún coeficiente es negativo. La ecuación dice
+$x_2 = -4 - h_2 - 2\,h_3$: como $h_2$ y $h_3$ no pueden ser negativas, $x_2$ nunca llega a cero.
+El problema es **infactible**.
+
+*Código en el lado J: `ej-03-02` (JuMP, Pyomo).*
+
+![Patio de 6 cargas: ningún punto cumple las tres restricciones.](../figures-a/fig-03-06.svg){#fig-03-06 width=65%}
+
+## Discusión {#sec-sdual-discusion}
+
+- **Los cocientes tienen significado.** En la primera iteración, 175 y 300 M\$ son el costo de un
+  pallet de primera en cada aserradero; el simplex dual elige la manera más barata de cubrir lo que
+  más falta.
+- **La cota empeora.** Que $z$ empeore no es un defecto: en el simplex dual cada valor de $z$ es una
+  cota de lo mejor posible, y el método termina cuando un punto factible la alcanza.
+- **Cuándo usarlo.** El simplex dual parte sin preparación cuando la tabla inicial ya cumple el
+  criterio de optimalidad, como en un mínimo con costos no negativos. Con una función objetivo
+  temporal, sus pivotes sirven de fase 1 para cualquier modelo (capítulo 4).
+
+## Resumen {#sec-sdual-resumen}
+
+- El simplex dual parte de ecuaciones que cumplen el criterio de optimalidad pero no son factibles,
+  y recupera la factibilidad sin perder la optimalidad.
+- Primero sale la básica más negativa; después entra, entre las no básicas que pueden corregirla, la
+  de menor valor absoluto del cociente entre su costo reducido y su coeficiente.
+- Si la fila que sale no tiene coeficientes negativos, el problema es infactible.
+- En el gráfico recorre cortes de rectas fuera de la región; $z$ empeora en cada iteración porque
+  cada valor es una cota válida.
+- Es el método simplex principal de los solvers.
+
+:::

@@ -1,0 +1,24 @@
+# Perfil a: lado A, el libro (PDF; el formato está en _quarto.yml).
+project:
+  type: book
+  output-dir: _output/side-a
+
+book:
+  title: "Del modelo a la solución"
+  author: "Rodrigo Linfati"
+  date: today
+  output-file: "from-model-to-solution-side-a"
+  chapters:
+    - index.qmd
+    - author.qmd
+    - chapters/01-graph-to-algebra-a.qmd
+    - chapters/02-primal-simplex-a.qmd
+    - chapters/03-dual-simplex-a.qmd
+    - chapters/04-phase-one-two-a.qmd
+    - chapters/05-matrix-simplex-a.qmd
+    - chapters/06-duality-a.qmd
+    - chapters/07-sensitivity-a.qmd
+    - chapters/08-next-steps-a.qmd
+
+titulo-inicio: Prefacio   # título de index.qmd
+lado: A

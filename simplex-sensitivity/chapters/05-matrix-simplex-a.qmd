@@ -1,0 +1,1223 @@
+# El simplex en forma matricial y otros métodos {#sec-matricial}
+
+<!-- Archivo de origen común: lado A (libro) y lado P (slides, perfil "p"). Bloques content-hidden when-profile="p" = solo libro; content-visible when-profile="p" = solo slides; lo que está fuera de ambos aparece en los dos. -->
+
+::: {.content-hidden when-profile="p"}
+
+En los capítulos anteriores cada tabla se obtuvo de la anterior, pivote tras pivote. En este
+capítulo vemos que **cualquier tabla se puede escribir directamente a partir de su base**, con una
+matriz y su inversa. Esa mirada tiene tres consecuencias. Explica por qué el método funciona.
+Muestra lo que realmente hace un solver, que nunca guarda la tabla completa. Y es la herramienta del
+análisis de sensibilidad del capítulo 7.
+
+Al terminar este capítulo usted será capaz de:
+
+- escribir la matriz básica $B$ de una solución básica y obtener su inversa de la tabla;
+- calcular la solución, el valor de $z$, los multiplicadores simplex y los costos reducidos a
+  partir de $B^{-1}$;
+- explicar por qué el simplex encuentra el óptimo y por qué termina;
+- resolver un modelo pequeño con el simplex revisado, sin escribir la tabla, y explicar en qué se
+  diferencia de la tabla simplex;
+- aplicar el simplex con variables acotadas, sin escribir las cotas como restricciones;
+- explicar qué dice el cubo de Klee-Minty sobre el número de iteraciones;
+- describir cómo avanza un método de punto interior, con una iteración del escalamiento afín.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Cualquier tabla, desde su base
+
+- Hasta ahora, cada tabla salió de la anterior, pivote tras pivote
+- Ahora: **cualquier tabla se escribe directamente** con la base y su inversa $B^{-1}$
+- Explica **por qué funciona** el simplex
+- Muestra lo que hace un **solver**, que nunca guarda la tabla completa
+- Es la herramienta del **análisis de sensibilidad** (capítulo 7)
+
+## El caso en forma estándar
+
+$\max\ c^{\mathsf T}x$ con $A\,x = b$, $x \ge 0$, donde $x = (x_1, x_2, h_1, h_2, h_3)$:
+
+$$
+A = \begin{bmatrix} 2 & 1 & 1 & 0 & 0\\ 1 & 2 & 0 & 1 & 0\\ 3 & 2 & 0 & 0 & 1 \end{bmatrix},
+\qquad
+b = \begin{bmatrix} 40\\ 50\\ 80 \end{bmatrix},
+\qquad
+c = \begin{bmatrix} 40 & 30 & 0 & 0 & 0 \end{bmatrix}^{\mathsf T}
+$$
+
+## Básicas y no básicas
+
+- $x_B$: las **básicas**, en el orden de la columna «Base»; $x_N$: las **no básicas** (valen cero)
+- $B$ (matriz básica) y $N$: las columnas de $A$ de las básicas y de las no básicas
+- $c_B$ y $c_N$: sus coeficientes en la función objetivo
+
+. . .
+
+$$B\,x_B + N\,x_N = b$$
+
+## La base óptima del caso
+
+$$
+x_B = \begin{bmatrix} x_1\\ x_2\\ h_3 \end{bmatrix},
+\qquad
+B = \begin{bmatrix} 2 & 1 & 0\\ 1 & 2 & 0\\ 3 & 2 & 1 \end{bmatrix},
+\qquad
+c_B = \begin{bmatrix} 40\\ 30\\ 0 \end{bmatrix}
+$$
+
+$$
+x_N = \begin{bmatrix} h_1\\ h_2 \end{bmatrix},
+\qquad
+N = \begin{bmatrix} 1 & 0\\ 0 & 1\\ 0 & 0 \end{bmatrix},
+\qquad
+c_N = \begin{bmatrix} 0\\ 0 \end{bmatrix}
+$$
+
+- $B$: columnas 1, 2 y 5 de $A$ ($x_1$, $x_2$, $h_3$); $N$: columnas 3 y 4 ($h_1$, $h_2$)
+:::
+
+::: {.content-hidden when-profile="p"}
+## La base y su inversa {#sec-matricial-base}
+
+En forma estándar, el caso es $\max\ c^{\mathsf T}x$ con $A\,x = b$, $x \ge 0$, donde
+$x = (x_1, x_2, h_1, h_2, h_3)$ y
+
+$$
+A = \begin{bmatrix} 2 & 1 & 1 & 0 & 0\\ 1 & 2 & 0 & 1 & 0\\ 3 & 2 & 0 & 0 & 1 \end{bmatrix},
+\qquad
+b = \begin{bmatrix} 40\\ 50\\ 80 \end{bmatrix},
+\qquad
+c = \begin{bmatrix} 40 & 30 & 0 & 0 & 0 \end{bmatrix}^{\mathsf T}.
+$$
+
+Una solución básica separa las variables en dos grupos, y con ellas las columnas de $A$ y los
+coeficientes de $c$:
+
+- $x_B$, el vector de las **variables básicas**, en el orden de la columna «Base» de la tabla;
+- $x_N$, el vector de las **variables no básicas** (las que valen cero);
+- $B$, la **matriz básica**: las columnas de $A$ de las variables básicas, en el mismo orden que
+  $x_B$;
+- $N$, la **matriz no básica**: las columnas de $A$ de las variables no básicas, en el orden de
+  $x_N$;
+- $c_B$ y $c_N$, los coeficientes de la función objetivo de las básicas y de las no básicas.
+
+Como $A\,x = B\,x_B + N\,x_N$ y $c^{\mathsf T}x = c_B^{\mathsf T}x_B + c_N^{\mathsf T}x_N$, las
+restricciones quedan
+
+$$
+B\,x_B + N\,x_N = b .
+$$
+
+En el óptimo del caso, las básicas son $x_1$, $x_2$ y $h_3$, y las no básicas, $h_1$ y $h_2$:
+
+$$
+x_B = \begin{bmatrix} x_1\\ x_2\\ h_3 \end{bmatrix},
+\qquad
+B = \begin{bmatrix} 2 & 1 & 0\\ 1 & 2 & 0\\ 3 & 2 & 1 \end{bmatrix},
+\qquad
+c_B = \begin{bmatrix} 40\\ 30\\ 0 \end{bmatrix},
+$$
+
+$$
+x_N = \begin{bmatrix} h_1\\ h_2 \end{bmatrix},
+\qquad
+N = \begin{bmatrix} 1 & 0\\ 0 & 1\\ 0 & 0 \end{bmatrix},
+\qquad
+c_N = \begin{bmatrix} 0\\ 0 \end{bmatrix}.
+$$
+
+Las columnas de $B$ son las de $x_1$, $x_2$ y $h_3$ en $A$ (primera, segunda y quinta); las de $N$,
+las de $h_1$ y $h_2$ (tercera y cuarta).
+
+## La tabla en función de la base {#sec-matricial-tabla}
+
+Si $B$ es invertible, se puede multiplicar por $B^{-1}$ y despejar las básicas:
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Despejar las básicas
+
+Si $B$ es invertible, se multiplica por $B^{-1}$:
+:::
+
+$$
+x_B = B^{-1} b - B^{-1} N\,x_N .
+$$ {#eq-xb}
+
+::: {.content-hidden when-profile="p"}
+
+Es exactamente lo que hacen las ecuaciones del simplex: las básicas despejadas en función de las no
+básicas. Con $x_N = 0$, la solución básica es $x_B = B^{-1} b$. Reemplazando en la función
+objetivo:
+
+:::
+
+::: {.content-visible when-profile="p"}
+- Las ecuaciones del simplex: las básicas en función de las no básicas
+- Con $x_N = 0$, la solución básica es $x_B = B^{-1} b$
+
+. . .
+:::
+
+$$
+z = c_B^{\mathsf T} x_B + c_N^{\mathsf T} x_N
+  = c_B^{\mathsf T} B^{-1} b - \left(c_B^{\mathsf T} B^{-1} N - c_N^{\mathsf T}\right) x_N .
+$$ {#eq-z-matricial}
+
+::: {.content-hidden when-profile="p"}
+
+Aparece un vector que ya conocemos. Los **multiplicadores simplex** son
+
+:::
+
+::: {.content-visible when-profile="p"}
+. . .
+
+Los **multiplicadores simplex**:
+:::
+
+$$
+y^{\mathsf T} = c_B^{\mathsf T} B^{-1},
+$$ {#eq-multiplicadores}
+
+::: {.content-hidden when-profile="p"}
+
+y con ellos se escribe la tabla simplex completa en forma matricial. Todo el capítulo supone un
+máximo. Un mínimo se trata como en el capítulo 2: $\min\ c^{\mathsf T} x$ es
+$\max\ -c^{\mathsf T} x$, y las fórmulas valen con $-c$ en lugar de $c$; los multiplicadores que
+resultan son los de la fila $-z$. La tabla inicial, con las holguras como base ($B = I$), es:
+
+:::
+
+::: {.content-visible when-profile="p"}
+## La tabla de cualquier base
+
+La tabla inicial, con las holguras como base ($B = I$):
+:::
+
+::: {.content-hidden when-profile="p"}
+En las dos tablas que siguen y en la prueba de optimalidad de @sec-matricial-porque, $A$ y
+$c$ son los del **modelo original, sin holguras**: $A$ tiene solo las columnas de $x_1$ y $x_2$
+(es de $3 \times 2$) y $c = (40, 30)$; las holguras tienen su propia columna, la identidad $I$.
+Las columnas $a_j$ son las mismas con cualquiera de las dos lecturas.
+:::
+
+| Base | $x$ | $h$ | Lado derecho |
+|:---:|:---:|:---:|:---:|
+| $z$ | $-c^{\mathsf T}$ | $0$ | $0$ |
+| $h$ | $A$ | $I$ | $b$ |
+
+: La tabla inicial en forma matricial. {#tbl-mat-inicial .simplex}
+
+::: {.content-hidden when-profile="p"}
+
+Pivotear hasta la base $B$ equivale a dos operaciones con matrices: multiplicar las filas de las
+restricciones por $B^{-1}$ (así las columnas básicas forman la identidad) y sumar a la fila $z$ la
+combinación $y^{\mathsf T} = c_B^{\mathsf T} B^{-1}$ de las filas originales (así los costos
+reducidos de las básicas valen cero). El resultado es la tabla de **cualquier** base:
+
+:::
+
+::: {.content-visible when-profile="p"}
+. . .
+
+Filas de restricción por $B^{-1}$; a la fila $z$, la combinación $y^{\mathsf T}$ de las filas originales:
+:::
+
+| Base | $x$ | $h$ | Lado derecho |
+|:---:|:---:|:---:|:---:|
+| $z$ | $c_B^{\mathsf T} B^{-1} A - c^{\mathsf T}$ | $c_B^{\mathsf T} B^{-1}$ | $c_B^{\mathsf T} B^{-1} b$ |
+| $x_B$ | $B^{-1} A$ | $B^{-1}$ | $B^{-1} b$ |
+
+: La tabla de la base $B$ en forma matricial. {#tbl-mat-base .simplex}
+
+::: {.content-hidden when-profile="p"}
+
+Cada parte de la tabla tiene su fórmula:
+
+- **fila $z$, bajo $x$:** los costos reducidos de las variables de decisión,
+  $y^{\mathsf T} A - c^{\mathsf T}$; para la variable $j$, $y^{\mathsf T} a_j - c_j$, donde $a_j$ es
+  su columna en $A$;
+- **fila $z$, bajo $h$:** los multiplicadores simplex $y^{\mathsf T} = c_B^{\mathsf T} B^{-1}$, que
+  son también los costos reducidos de las holguras;
+- **fila $z$, lado derecho:** el valor de la función objetivo, $z = c_B^{\mathsf T} B^{-1} b =
+  y^{\mathsf T} b$;
+- **filas de restricción, bajo $x$:** las columnas $B^{-1} a_j$, que se usan en la razón mínima;
+- **filas de restricción, bajo $h$:** la inversa $B^{-1}$;
+- **filas de restricción, lado derecho:** la solución básica $x_B = B^{-1} b$.
+
+El costo reducido $y^{\mathsf T} a_j - c_j$ tiene una lectura directa: $y^{\mathsf T} a_j$ es lo
+que «valen», a los precios $y$, los recursos que consume una unidad de la actividad $j$, y $c_j$ es
+lo que deja. Si deja más de lo que valen sus recursos (costo reducido negativo), conviene que entre.
+Con los números del caso y la base óptima, la @tbl-mat-base es la @tbl-spx-t2, como se verifica a
+continuación.
+
+## La inversa está en la tabla {#sec-matricial-inversa}
+
+No hace falta invertir $B$ a mano. En la tabla inicial, las columnas de las holguras forman la
+matriz identidad. Después de cualquier número de pivotes, esas mismas columnas contienen
+$B^{-1} I = B^{-1}$. En la tabla óptima del caso (@tbl-spx-t2), bajo $h_1$, $h_2$ y $h_3$:
+
+$$
+B^{-1} = \begin{bmatrix} \tfrac23 & -\tfrac13 & 0\\[2pt] -\tfrac13 & \tfrac23 & 0\\[2pt]
+-\tfrac43 & -\tfrac13 & 1 \end{bmatrix}.
+$$
+
+Con ella se recupera todo:
+
+$$
+x_B = B^{-1} b =
+\begin{bmatrix} \tfrac23 \cdot 40 - \tfrac13 \cdot 50\\[2pt] -\tfrac13 \cdot 40 + \tfrac23 \cdot 50\\[2pt]
+-\tfrac43 \cdot 40 - \tfrac13 \cdot 50 + 80 \end{bmatrix}
+= \begin{bmatrix} 10\\ 20\\ 10 \end{bmatrix},
+\qquad
+y^{\mathsf T} = c_B^{\mathsf T} B^{-1} = \begin{bmatrix} \tfrac{50}{3} & \tfrac{20}{3} & 0 \end{bmatrix},
+$$
+
+y $z = y^{\mathsf T} b = \tfrac{50}{3} \cdot 40 + \tfrac{20}{3} \cdot 50 = 1.000$. Los costos
+reducidos de $h_1$ y $h_2$ son $y^{\mathsf T} u_1 - 0 = \tfrac{50}{3}$ e
+$y^{\mathsf T} u_2 - 0 = \tfrac{20}{3}$, los de la fila $z$. Aquí $u_i$ es la columna $i$ de la
+matriz identidad, que es la columna de $h_i$ en $A$.
+
+Lo mismo funciona para **cualquier** base, sin recorrer las iteraciones. Para la base de la
+primera iteración ($x_1$, $h_2$, $h_3$):
+
+$$
+B = \begin{bmatrix} 2 & 0 & 0\\ 1 & 1 & 0\\ 3 & 0 & 1 \end{bmatrix},
+\qquad
+B^{-1} = \begin{bmatrix} \tfrac12 & 0 & 0\\[2pt] -\tfrac12 & 1 & 0\\[2pt] -\tfrac32 & 0 & 1 \end{bmatrix},
+\qquad
+y^{\mathsf T} = \begin{bmatrix} 40 & 0 & 0 \end{bmatrix} B^{-1} = \begin{bmatrix} 20 & 0 & 0 \end{bmatrix},
+$$
+
+que son las columnas de las holguras y la fila $z$ de la @tbl-spx-t1. El costo reducido de $x_2$
+es $y^{\mathsf T} a_2 - c_2 = 20 \cdot 1 + 0 \cdot 2 + 0 \cdot 2 - 30 = -10$: el mismo $-10$ que
+hizo entrar a $x_2$.
+
+## Por qué funciona el simplex {#sec-matricial-porque}
+
+Con esta notación se puede justificar en pocas líneas que el método encuentra el óptimo y que
+termina.
+
+**El criterio de optimalidad es correcto.** Si ningún costo reducido es negativo, entonces
+$y \ge 0$ (los costos reducidos de las holguras) e $y^{\mathsf T} A \ge c^{\mathsf T}$ (los de las
+variables de decisión). Para cualquier solución factible $x$ del problema original
+($A\,x \le b$, $x \ge 0$):
+
+$$
+c^{\mathsf T} x \quad\le\quad y^{\mathsf T} A\, x \quad\le\quad y^{\mathsf T} b = z_{\text{actual}} .
+$$
+
+La primera desigualdad usa $x \ge 0$; la segunda, $y \ge 0$ y $A\,x \le b$. Ninguna solución
+factible supera a la actual: es óptima. Es el argumento de los multiplicadores de
+@sec-primal-multiplicadores, escrito en general.
+
+**El método termina.** Hay un número finito de bases. El valor de $z$ nunca baja, y sube en cada
+pivote no degenerado; para volver a una base ya visitada haría falta una cadena de pivotes
+degenerados, que dejan $z$ igual, y la regla de Bland impide que esa cadena se cierre en un ciclo.
+
+**Si no hay razón mínima, el problema es no acotado.** Si la columna de entrada $B^{-1} a_q$ no
+tiene componentes positivas, por @eq-xb ninguna básica baja al crecer $x_q$, y $z$ crece sin límite
+por una arista que no termina.
+
+## El simplex revisado: lo que hace un solver {#sec-matricial-revisado}
+
+La tabla completa tiene una columna por variable y una fila por restricción. En un modelo real,
+con cientos de miles de variables, casi todos sus números son ceros, pero muchos se vuelven no ceros al
+pivotear, y actualizarla entera en cada iteración es un desperdicio: solo se usan la fila $z$, una
+columna y el lado derecho.
+
+El **simplex revisado** guarda solo la información de la base y calcula lo que necesita en cada
+iteración:
+
+1. multiplicadores: $y^{\mathsf T} = c_B^{\mathsf T} B^{-1}$;
+2. costos reducidos: $y^{\mathsf T} a_j - c_j$ para las no básicas (o para algunas), y elección de
+   la variable de entrada $q$;
+3. columna de entrada: $B^{-1} a_q$, y razón mínima con $B^{-1} b$;
+4. actualizar la base.
+
+En la práctica, un solver no calcula $B^{-1}$ explícitamente: en su lugar guarda una
+factorización de $B$ (por ejemplo, una factorización LU), la actualiza en los pivotes y la rehace
+de vez en cuando, aprovechando que $A$ tiene casi todos sus coeficientes en cero. Las mismas ideas
+sirven para el simplex dual.
+
+### El caso con el simplex revisado {#sec-matricial-revisado-caso}
+
+Resolvemos el caso desde el origen con esos cuatro pasos. No se escribe ninguna tabla: en cada
+iteración se guardan solo la base y $B^{-1}$. Para actualizar $B^{-1}$ usamos la operación de
+pivoteo del capítulo 2, aplicada solo a $B^{-1}$ y a la columna de entrada $B^{-1} a_q$: es más
+simple que invertir la nueva $B$, y es la misma idea de actualizar en vez de recalcular. Las columnas de $A$ son
+$a_1 = (2, 1, 3)$, $a_2 = (1, 2, 2)$ y, para las holguras, $u_1$, $u_2$ y $u_3$ (las columnas de la
+identidad).
+
+*Código en el lado J: `ej-05-01` (JuMP, Pyomo).*
+
+**Iteración 0: el origen.** La base es $x_B = (h_1, h_2, h_3)$, con $B = I$ y $B^{-1} = I$:
+
+$$
+x_B = B^{-1} b = \begin{bmatrix} 40\\ 50\\ 80 \end{bmatrix},
+\qquad
+c_B = \begin{bmatrix} 0\\ 0\\ 0 \end{bmatrix},
+\qquad
+y^{\mathsf T} = c_B^{\mathsf T} B^{-1} = \begin{bmatrix} 0 & 0 & 0 \end{bmatrix},
+\qquad
+z = c_B^{\mathsf T} x_B = 0 .
+$$
+
+Costos reducidos de las no básicas: $y^{\mathsf T} a_1 - c_1 = 0 - 40 = -40$ e
+$y^{\mathsf T} a_2 - c_2 = 0 - 30 = -30$. Entra $x_1$, el más negativo. Su columna es
+$B^{-1} a_1 = (2, 1, 3)$ y las razones con $x_B$ son $\tfrac{40}{2} = 20$, $\tfrac{50}{1} = 50$ y
+$\tfrac{80}{3} \approx 26{,}7$: sale $h_1$, la primera básica, y $x_1$ ocupa su lugar.
+
+Para actualizar $B^{-1}$, el pivote es la primera componente de $B^{-1} a_1$, el 2. Se divide la
+primera fila de $\big[B^{-1} \mid B^{-1} a_1\big]$ por 2 y, a cada una de las demás, se le resta
+esa fila multiplicada por su número en la columna, para dejar en cero el resto de la columna:
+
+$$
+\begin{aligned}
+\text{fila 1:}&\quad \tfrac12\,\big(1,\ 0,\ 0 \mid 2\big) = \big(\tfrac12,\ 0,\ 0 \mid 1\big)\\
+\text{fila 2:}&\quad \big(0,\ 1,\ 0 \mid 1\big) - 1\,\big(\tfrac12,\ 0,\ 0 \mid 1\big) = \big(-\tfrac12,\ 1,\ 0 \mid 0\big)\\
+\text{fila 3:}&\quad \big(0,\ 0,\ 1 \mid 3\big) - 3\,\big(\tfrac12,\ 0,\ 0 \mid 1\big) = \big(-\tfrac32,\ 0,\ 1 \mid 0\big)
+\end{aligned}
+$$
+
+A la izquierda de la barra queda la nueva $B^{-1}$; a la derecha, la columna de la identidad que
+corresponde a $x_1$ en su nueva posición.
+
+**Iteración 1: el vértice $(20, 0)$.** La base es $x_B = (x_1, h_2, h_3)$:
+
+$$
+B^{-1} = \begin{bmatrix} \tfrac12 & 0 & 0\\[2pt] -\tfrac12 & 1 & 0\\[2pt] -\tfrac32 & 0 & 1 \end{bmatrix},
+\qquad
+x_B = B^{-1} b = \begin{bmatrix} 20\\ 30\\ 20 \end{bmatrix},
+\qquad
+y^{\mathsf T} = \begin{bmatrix} 40 & 0 & 0 \end{bmatrix} B^{-1} = \begin{bmatrix} 20 & 0 & 0 \end{bmatrix},
+$$
+
+con $z = c_B^{\mathsf T} x_B = 40 \cdot 20 = 800$. Es la misma $B^{-1}$ que se obtuvo invirtiendo $B$
+en la @sec-matricial-inversa. Costos reducidos de las no básicas:
+$y^{\mathsf T} a_2 - c_2 = 20 \cdot 1 + 0 \cdot 2 + 0 \cdot 2 - 30 = -10$ e
+$y^{\mathsf T} u_1 - 0 = 20$. Entra $x_2$. Su columna es
+
+$$
+B^{-1} a_2 = \begin{bmatrix} \tfrac12 & 0 & 0\\[2pt] -\tfrac12 & 1 & 0\\[2pt] -\tfrac32 & 0 & 1 \end{bmatrix}
+\begin{bmatrix} 1\\ 2\\ 2 \end{bmatrix}
+= \begin{bmatrix} \tfrac12\\[2pt] \tfrac32\\[2pt] \tfrac12 \end{bmatrix},
+$$
+
+y las razones son $\tfrac{20}{1/2} = 40$, $\tfrac{30}{3/2} = 20$ y $\tfrac{20}{1/2} = 40$: sale
+$h_2$, la segunda básica. El pivote es $\tfrac32$, en la segunda fila:
+
+$$
+\begin{aligned}
+\text{fila 2:}&\quad \tfrac23\,\big(-\tfrac12,\ 1,\ 0 \mid \tfrac32\big) = \big(-\tfrac13,\ \tfrac23,\ 0 \mid 1\big)\\
+\text{fila 1:}&\quad \big(\tfrac12,\ 0,\ 0 \mid \tfrac12\big) - \tfrac12\,\big(-\tfrac13,\ \tfrac23,\ 0 \mid 1\big) = \big(\tfrac23,\ -\tfrac13,\ 0 \mid 0\big)\\
+\text{fila 3:}&\quad \big(-\tfrac32,\ 0,\ 1 \mid \tfrac12\big) - \tfrac12\,\big(-\tfrac13,\ \tfrac23,\ 0 \mid 1\big) = \big(-\tfrac43,\ -\tfrac13,\ 1 \mid 0\big)
+\end{aligned}
+$$
+
+**Iteración 2: el vértice $(10, 20)$.** La base es $x_B = (x_1, x_2, h_3)$, y $B^{-1}$ es la de la
+@sec-matricial-inversa. Con ella,
+
+$$
+x_B = B^{-1} b = \begin{bmatrix} 10\\ 20\\ 10 \end{bmatrix},
+\qquad
+y^{\mathsf T} = \begin{bmatrix} 40 & 30 & 0 \end{bmatrix} B^{-1} =
+\begin{bmatrix} \tfrac{50}{3} & \tfrac{20}{3} & 0 \end{bmatrix},
+$$
+
+y $z = c_B^{\mathsf T} x_B = 40 \cdot 10 + 30 \cdot 20 = 1.000$. Los costos reducidos de las no básicas son
+$y^{\mathsf T} u_1 - 0 = \tfrac{50}{3}$ e $y^{\mathsf T} u_2 - 0 = \tfrac{20}{3}$. Ninguno es
+negativo: **la solución es óptima**, y la cota $y^{\mathsf T} b = 1.000$ coincide con $z$. La @tbl-mat-revisado resume las iteraciones.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Cada parte de la tabla
+
+- **Fila $z$, bajo $x$:** costos reducidos $y^{\mathsf T} a_j - c_j$ ($a_j$: columna $j$ de $A$)
+- **Fila $z$, bajo $h$:** los multiplicadores $y^{\mathsf T} = c_B^{\mathsf T} B^{-1}$
+- **Fila $z$, lado derecho:** $z = y^{\mathsf T} b$
+- **Filas de restricción:** $B^{-1} a_j$ (razón mínima), $B^{-1}$ y $x_B = B^{-1} b$
+
+. . .
+
+$y^{\mathsf T} a_j$: lo que **valen**, a los precios $y$, los recursos de una unidad de $j$; $c_j$: lo que **deja**
+
+[Costo reducido negativo: deja más de lo que valen sus recursos, y conviene que entre.]{.alerta}
+
+## La inversa está en la tabla
+
+- En la tabla inicial, las columnas de las holguras son $I$; después de los pivotes, son $B^{-1}$
+- En la tabla óptima del caso, bajo $h_1$, $h_2$ y $h_3$:
+
+$$
+B^{-1} = \begin{bmatrix} \tfrac23 & -\tfrac13 & 0\\[2pt] -\tfrac13 & \tfrac23 & 0\\[2pt]
+-\tfrac43 & -\tfrac13 & 1 \end{bmatrix}
+$$
+
+. . .
+
+$$
+x_B = B^{-1} b = \begin{bmatrix} 10\\ 20\\ 10 \end{bmatrix},
+\qquad
+y^{\mathsf T} = c_B^{\mathsf T} B^{-1} = \begin{bmatrix} \tfrac{50}{3} & \tfrac{20}{3} & 0 \end{bmatrix},
+\qquad
+z = y^{\mathsf T} b = 1.000
+$$
+
+## Cualquier base, sin iterar
+
+Base de la primera iteración ($x_1$, $h_2$, $h_3$):
+
+$$
+B = \begin{bmatrix} 2 & 0 & 0\\ 1 & 1 & 0\\ 3 & 0 & 1 \end{bmatrix},
+\qquad
+B^{-1} = \begin{bmatrix} \tfrac12 & 0 & 0\\[2pt] -\tfrac12 & 1 & 0\\[2pt] -\tfrac32 & 0 & 1 \end{bmatrix},
+\qquad
+y^{\mathsf T} = \begin{bmatrix} 40 & 0 & 0 \end{bmatrix} B^{-1} = \begin{bmatrix} 20 & 0 & 0 \end{bmatrix}
+$$
+
+. . .
+
+- Costo reducido de $x_2$: $y^{\mathsf T} a_2 - c_2 = 20 \cdot 1 + 0 \cdot 2 + 0 \cdot 2 - 30 = -10$
+- Es el mismo $-10$ de la tabla que hizo entrar a $x_2$
+
+## Por qué funciona el simplex
+
+- **Optimalidad:** si ningún costo reducido es negativo, $y \ge 0$ e $y^{\mathsf T} A \ge c^{\mathsf T}$, y para toda $x$ factible
+
+$$
+c^{\mathsf T} x \quad\le\quad y^{\mathsf T} A\, x \quad\le\quad y^{\mathsf T} b = z_{\text{actual}}
+$$
+
+- **Termina:** hay finitas bases; $z$ sube en cada pivote no degenerado; la regla de Bland evita los ciclos
+- **No acotado:** si $B^{-1} a_q$ no tiene positivos, ninguna básica baja y $z$ crece sin límite
+
+## El simplex revisado: lo que hace un solver
+
+- Con cientos de miles de variables, la tabla está llena de ceros que se vuelven no ceros al pivotear
+- En cada iteración solo se usan la fila $z$, **una** columna y el lado derecho
+- El **simplex revisado** guarda solo la base y $B^{-1}$, y en cada iteración calcula:
+
+::: {.nonincremental}
+1. multiplicadores $y^{\mathsf T} = c_B^{\mathsf T} B^{-1}$
+2. costos reducidos $y^{\mathsf T} a_j - c_j$, y la variable de entrada $q$
+3. columna $B^{-1} a_q$ y razón mínima con $B^{-1} b$
+4. la base nueva
+:::
+
+. . .
+
+Un solver no calcula $B^{-1}$: guarda una **factorización LU** de $B$
+
+## El caso con el simplex revisado: iteración 0
+
+$a_1 = (2, 1, 3)$, $a_2 = (1, 2, 2)$; base $(h_1, h_2, h_3)$, con $B^{-1} = I$:
+
+$$
+x_B = \begin{bmatrix} 40\\ 50\\ 80 \end{bmatrix},
+\qquad
+y^{\mathsf T} = \begin{bmatrix} 0 & 0 & 0 \end{bmatrix},
+\qquad
+z = 0
+$$
+
+- Costos reducidos: $x_1$: $0 - 40 = -40$; $x_2$: $0 - 30 = -30$. **Entra $x_1$**
+- $B^{-1} a_1 = (2, 1, 3)$; razones $20$, $50$ y $26{,}7$. **Sale $h_1$**
+
+## Iteración 0: actualizar $B^{-1}$
+
+Pivote 2: se pivotea $\big[B^{-1} \mid B^{-1} a_1\big]$
+
+$$
+\begin{aligned}
+\text{fila 1:}&\quad \tfrac12\,\big(1,\ 0,\ 0 \mid 2\big) = \big(\tfrac12,\ 0,\ 0 \mid 1\big)\\
+\text{fila 2:}&\quad \big(0,\ 1,\ 0 \mid 1\big) - 1\,\big(\tfrac12,\ 0,\ 0 \mid 1\big) = \big(-\tfrac12,\ 1,\ 0 \mid 0\big)\\
+\text{fila 3:}&\quad \big(0,\ 0,\ 1 \mid 3\big) - 3\,\big(\tfrac12,\ 0,\ 0 \mid 1\big) = \big(-\tfrac32,\ 0,\ 1 \mid 0\big)
+\end{aligned}
+$$
+
+- A la izquierda de la barra, la nueva $B^{-1}$; a la derecha, la columna de $x_1$ en la identidad
+
+## Iteración 1: el vértice $(20, 0)$
+
+Base $(x_1, h_2, h_3)$:
+
+$$
+B^{-1} = \begin{bmatrix} \tfrac12 & 0 & 0\\[2pt] -\tfrac12 & 1 & 0\\[2pt] -\tfrac32 & 0 & 1 \end{bmatrix},
+\qquad
+x_B = \begin{bmatrix} 20\\ 30\\ 20 \end{bmatrix},
+\qquad
+y^{\mathsf T} = \begin{bmatrix} 20 & 0 & 0 \end{bmatrix},
+\qquad
+z = 800
+$$
+
+- Costos reducidos: $x_2$: $20 \cdot 1 + 0 \cdot 2 + 0 \cdot 2 - 30 = -10$; $h_1$: $20$. **Entra $x_2$**
+
+. . .
+
+$$
+B^{-1} a_2 = \begin{bmatrix} \tfrac12 & 0 & 0\\[2pt] -\tfrac12 & 1 & 0\\[2pt] -\tfrac32 & 0 & 1 \end{bmatrix}
+\begin{bmatrix} 1\\ 2\\ 2 \end{bmatrix}
+= \begin{bmatrix} \tfrac12\\[2pt] \tfrac32\\[2pt] \tfrac12 \end{bmatrix}
+$$
+
+- Razones $40$, $20$ y $40$. **Sale $h_2$**
+
+## Iteración 1: actualizar $B^{-1}$
+
+Pivote $\tfrac32$, en la segunda fila:
+
+$$
+\begin{aligned}
+\text{fila 2:}&\quad \tfrac23\,\big(-\tfrac12,\ 1,\ 0 \mid \tfrac32\big) = \big(-\tfrac13,\ \tfrac23,\ 0 \mid 1\big)\\
+\text{fila 1:}&\quad \big(\tfrac12,\ 0,\ 0 \mid \tfrac12\big) - \tfrac12\,\big(-\tfrac13,\ \tfrac23,\ 0 \mid 1\big) = \big(\tfrac23,\ -\tfrac13,\ 0 \mid 0\big)\\
+\text{fila 3:}&\quad \big(-\tfrac32,\ 0,\ 1 \mid \tfrac12\big) - \tfrac12\,\big(-\tfrac13,\ \tfrac23,\ 0 \mid 1\big) = \big(-\tfrac43,\ -\tfrac13,\ 1 \mid 0\big)
+\end{aligned}
+$$
+
+- Es la $B^{-1}$ de la tabla óptima
+
+## Iteración 2: el vértice $(10, 20)$
+
+Base $(x_1, x_2, h_3)$:
+
+$$
+x_B = B^{-1} b = \begin{bmatrix} 10\\ 20\\ 10 \end{bmatrix},
+\qquad
+y^{\mathsf T} = \begin{bmatrix} 40 & 30 & 0 \end{bmatrix} B^{-1} =
+\begin{bmatrix} \tfrac{50}{3} & \tfrac{20}{3} & 0 \end{bmatrix},
+\qquad
+z = 1.000
+$$
+
+- Costos reducidos: $h_1$: $\tfrac{50}{3}$; $h_2$: $\tfrac{20}{3}$. Ninguno es negativo: **óptima**
+- La cota $y^{\mathsf T} b = 1.000$ coincide con $z$
+
+## Las iteraciones del simplex revisado
+:::
+
+| Iteración | Base $x_B$ | $x_B = B^{-1} b$ | $y^{\mathsf T}$ | Costos reducidos | Entra | Sale | $z$ |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| 0 | $h_1$, $h_2$, $h_3$ | $40$, $50$, $80$ | $0$, $0$, $0$ | $x_1$: $-40$; $x_2$: $-30$ | $x_1$ | $h_1$ | $0$ |
+| 1 | $x_1$, $h_2$, $h_3$ | $20$, $30$, $20$ | $20$, $0$, $0$ | $x_2$: $-10$; $h_1$: $20$ | $x_2$ | $h_2$ | $800$ |
+| 2 | $x_1$, $x_2$, $h_3$ | $10$, $20$, $10$ | $\tfrac{50}{3}$, $\tfrac{20}{3}$, $0$ | $h_1$: $\tfrac{50}{3}$; $h_2$: $\tfrac{20}{3}$ | — | — | $1.000$ |
+
+: El caso con el simplex revisado, desde el origen. {#tbl-mat-revisado}
+
+::: {.content-visible when-profile="p"}
+- El mismo recorrido del capítulo 2, $(0, 0) \to (20, 0) \to (10, 20)$, con los **mismos números** que las tablas
+- Se guarda una matriz de $3 \times 3$ en lugar de una tabla de $4 \times 6$
+
+## Código en el lado J: `ej-05-01`
+
+Notebook ya ejecutado, con la solución, o para ejecutarlo y modificarlo en Colab:
+
+::: {.nonincremental}
+- **Julia (JuMP):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-05-01.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-05-01.ipynb)
+- **Python (Pyomo):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-05-01.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-05-01.ipynb)
+:::
+
+## Variables con cota superior
+
+- Una cota $x_j \le u_j$ escrita como fila agrega una restricción y agranda la base
+- El **simplex con variables acotadas** lleva las cotas aparte: $0 \le x_j \le u_j$
+- Una no básica vale **cero o su cota**; en su cota se reemplaza por el **complemento** $\bar x_j = u_j - x_j$
+
+. . .
+
+La razón mínima tiene **tres casos**:
+
+1. Una básica **baja a cero**: sale, como siempre
+2. Una básica **sube hasta su cota**: sale, y queda en su cota
+3. La que entra **llega a su propia cota**: [no hay pivote]{.alerta}; cambian el signo de su columna, el lado derecho y $z$
+
+## A lo más 8 escritorios: $x_1 \le 8$
+
+:::: {.columns}
+::: {.column width="56%"}
+| Base | $\bar x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $40$ | $-30$ | $0$ | $0$ | $0$ | $320$ |
+| $h_1$ | $-2$ | $1$ | $1$ | $0$ | $0$ | $24$ |
+| $h_2$ | $-1$ | $2$ | $0$ | $1$ | $0$ | $42$ |
+| $h_3$ | $-3$ | $2$ | $0$ | $0$ | $1$ | $56$ |
+
+: Entra $x_1$ y llega a su cota (razones 20, 50, 26,7; cota 8). {#tbl-p-mat-cota1 .simplex entra="x_2" sale="h_2"}
+
+| Base | $\bar x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $25$ | $0$ | $0$ | $15$ | $0$ | $950$ |
+| $h_1$ | $-\tfrac{3}{2}$ | $0$ | $1$ | $-\tfrac{1}{2}$ | $0$ | $3$ |
+| $x_2$ | $-\tfrac{1}{2}$ | $1$ | $0$ | $\tfrac{1}{2}$ | $0$ | $21$ |
+| $h_3$ | $-2$ | $0$ | $0$ | $-1$ | $1$ | $14$ |
+
+: Sale $h_2$: óptima. {#tbl-p-mat-cota2 .simplex}
+:::
+::: {.column width="44%"}
+![](../figures-a/fig-05-01.svg){width=100%}
+
+- Óptimo $(8, 21)$, $z = 950$
+- 25 bajo $\bar x_1$: [precio sombra de la cota]{.alerta}
+- Como fila: mismo recorrido, **cuatro filas y dos pivotes**
+:::
+::::
+
+## Código en el lado J: `ej-05-02`
+
+Notebook ya ejecutado, con la solución, o para ejecutarlo y modificarlo en Colab:
+
+::: {.nonincremental}
+- **Julia (JuMP):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-05-02.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-05-02.ipynb)
+- **Python (Pyomo):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-05-02.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-05-02.ipynb)
+:::
+
+## ¿Cuántas iteraciones? El cubo de Klee-Minty
+:::
+
+::: {.content-hidden when-profile="p"}
+
+**Los mismos números que las tablas.** El recorrido es el del capítulo 2,
+$(0, 0) \to (20, 0) \to (10, 20)$, y cada número calculado está en las tablas @tbl-spx-t0,
+@tbl-spx-t1 y @tbl-spx-t2: $B^{-1}$ bajo las holguras, $y^{\mathsf T}$ en la fila $z$ bajo las
+holguras, los costos reducidos en la fila $z$, $B^{-1} a_q$ en la columna pivote y $x_B$ en el lado
+derecho. La diferencia está en lo que se guarda y se actualiza: una
+matriz de $3 \times 3$ en lugar de una tabla de $4 \times 6$. En un caso tan pequeño el ahorro es
+mínimo. En un modelo con cientos de miles de variables, el simplex revisado actualiza solo $B^{-1}$
+(o su factorización) y una columna $B^{-1} a_q$ por iteración, en lugar de todas las columnas de la
+tabla.
+
+## Variables con cota superior {#sec-matricial-acotadas}
+
+Muchos modelos limitan una variable por sí sola: una demanda máxima, la capacidad de una máquina
+dedicada a un producto. Suponga que Collao Maderas puede vender **a lo más 8 escritorios por
+semana**: $x_1 \le 8$. Escrita como restricción, la cota agrega una fila y una holgura,
+$x_1 + h_4 = 8$, y la base pasa de $3 \times 3$ a $4 \times 4$. En un modelo con miles de
+variables acotadas, la matriz básica crecería en miles de filas que solo dicen «esta variable no
+pasa de tal número». El **simplex con variables acotadas** no las escribe como filas: lleva las
+cotas aparte, $0 \le x_j \le u_j$, y las revisa en la razón mínima.
+
+**La idea.** En el simplex de los capítulos anteriores, una variable no básica vale cero. Con cotas,
+una no básica puede valer **cero o su cota** $u_j$. Para no cambiar las reglas, una variable que
+está en su cota se reemplaza por su **complemento** $\bar x_j = u_j - x_j$, lo que falta para la
+cota, que también va de 0 a $u_j$ y vale cero cuando $x_j = u_j$. Así, toda no básica vuelve a valer
+cero.
+
+**La razón mínima, con tres casos.** Al crecer la variable que entra, en $t$, el avance se detiene
+en el primero de estos tres:
+
+1. **Una básica baja a cero.** Es la razón mínima de siempre: sale esa básica.
+2. **Una básica sube hasta su cota.** Si la columna de entrada tiene un coeficiente negativo en la
+   fila de una básica con cota $u_i$, esa básica sube; llega a su cota cuando $t$ es lo que le
+   falta dividido por el valor absoluto del coeficiente. Sale de la base, y queda en su cota: se
+   reemplaza por su complemento.
+3. **La que entra llega a su propia cota.** Si $t$ alcanza $u_q$ antes que los otros dos casos, no
+   hay pivote: la variable pasa de cero a su cota sin entrar a la base. Se reemplaza por su
+   complemento, y en la tabla solo cambian el signo de su columna, el lado derecho y $z$.
+
+**Por ecuaciones.** Desde el origen, entra $x_1$, el de costo reducido más negativo ($-40$). Al
+crecer $x_1$, $h_1 = 40 - 2x_1$ llega a cero en 20, $h_2 = 50 - x_1$ en 50 y $h_3 = 80 - 3x_1$ en
+$\tfrac{80}{3} \approx 26{,}7$. Pero la cota llega antes: $x_1$ se detiene en 8 (caso 3), sin que
+salga ninguna básica. El punto pasa a $(8, 0)$, con $z = 320$, y las holguras bajan a $h_1 = 24$,
+$h_2 = 42$ y $h_3 = 56$.
+
+**En tabla.** Con $x_1 = 8 - \bar x_1$, la columna de $x_1$ cambia de signo y se convierte en la de
+$\bar x_1$, y al lado derecho se le resta 8 veces la columna original: $40 - 8 \cdot 2 = 24$,
+$50 - 8 = 42$, $80 - 8 \cdot 3 = 56$ y, en la fila $z$, $0 - 8 \cdot (-40) = 320$. La base no cambió:
+
+| Base | $\bar x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $40$ | $-30$ | $0$ | $0$ | $0$ | $320$ |
+| $h_1$ | $-2$ | $1$ | $1$ | $0$ | $0$ | $24$ |
+| $h_2$ | $-1$ | $2$ | $0$ | $1$ | $0$ | $42$ |
+| $h_3$ | $-3$ | $2$ | $0$ | $0$ | $1$ | $56$ |
+
+: Con a lo más 8 escritorios: $x_1$ llega a su cota sin pivote y se reemplaza por $\bar x_1 = 8 - x_1$. {#tbl-mat-cota1 .simplex entra="x_2" sale="h_2"}
+
+El 40 bajo $\bar x_1$ dice que dejar de fabricar un escritorio bajaría $z$ en 40: con $x_1$ en su
+cota, el costo reducido de su complemento es positivo, y no conviene alejarse de ella. Entra $x_2$
+($-30$). No tiene cota, y las razones son $\tfrac{24}{1} = 24$, $\tfrac{42}{2} = 21$ y
+$\tfrac{56}{2} = 28$: sale $h_2$ (caso 1), con un pivote ordinario:
+
+| Base | $\bar x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $25$ | $0$ | $0$ | $15$ | $0$ | $950$ |
+| $h_1$ | $-\tfrac{3}{2}$ | $0$ | $1$ | $-\tfrac{1}{2}$ | $0$ | $3$ |
+| $x_2$ | $-\tfrac{1}{2}$ | $1$ | $0$ | $\tfrac{1}{2}$ | $0$ | $21$ |
+| $h_3$ | $-2$ | $0$ | $0$ | $-1$ | $1$ | $14$ |
+
+: Con a lo más 8 escritorios: sale $h_2$, entra $x_2$; tabla óptima. {#tbl-mat-cota2 .simplex}
+
+![Con a lo más 8 escritorios: $x_1$ llega a su cota sin pivote, $(0, 0) \to (8, 0)$, y después entra $x_2$ hasta el armado, $(8, 0) \to (8, 21)$.](../figures-a/fig-05-01.svg){#fig-05-01 width=70%}
+
+La fila $z$ no tiene negativos: la tabla es óptima. Como $\bar x_1 = 0$, $x_1 = 8$; además
+$x_2 = 21$, $h_1 = 3$ y $h_3 = 14$, con $z = 950$ M\$/semana (@fig-05-01). El 25 bajo $\bar x_1$ es
+el **precio sombra de la cota**: un escritorio más de demanda valdría 25 M\$/semana, los 40 que deja
+menos los 15 del medio estante que se deja de fabricar para liberar su hora de armado. Con $x_1 \le 9$,
+el óptimo es $(9;\ 20{,}5)$ con $z = 975$, 25 M\$ más.
+
+Con la cota escrita como fila, el recorrido es el mismo, $(0, 0) \to (8, 0) \to (8, 21)$, pero
+con cuatro filas y dos pivotes: en el primero sale $h_4$. Con la cota aparte, la tabla conserva sus
+tres filas y el primer paso no pivotea. Por eso los lenguajes de modelamiento distinguen las cotas
+de una variable de sus restricciones: en JuMP, `@variable(modelo, 0 <= x1 <= 8)`; en Pyomo,
+`bounds=(0, 8)`.
+
+*Código en el lado J: `ej-05-02` (JuMP, Pyomo).*
+
+## ¿Cuántas iteraciones? El cubo de Klee-Minty {#sec-matricial-iteraciones}
+
+El simplex visita solo algunos vértices, pero ¿cuántos en el peor caso? Hay modelos construidos para
+que la regla del costo reducido más negativo los visite **todos**. El más conocido es el **cubo de
+Klee-Minty** [@klee1972], una región con forma de cubo deformado. Con $D$ variables, una versión
+escalada es:
+
+:::
+
+$$
+\begin{aligned}
+\max\quad & z = 2^{D-1}\,x_1 + 2^{D-2}\,x_2 + \dots + 2\,x_{D-1} + x_D\\
+\text{s.a.}\quad & x_1 \le 5\\
+& 4\,x_1 + x_2 \le 25\\
+& 8\,x_1 + 4\,x_2 + x_3 \le 125\\
+& \qquad\vdots\\
+& 2^{D}\,x_1 + 2^{D-1}\,x_2 + \dots + 4\,x_{D-1} + x_D \le 5^{D}\\
+& x_1,\ \dots,\ x_D \ge 0
+\end{aligned}
+$$ {#eq-klee-minty}
+
+::: {.content-visible when-profile="p"}
+- $2^D$ vértices; desde el origen, con el costo reducido **más negativo**, el simplex los visita **todos**
+
+## Dos variables: el cuadrilátero
+
+:::: {.columns}
+::: {.column width="55%"}
+![](../figures-a/fig-05-02.svg){width=100%}
+:::
+::: {.column width="45%"}
+$$
+\begin{alignedat}{5}
+\max\quad & z ={} & 2\,x_1 & {}+{} & x_2\\
+\text{s.a.}\quad &  & x_1 &  &  & {}\le{} & 5\\
+ &  & 4\,x_1 & {}+{} & x_2 & {}\le{} & 25\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0
+\end{alignedat}
+$$
+
+- $(0, 0) \to (5, 0) \to (5, 5) \to (0, 25)$
+- $z$: 0, 10, 15 y 25
+- Tres iteraciones; entrando $x_2$, **una** bastaba
+:::
+::::
+
+## Tres variables: el cubo deformado
+
+:::: {.columns}
+::: {.column width="55%"}
+![](../figures-a/fig-05-03.svg){width=100%}
+:::
+::: {.column width="45%"}
+- Primero los cuatro vértices del **piso** ($x_3 = 0$)
+- Sube a $(0, 25, 25)$ y recorre los cuatro del **techo** en orden inverso, hasta $(0, 0, 125)$
+- $z$: 0, 20, 30, 50, 75, 95, 105 y 125
+- **Siete** iteraciones; el óptimo es vecino del origen
+:::
+::::
+
+## Peor caso y caso típico
+
+- Cada variable nueva **duplica** los vértices
+- Con 50 variables: $2^{50} - 1$, más de mil billones de iteraciones
+- En la práctica no ocurre: los modelos reales se resuelven en muchas menos iteraciones que vértices
+
+. . .
+
+[El peor caso es malo; eso no significa que el método sea lento.]{.alerta}
+
+## Código en el lado J: `ej-05-03`
+
+Notebook ya ejecutado, con la solución, o para ejecutarlo y modificarlo en Colab:
+
+::: {.nonincremental}
+- **Julia (JuMP):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-05-03.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-05-03.ipynb)
+- **Python (Pyomo):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-05-03.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-05-03.ipynb)
+:::
+
+## Métodos de punto interior
+
+- El simplex camina por el **borde**, de vértice en vértice; los métodos de punto interior avanzan **por dentro**
+- Pocas iteraciones, cada una más cara; en modelos muy grandes suelen ser más rápidos
+- Los solvers los ofrecen como alternativa (métodos de **barrera**)
+- Desventaja: no aprovechan una solución casi óptima; para **reoptimizar**, el simplex dual
+- Terminan en un punto que no es vértice: los solvers completan con iteraciones de simplex
+
+## El escalamiento afín: la idea
+
+- Forma estándar y puntos **estrictamente interiores**: todas las componentes, holguras incluidas, mayores que cero
+- Punto de partida: $x^0 = (5,\ 5,\ 25,\ 35,\ 55)$, con $z = 350$
+- Moverse en la dirección de $c$, sin salir de $A\,x = b$ y sin acercarse demasiado al borde
+- Cambio de unidades con $D = \operatorname{diag}(x^k)$: el punto actual queda en $(1, 1, 1, 1, 1)$, a la misma distancia de todos los bordes
+
+## Las fórmulas
+:::
+
+::: {.content-hidden when-profile="p"}
+
+En la restricción $i$, la variable $x_i$ tiene coeficiente 1, cada variable anterior $x_j$ tiene
+coeficiente $2^{i-j+1}$ y el lado derecho es $5^i$. La región tiene $2^D$ vértices, como un cubo de
+$D$ dimensiones. El óptimo es $(0, \dots, 0, 5^D)$, con $z = 5^D$, y el simplex que parte del origen
+con la regla del costo reducido más negativo visita los $2^D$ vértices: $2^D - 1$ iteraciones.
+
+*Código en el lado J: `ej-05-03` (JuMP, Pyomo).*
+
+**Dos variables.** Con $D = 2$, la región es un cuadrilátero:
+
+$$
+\begin{alignedat}{5}
+\max\quad & z ={} & 2\,x_1 & {}+{} & x_2\\
+\text{s.a.}\quad &  & x_1 &  &  & {}\le{} & 5\\
+ &  & 4\,x_1 & {}+{} & x_2 & {}\le{} & 25\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0
+\end{alignedat}
+$$
+
+Desde el origen, el simplex con esa regla recorre los cuatro vértices (@fig-05-02):
+
+$$
+(0, 0) \to (5, 0) \to (5, 5) \to (0, 25),
+$$
+
+con $z$ igual a 0, 10, 15 y 25: tres iteraciones, cuando el óptimo $(0, 25)$ es vecino del origen y
+una sola iteración habría bastado (entrando $x_2$ primero).
+
+![El cuadrilátero de Klee-Minty: el simplex recorre sus cuatro vértices.](../figures-a/fig-05-02.svg){#fig-05-02 width=60%}
+
+**Tres variables.** Con $D = 3$, la región es un cubo deformado:
+
+$$
+\begin{alignedat}{6}
+\max\quad & z ={} & 4\,x_1 & {}+{} & 2\,x_2 & {}+{} & x_3\\
+\text{s.a.}\quad &  & x_1 &  &  &  &  & {}\le{} & 5\\
+ &  & 4\,x_1 & {}+{} & x_2 &  &  & {}\le{} & 25\\
+ &  & 8\,x_1 & {}+{} & 4\,x_2 & {}+{} & x_3 & {}\le{} & 125\\
+ &  & x_1 & ,\  & x_2 & ,\  & x_3 & {}\ge{} & 0
+\end{alignedat}
+$$
+
+Desde el origen, el simplex recorre primero los cuatro vértices del piso ($x_3 = 0$), que son los
+del cuadrilátero de dos variables, sube y recorre los cuatro del techo en el orden inverso
+(@fig-05-03):
+
+$$
+\begin{aligned}
+&(0, 0, 0) \to (5, 0, 0) \to (5, 5, 0) \to (0, 25, 0)\\
+\to\ &(0, 25, 25) \to (5, 5, 65) \to (5, 0, 85) \to (0, 0, 125),
+\end{aligned}
+$$
+
+con $z$ igual a 0, 20, 30, 50, 75, 95, 105 y 125: siete iteraciones para ocho vértices, cuando el
+óptimo $(0, 0, 125)$ es vecino del origen.
+
+![El cubo de Klee-Minty con tres variables: el simplex recorre sus ocho vértices, primero los del piso y después los del techo.](../figures-a/fig-05-03.svg){#fig-05-03 width=70%}
+
+Cada variable nueva duplica los vértices y el simplex los visita todos: con 50 variables serían
+$2^{50} - 1$, más de mil billones de iteraciones.
+
+En la práctica es raro: los modelos reales suelen resolverse en muchas menos iteraciones que los
+vértices que tienen. El cubo de Klee-Minty muestra que el peor caso es malo, no que el método sea
+lento.
+
+## Métodos de punto interior {#sec-matricial-interior}
+
+El simplex camina por el borde de la región factible, de vértice en vértice. Los **métodos de punto
+interior** avanzan por dentro de la región, siguiendo una trayectoria que se acerca al óptimo sin
+tocar el borde hasta el final. Hacen pocas iteraciones, cada una más cara (resolver un sistema de
+ecuaciones grande), y en modelos muy grandes pueden ser más rápidos que el simplex. Por eso los
+solvers los ofrecen como alternativa: Gurobi los llama métodos de barrera y suele correrlos en paralelo
+con otros algoritmos, como el simplex dual (capítulo 3).^[Gurobi, parámetro `Method`: para un modelo
+lineal, la opción por defecto suele correr varios algoritmos a la vez, según los hilos disponibles,
+y usa el primero que termina.
+<https://docs.gurobi.com/projects/optimizer/en/current/reference/parameters.html#method>.]
+
+Tienen una desventaja: no pueden aprovechar una solución casi óptima como punto de
+partida [@koberstein2005, p. 2]. Cuando hay que volver a resolver un
+modelo con un cambio pequeño (una restricción nueva, un dato distinto), el simplex dual parte de la
+tabla anterior y termina en pocas iteraciones. Además, el punto interior entrega un punto cercano al
+óptimo que no es un vértice; para obtener una solución básica (y su tabla, con multiplicadores y
+costos reducidos) los solvers suelen completar el trabajo con iteraciones de simplex.
+
+### Un ejemplo: el escalamiento afín {#sec-matricial-afin}
+
+El método de punto interior más simple de explicar es el **escalamiento afín**. Lo aplicamos al
+caso solo para ver la idea: los solvers usan métodos más elaborados (los métodos de barrera, que
+trabajan a la vez con la solución y con los multiplicadores). Trabaja con la forma estándar,
+$\max\ c^{\mathsf T}x$ con $A\,x = b$, $x \ge 0$, y con puntos **estrictamente interiores**: todas
+las componentes de $x$, holguras incluidas, mayores que cero.
+
+**El punto de partida.** Tomamos $x_1 = 5$ y $x_2 = 5$. Sus holguras son
+$h_1 = 40 - 15 = 25$, $h_2 = 50 - 15 = 35$ y $h_3 = 80 - 25 = 55$, todas positivas:
+
+$$
+x^0 = (5,\ 5,\ 25,\ 35,\ 55), \qquad A\,x^0 = b, \qquad z = 40 \cdot 5 + 30 \cdot 5 = 350 .
+$$
+
+**La idea.** Para mejorar $z$ conviene moverse en la dirección de $c$, pero sin salir de
+$A\,x = b$ y sin acercarse demasiado al borde ($x_j = 0$). Una variable que está cerca de cero
+(una restricción casi copada, si es una holgura) tiene poco espacio para moverse. El escalamiento
+afín cambia las unidades para que el punto actual quede a la misma distancia de todos los bordes:
+mide cada variable en múltiplos de su valor actual, con la matriz diagonal
+
+$$
+D = \operatorname{diag}(x^k) =
+\begin{bmatrix} x^k_1 & & \\ & \ddots & \\ & & x^k_5 \end{bmatrix}.
+$$
+
+En esas unidades el punto actual es $(1, 1, 1, 1, 1)$. Allí se avanza en la dirección de $c$
+(escalada, $D\,c$) **proyectada** sobre las direcciones que no cambian $A\,x$, y se vuelve a las
+unidades originales. El resultado son tres fórmulas:
+
+:::
+
+$$
+w = \left(A\,D^2 A^{\mathsf T}\right)^{-1} A\,D^2 c,
+\qquad
+r = c - A^{\mathsf T} w,
+\qquad
+d = D^2 r .
+$$ {#eq-afin}
+
+::: {.content-visible when-profile="p"}
+- $w$ hace el papel de los **multiplicadores**; $r_j$ es el costo reducido con el signo cambiado
+- $d$ sube las variables con $r_j > 0$; con el factor $(x^k_j)^2$, una variable cerca de cero se mueve poco
+- $A\,d = 0$ (se sigue en $A\,x = b$) y $c^{\mathsf T} d = r^{\mathsf T} D^2 r \ge 0$ ($z$ no empeora)
+
+. . .
+
+El paso se detiene antes del borde, en una fracción $\gamma = 0{,}9$ de la razón mínima:
+
+$$
+t_{\max} = \min_{j\,:\,d_j < 0} \frac{x^k_j}{-d_j},
+\qquad
+x^{k+1} = x^k + 0{,}9\,t_{\max}\,d
+$$
+
+## Primera iteración
+
+Con $D = \operatorname{diag}(5, 5, 25, 35, 55)$:
+
+$$
+A\,D^2 A^{\mathsf T} = \begin{bmatrix} 750 & 100 & 200\\ 100 & 1.350 & 175\\ 200 & 175 & 3.350 \end{bmatrix},
+\qquad
+A\,D^2 c = \begin{bmatrix} 2.750\\ 2.500\\ 4.500 \end{bmatrix},
+\qquad
+w \approx (3{,}18;\ 1{,}48;\ 1{,}08)
+$$
+
+. . .
+
+$$
+\begin{aligned}
+r &\approx (28{,}93;\ 21{,}71;\ {-3{,}18};\ {-1{,}48};\ {-1{,}08}),\\
+d &\approx (723{,}23;\ 542{,}79;\ {-1.989{,}26};\ {-1.808{,}82};\ {-3.255{,}29})
+\end{aligned}
+$$
+
+- Suben $x_1$ y $x_2$; bajan las tres holguras
+
+## Primera iteración: el paso
+
+- Razones de las holguras: $\tfrac{25}{1.989{,}26} \approx 0{,}01257$, $\tfrac{35}{1.808{,}82} \approx 0{,}01935$ y $\tfrac{55}{3.255{,}29} \approx 0{,}01690$
+- La menor es la del corte: $t_{\max} \approx 0{,}01257$ y $t = 0{,}9\,t_{\max} \approx 0{,}01131$
+
+. . .
+
+$$
+x^1 \approx (13{,}18;\ 11{,}14;\ 2{,}50;\ 14{,}54;\ 18{,}18),
+\qquad z \approx 861{,}39
+$$
+
+- La holgura del corte queda en $2{,}5$, el 10 % de su valor anterior: cerca de la recta, sin tocarla
+
+## Las iteraciones siguientes
+:::
+
+::: {.content-hidden when-profile="p"}
+
+El vector $w$ hace el papel de los multiplicadores, y $r_j = c_j - w^{\mathsf T} a_j$ es el costo
+reducido de la variable $j$ con el signo cambiado. La dirección $d$ aumenta las variables con
+$r_j > 0$ (las que dejan más de lo que valen sus recursos) y disminuye las demás, y el factor
+$(x^k_j)^2$ hace que una variable cercana a cero se mueva poco. Además, $A\,d = 0$, de modo que
+$x^k + t\,d$ cumple $A\,x = b$ para todo $t$, y $c^{\mathsf T} d = r^{\mathsf T} D^2 r \ge 0$, de
+modo que $z$ no empeora.
+
+**El paso.** Si $t$ crece, alguna variable con $d_j < 0$ llega a cero. El paso más largo posible
+es una razón mínima, como en el simplex, pero el método se detiene antes del borde, en una
+fracción $\gamma$ de ese paso. Usamos $\gamma = 0{,}9$:
+
+$$
+t_{\max} = \min_{j\,:\,d_j < 0} \frac{x^k_j}{-d_j},
+\qquad
+x^{k+1} = x^k + 0{,}9\,t_{\max}\,d .
+$$
+
+**Primera iteración.** Con $D = \operatorname{diag}(5, 5, 25, 35, 55)$:
+
+$$
+A\,D^2 A^{\mathsf T} = \begin{bmatrix} 750 & 100 & 200\\ 100 & 1.350 & 175\\ 200 & 175 & 3.350 \end{bmatrix},
+\qquad
+A\,D^2 c = \begin{bmatrix} 2.750\\ 2.500\\ 4.500 \end{bmatrix}.
+$$
+
+Al resolver el sistema, $w \approx (3{,}18;\ 1{,}48;\ 1{,}08)$. Entonces
+
+$$
+\begin{aligned}
+r &\approx (28{,}93;\ 21{,}71;\ {-3{,}18};\ {-1{,}48};\ {-1{,}08}),\\
+d &\approx (723{,}23;\ 542{,}79;\ {-1.989{,}26};\ {-1.808{,}82};\ {-3.255{,}29}).
+\end{aligned}
+$$
+
+Las dos variables de decisión suben y las tres holguras bajan. Las razones de las holguras son
+$\tfrac{25}{1.989{,}26} \approx 0{,}01257$, $\tfrac{35}{1.808{,}82} \approx 0{,}01935$ y
+$\tfrac{55}{3.255{,}29} \approx 0{,}01690$: la menor es la de $h_1$ (el corte), $t_{\max} \approx
+0{,}01257$ y $t \approx 0{,}01131$. El nuevo punto es
+
+$$
+x^1 \approx (13{,}18;\ 11{,}14;\ 2{,}50;\ 14{,}54;\ 18{,}18),
+\qquad z \approx 861{,}39 .
+$$
+
+La holgura del corte quedó en $2{,}5$, el 10 % de su valor anterior: el punto se acercó a la recta
+del corte sin tocarla.
+
+**Las iteraciones siguientes** repiten el cálculo. Cada una resuelve un sistema de $3 \times 3$
+con decimales, así que los números de la @tbl-mat-afin se calcularon con un computador y se
+redondearon a dos decimales.
+
+*Código en el lado J: `ej-05-04` (JuMP, Pyomo).*
+
+:::
+
+| $k$ | $x_1$ | $x_2$ | $z$ | $w_1$ | $w_2$ | $w_3$ |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| 0 | $5{,}00$ | $5{,}00$ | $350{,}00$ | $3{,}18$ | $1{,}48$ | $1{,}08$ |
+| 1 | $13{,}18$ | $11{,}14$ | $861{,}39$ | $17{,}00$ | $3{,}49$ | $1{,}17$ |
+| 2 | $10{,}07$ | $19{,}24$ | $980{,}06$ | $16{,}54$ | $6{,}62$ | $0{,}10$ |
+| 3 | $10{,}03$ | $19{,}88$ | $997{,}54$ | $16{,}66$ | $6{,}67$ | $0{,}00$ |
+| 4 | $9{,}99$ | $19{,}99$ | $999{,}49$ | $16{,}67$ | $6{,}67$ | $0{,}00$ |
+| 5 | $10{,}00$ | $19{,}99$ | $999{,}87$ | $16{,}67$ | $6{,}67$ | $0{,}00$ |
+| 6 | $10{,}00$ | $20{,}00$ | $999{,}97$ | $16{,}67$ | $6{,}67$ | $0{,}00$ |
+| 7 | $10{,}00$ | $20{,}00$ | $999{,}99$ | $16{,}67$ | $6{,}67$ | $0{,}00$ |
+
+: Escalamiento afín desde $(5, 5)$, con $\gamma = 0{,}9$; $w$ calculado en $x^k$. {#tbl-mat-afin}
+
+::: {.content-visible when-profile="p"}
+## Por dentro de la región
+
+:::: {.columns}
+::: {.column width="55%"}
+![](../figures-a/fig-05-04.svg){width=100%}
+:::
+::: {.column width="45%"}
+- **No pasa por vértices**: corta por dentro, y $z$ sube en cada iteración
+- **No llega exactamente**: se acerca a $(10, 20)$ sin tocarlo
+- **$w$ se acerca a los multiplicadores** $\tfrac{50}{3}$, $\tfrac{20}{3}$ y 0
+- En dos variables gana el simplex; el punto interior, en modelos **muy grandes**
+:::
+::::
+
+## Código en el lado J: `ej-05-04`
+
+Notebook ya ejecutado, con la solución, o para ejecutarlo y modificarlo en Colab:
+
+::: {.nonincremental}
+- **Julia (JuMP):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-05-04.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-05-04.ipynb)
+- **Python (Pyomo):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-05-04.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-05-04.ipynb)
+:::
+
+## Discusión
+
+- **Una base lo determina todo:** solución, $z$, multiplicadores y costos reducidos salen de $B^{-1}$
+- **El óptimo se justifica con los multiplicadores:** no negativos, cubren la función objetivo y la cota coincide con $z$
+- **Dos maneras del mismo simplex:** el revisado calcula solo lo que necesita
+- **Por el borde o por dentro:** el simplex termina en un vértice exacto; el escalamiento afín se acerca sin llegar
+- **Peor caso y caso típico:** exponencial en el peor caso, eficiente en la práctica
+
+## Resumen
+
+- $x_B = B^{-1} b$, $z = c_B^{\mathsf T} B^{-1} b$, $y^{\mathsf T} = c_B^{\mathsf T} B^{-1}$, costos reducidos $y^{\mathsf T} a_j - c_j$
+- Las columnas de las holguras contienen $B^{-1}$: cualquier tabla se escribe desde su base
+- Sin costos reducidos negativos, $c^{\mathsf T}x \le y^{\mathsf T}b$ para toda $x$ factible: óptima
+- Termina: finitas bases, $z$ no retrocede (Bland para la degeneración)
+- Simplex revisado: guarda $B^{-1}$ (un solver, una factorización) y pivotea $\big[B^{-1} \mid B^{-1} a_q\big]$
+- Variables acotadas: no básica en cero o en su cota ($\bar x_j = u_j - x_j$); tres casos en la razón mínima
+- Klee-Minty: el simplex puede visitar **todos** los vértices
+- Escalamiento afín: $D = \operatorname{diag}(x^k)$, $d = D^2 (c - A^{\mathsf T} w)$, se detiene antes del borde
+
+## Para seguir
+
+::: {.nonincremental}
+- **Lado A:** capítulo 5 completo
+- **Lado B:** ejercicios del capítulo 5
+- **Lado J:** código de `ej-05-01` (simplex revisado), `ej-05-02` (variables con cota superior), `ej-05-03` (Klee-Minty) y `ej-05-04` (escalamiento afín), en JuMP y Pyomo
+:::
+:::
+
+::: {.content-hidden when-profile="p"}
+
+![El escalamiento afín avanza por dentro de la región, desde $(5, 5)$ hacia el óptimo $(10, 20)$, sin tocar el borde.](../figures-a/fig-05-04.svg){#fig-05-04 width=70%}
+
+Tres cosas se ven en la tabla y en la @fig-05-04. El método **no pasa por vértices**: corta por
+dentro de la región, y $z$ sube en cada iteración. **No llega exactamente** al óptimo: se acerca a
+$(10, 20)$ sin tocarlo, porque cada paso se detiene antes del borde; después de siete iteraciones,
+$z$ está a menos de $0{,}01$ de 1.000. Y **$w$ se acerca a los multiplicadores**
+$\tfrac{50}{3} \approx 16{,}67$, $\tfrac{20}{3} \approx 6{,}67$ y 0 de la tabla óptima. Como el punto final no es
+un vértice, los solvers terminan con iteraciones de simplex para obtener la base óptima. En un
+modelo de dos variables el simplex gana (dos iteraciones, exactas); la ventaja de los métodos de
+punto interior aparece en modelos muy grandes.
+
+## Discusión {#sec-matricial-discusion}
+
+- **Una base lo determina todo.** Conocida la base óptima, la solución, $z$, los multiplicadores y
+  los costos reducidos salen de $B^{-1}$. El análisis de sensibilidad (capítulo 7) consiste en
+  preguntar qué pasa con esas fórmulas cuando cambia $b$ o $c$.
+- **La justificación del óptimo es la de los multiplicadores.** No hay que confiar en el algoritmo:
+  basta verificar que los multiplicadores son no negativos, que cubren la función objetivo y que la
+  cota coincide con $z$.
+- **Dos maneras de hacer el mismo simplex.** El simplex revisado recorre los mismos vértices que la
+  tabla y calcula los mismos números, pero solo los que necesita: $B^{-1}$, los multiplicadores,
+  los costos reducidos y una columna.
+- **Por el borde o por dentro.** El simplex salta de vértice en vértice y termina en uno, con su base
+  y sus multiplicadores exactos. El escalamiento afín corta por dentro de la región y se acerca al
+  óptimo sin llegar; sus estimaciones $w$ se acercan a los multiplicadores.
+- **Peor caso y caso típico.** El simplex puede ser exponencial en el peor caso y es eficiente en la
+  práctica. Los métodos de punto interior lo complementan en modelos muy grandes; el simplex dual
+  domina cuando hay que reoptimizar.
+
+## Resumen {#sec-matricial-resumen}
+
+- Con la matriz básica $B$: $x_B = B^{-1} b$, $z = c_B^{\mathsf T} B^{-1} b$, multiplicadores
+  $y^{\mathsf T} = c_B^{\mathsf T} B^{-1}$ y costos reducidos $y^{\mathsf T} a_j - c_j$.
+- En una tabla que partió con holguras como base, las columnas de las holguras contienen $B^{-1}$.
+- Cualquier tabla se puede escribir desde su base, sin repetir las iteraciones.
+- Si ningún costo reducido es negativo, $c^{\mathsf T}x \le y^{\mathsf T}b$ para toda solución
+  factible: la solución es óptima. El método termina porque hay finitas bases y $z$ no retrocede
+  (con la regla de Bland para la degeneración).
+- El simplex revisado guarda solo $B^{-1}$ (un solver guarda una factorización de $B$) y en cada
+  iteración calcula $x_B$, $y^{\mathsf T}$, los costos reducidos y la columna $B^{-1} a_q$; $B^{-1}$
+  se actualiza con un pivoteo sobre $\big[B^{-1} \mid B^{-1} a_q\big]$. En el caso recorre los
+  mismos vértices que la tabla, con los mismos números.
+- El simplex con variables acotadas lleva las cotas $x_j \le u_j$ aparte: una no básica vale cero o
+  su cota (y entonces se usa su complemento $u_j - x_j$), y la razón mínima tiene tres casos: una
+  básica baja a cero, una básica sube hasta su cota o la que entra llega a la suya, sin pivote. La
+  base no crece con las cotas.
+- El cubo de Klee-Minty obliga al simplex a visitar todos los vértices; en la práctica, el simplex
+  suele visitar una pequeña parte de ellos.
+- Los métodos de punto interior avanzan por dentro de la región. El escalamiento afín escala con
+  $D = \operatorname{diag}(x^k)$, avanza en la dirección $d = D^2 (c - A^{\mathsf T} w)$ y se
+  detiene antes del borde; en el caso, desde $(5, 5)$, se acerca a $(10, 20)$ sin llegar a él.
+
+:::

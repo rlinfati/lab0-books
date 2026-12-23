@@ -1,0 +1,397 @@
+# ¿Y ahora qué? {#sec-siguiente}
+
+<!-- Archivo de origen común: lado A (libro) y lado P (slides, perfil "p"). Bloques content-hidden when-profile="p" = solo libro; content-visible when-profile="p" = solo slides; lo que está fuera de ambos aparece en los dos. -->
+
+::: {.content-hidden when-profile="p"}
+
+Este libro abrió la caja negra del solver: usted sabe ahora cómo se resuelve un modelo lineal, cómo
+se encuentra el primer vértice, cómo se prueba que una solución es óptima (o que no hay solución), qué significan los
+precios sombra y hasta dónde valen. Este capítulo final mira hacia adelante. Cada sección presenta
+una familia de problemas o de métodos en que lo aprendido es la base, con lo justo para reconocerla
+y saber qué buscar; varias son tema de otros cuadernos de esta serie.
+
+Al terminar este capítulo usted será capaz de:
+
+- explicar por qué un modelo con variables enteras no se resuelve con el simplex solo, y cómo lo
+  usan la ramificación y acotamiento y los planes de corte;
+- nombrar los problemas de redes y grafos, y el algoritmo específico de cada uno;
+- reconocer los 21 problemas de Karp en situaciones de Ingeniería Industrial, y los métodos que se
+  usan cuando un solver no alcanza;
+- relacionar la dualidad lineal con las condiciones de optimalidad de la optimización no lineal.
+
+## Cuando las variables deben ser enteras {#sec-siguiente-enteras}
+
+En el caso de Collao Maderas el óptimo fue entero, $(10, 20)$, pero eso fue suerte. Con 41 horas de
+corte el óptimo es $(\tfrac{32}{3}, \tfrac{59}{3})$: diez escritorios y dos tercios no se pueden
+fabricar. Redondear no basta: el punto redondeado puede no ser factible o estar lejos del mejor
+plan entero.
+
+Los métodos para modelos enteros parten de la **relajación lineal**: el mismo modelo sin exigir
+enteros. Su óptimo es una cota de lo mejor que se puede lograr con enteros (exigir más no puede
+mejorar $z$). Si sale entero, es el óptimo; si no, hay dos maneras de seguir.
+
+**Ramificación y acotamiento** (*branch and bound*). Si una variable sale fraccionaria, por ejemplo
+$x_1 = \tfrac{32}{3} \approx 10{,}67$, el problema se divide en dos: uno con $x_1 \le 10$ y otro con
+$x_1 \ge 11$. Ningún plan entero queda fuera, y el punto fraccionario queda excluido de los dos.
+Cada rama solo cambia una cota de una variable, y una cota no necesita una fila nueva (capítulo 5).
+Si una rama resulta infactible, su certificado (capítulo 6) prueba que se puede descartar.
+Cada subproblema se resuelve y, si hace falta, se vuelve a dividir. Si la cota de un subproblema no es
+mejor que un plan entero ya encontrado, no hace falta seguir dividiéndolo [@wolsey2020, cap. 7].
+
+**Planes de corte.** En lugar de dividir, se agrega una restricción que todos los planes enteros
+cumplen y que el óptimo fraccionario no cumple: una **desigualdad válida** que "corta" ese punto.
+Con 41 horas de corte, sumar las restricciones del corte y del armado da
+$3x_1 + 3x_2 \le 91$, es decir, $x_1 + x_2 \le 30{,}33$. Como $x_1 + x_2$ es entero en un plan
+entero, se puede redondear: $x_1 + x_2 \le 30$. Ningún plan entero se pierde, pero el punto
+$(\tfrac{32}{3}, \tfrac{59}{3})$, con $x_1 + x_2 = \tfrac{91}{3}$, queda fuera. Se agrega el corte y
+se vuelve a resolver: el nuevo óptimo es $(11, 19)$, con $z = 1.010$ M\$/semana, y ya es entero.
+
+*Código en el lado J: `ej-08-01` (JuMP, Pyomo).*
+
+Aquí se juntan las ideas del libro:
+
+- **El simplex dual.** Cada subproblema de la ramificación, y cada modelo con un corte nuevo, es el
+  anterior con una restricción más que el óptimo anterior no cumple: como el contrato del
+  capítulo 7. La tabla anterior sigue cumpliendo el criterio de optimalidad, y el simplex dual
+  parte de ella sin fase 1, en pocas iteraciones. Por eso es el método de los solvers en este
+  contexto (capítulo 3) [@koberstein2005, p. 2].^[En ramificación y acotamiento, «the dual simplex
+  method is typically far superior to the primal simplex method». Por omisión, Gurobi suele usar el simplex dual para la relajación de la raíz de un modelo entero (parámetro `Method`:
+  <https://docs.gurobi.com/projects/optimizer/en/current/reference/parameters.html#method>).]
+- **Las cotas.** La relajación da una cota, y el valor que entrega el simplex dual en cada
+  iteración también es una cota válida (capítulo 6). Con ellas se descartan subproblemas sin
+  terminar de resolverlos.
+
+Los solvers modernos suelen combinar las dos ideas: agregan cortes en los subproblemas de la ramificación
+(**ramificación y corte**, *branch and cut*) [@wolsey2020, caps. 8 y 9]. El modelamiento con variables enteras y binarias, y
+estos métodos, son tema de otro cuaderno de esta serie.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Lo que ya sabe hacer
+
+- Cómo se **resuelve** un modelo lineal: simplex primal, dual y fase 1
+- Cómo se **prueba** que una solución es óptima: los multiplicadores y el dual
+- Qué significan los **precios sombra** y **hasta dónde** valen
+
+. . .
+
+Lo aprendido es la base de otras familias de problemas y métodos: varias son tema de otros cuadernos de esta serie.
+
+## Cuando las variables deben ser enteras
+
+- En el caso, el óptimo $(10, 20)$ fue entero por suerte
+- Con 41 h de corte: $(\tfrac{32}{3}, \tfrac{59}{3})$; diez escritorios y dos tercios no se fabrican
+- [Redondear no basta: el punto redondeado puede ser infactible o estar lejos del mejor plan entero.]{.alerta}
+
+. . .
+
+- **Relajación lineal:** el mismo modelo sin exigir enteros; su óptimo es una **cota**
+- Si sale entero, es el óptimo; si no, hay dos maneras de seguir
+
+## Ramificación y acotamiento
+
+- $x_1 = \tfrac{32}{3} \approx 10{,}67$: dos subproblemas, uno con $x_1 \le 10$ y otro con $x_1 \ge 11$
+- Ningún plan entero queda fuera; el punto fraccionario, de los dos
+- Cada subproblema se resuelve y, si hace falta, se vuelve a dividir
+- Si su cota no es mejor que un plan entero ya encontrado, **no se sigue dividiendo**
+
+## Planes de corte
+
+- Una **desigualdad válida**: la cumplen todos los planes enteros y no el óptimo fraccionario
+- Con 41 h de corte, corte + armado: $3x_1 + 3x_2 \le 91$, es decir, $x_1 + x_2 \le 30{,}33$
+- $x_1 + x_2$ es entero en un plan entero: $x_1 + x_2 \le 30$
+- $(\tfrac{32}{3}, \tfrac{59}{3})$, con $x_1 + x_2 = \tfrac{91}{3}$, queda fuera; con el corte, el óptimo es $(11, 19)$, $z = 1.010$: entero
+
+## Código en el lado J: `ej-08-01`
+
+Notebook ya ejecutado, con la solución, o para ejecutarlo y modificarlo en Colab:
+
+::: {.nonincremental}
+- **Julia (JuMP):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-08-01.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-08-01.ipynb)
+- **Python (Pyomo):** [ver ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-08-01.html) · [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-08-01.ipynb)
+:::
+
+## Aquí se juntan las ideas del libro
+
+- **El simplex dual:** cada subproblema, y cada corte, agrega una restricción que el óptimo anterior no cumple, como el contrato del capítulo 7; parte de la tabla anterior, sin fase 1
+- **Las cotas:** la relajación, y cada iteración del simplex dual, dan cotas válidas; con ellas se descartan subproblemas
+- Los solvers combinan las dos ideas: **ramificación y corte**
+- Modelos enteros y binarios: tema de otro cuaderno de esta serie
+:::
+
+::: {.content-hidden when-profile="p"}
+
+## Redes y grafos {#sec-siguiente-redes}
+
+Muchos problemas de logística y de planificación ocurren en una **red**: nodos (plantas, bodegas,
+clientes) unidos por arcos (rutas, tuberías, tareas). Los de flujos son modelos lineales con una
+estructura especial: con datos enteros, sus vértices son enteros, y el simplex se especializa en el
+**simplex de redes**, mucho más rápido que la tabla general [@ahuja1993]. Cada problema tiene,
+además, un algoritmo propio, que suele enseñarse por separado:
+
+- **transporte** (*transportation*): esquina noroeste o Vogel, para partir; MODI o *stepping
+  stone*, para mejorar;
+- **asignación** (*assignment*): método húngaro [@kuhn1955];
+- **camino más corto** (*shortest path*): Dijkstra, Bellman-Ford, Floyd-Warshall;
+- **flujo máximo** (*maximum flow*): Ford-Fulkerson;
+- **flujo de costo mínimo** (*minimum cost flow*) y **transbordo** (*transshipment*): simplex de
+  redes;
+- **árbol de expansión mínima** (*minimum spanning tree*): Kruskal, Prim;
+- **gestión de proyectos** (*project management*): CPM, PERT.
+
+Para todos ellos hay algoritmos cuyo tiempo crece como un polinomio del tamaño de la red: son
+problemas «fáciles», aunque la red tenga miles de nodos.
+
+## Problemas combinatorios {#sec-siguiente-combinatorios}
+
+Otros problemas clásicos se modelan con variables enteras o binarias y son difíciles: el tiempo que
+necesitan los métodos exactos puede crecer muy rápido con el tamaño. En 1972, Richard Karp mostró
+que 21 problemas combinatorios conocidos son equivalentes en un sentido preciso: o todos tienen un
+algoritmo cuyo tiempo crece como un polinomio del tamaño de los datos, o ninguno lo tiene
+[@karp1972]. Hoy se los llama **NP-completos**, y nadie ha encontrado ese algoritmo para ninguno.
+
+La @fig-08-01 muestra los 21 problemas de Karp: parte de la satisfacibilidad y cada línea es una
+**reducción**, una manera de escribir cualquier caso del problema de la izquierda como un caso del
+de la derecha [@karp1972, pp. 94–97]. Si el de la derecha tuviera un algoritmo rápido, el de la
+izquierda también lo tendría. Karp los planteó como preguntas de sí o no («¿hay un plan que cueste a
+lo más $k$?»); la versión de optimización es al menos igual de difícil. La lista dice, con el
+número de Karp, dónde aparece cada uno en Empresas Collao o en Ingeniería Industrial.
+
+![Los 21 problemas de Karp: cada línea escribe el problema de la izquierda como un caso del de la derecha. El número es el de la lista original.](../figures-a/fig-08-01.svg){#fig-08-01}
+
+1. **Satisfacibilidad.** Un rol de turnos que cumpla reglas como «si trabaja de noche, no trabaja la mañana siguiente».
+2. **Programación entera 0-1.** Todo modelo con decisiones de sí o no; los otros veinte caben en él.
+3. **Clique.** El mayor grupo de productos que pueden ir en una misma línea, compatibles todos entre sí.
+4. **Empaquetamiento de conjuntos.** Más viajes especiales de Collao Buses sin que dos usen el mismo bus o conductor.
+5. **Cobertura de nodos.** Menos inspectores en cruces, con uno en algún extremo de cada tramo.
+6. **Cobertura de conjuntos.** Menos turnos que cubran todas las horas del centro de llamados de Collao Servicios.
+7. **Conjunto de nodos de retroalimentación.** Menos estaciones de control para que todo circuito de reproceso pase por una.
+8. **Conjunto de arcos de retroalimentación.** Menos preferencias de orden que ignorar para que la secuencia de productos no tenga ciclos.
+9. **Circuito hamiltoniano dirigido.** Ruta de reparto de Collao Alimentos, con calles de un sentido, que visita a cada cliente una vez y vuelve a la planta.
+10. **Circuito hamiltoniano no dirigido.** La misma ruta, con calles de doble sentido.
+11. **Satisfacibilidad con a lo más 3 literales por cláusula.** El rol de turnos del 1, con reglas de a lo más tres condiciones cada una.
+12. **Número cromático.** Menos horarios para capacitaciones, sin juntar dos con asistentes comunes.
+13. **Cobertura por cliques.** Menos lotes de producción, con productos compatibles todos entre sí en cada lote.
+14. **Cobertura exacta.** Servicios de Collao Buses que cubran cada viaje exactamente una vez.
+15. **Conjunto de impacto** (*hitting set*). Bodegas elegidas de modo que cada zona de reparto quede con exactamente una de sus candidatas.
+16. **Árbol de Steiner.** La red de riego más corta de Collao Agro que llegue a ciertos potreros.
+17. **Emparejamiento tridimensional.** Tríos operario–máquina–turno, cada uno en exactamente un trío.
+18. **Mochila.** Proyectos de Collao Finanzas cuyos montos sumen justo el presupuesto.
+19. **Secuenciación de trabajos.** Orden de los pedidos en una máquina con la menor multa por atraso.
+20. **Partición.** Dos camiones con exactamente la misma carga.
+21. **Corte máximo.** Dos turnos que dejen separados la mayor cantidad posible de pares de trabajadores en conflicto.
+
+**Fácil y difícil están cerca.** Asignar parejas persona–tarea es fácil, pero asignar tríos (17) es
+difícil; el árbol de expansión mínima es fácil, pero el de Steiner (16), que conecta solo algunos
+nodos, es difícil; el camino más corto es fácil, pero el circuito que pasa por todos los nodos (9 y
+10) es difícil. Otros clásicos contienen alguno de la lista: el **empaquetamiento** (*bin packing*)
+contiene la partición, el **vendedor viajero** (*traveling salesman*) el circuito hamiltoniano y la
+**programación de tareas** (*scheduling*) la secuenciación.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Redes y grafos
+
+Flujos: modelos lineales con **vértices enteros** y el **simplex de redes**. Cada problema tiene su algoritmo:
+
+::: {.nonincremental}
+- **Transporte:** esquina noroeste o Vogel; MODI o *stepping stone*
+- **Asignación:** método húngaro
+- **Camino más corto:** Dijkstra, Bellman-Ford, Floyd-Warshall
+- **Flujo máximo:** Ford-Fulkerson
+- **Flujo de costo mínimo y transbordo:** simplex de redes
+- **Árbol de expansión mínima:** Kruskal, Prim
+- **Gestión de proyectos:** CPM, PERT
+:::
+
+[Todos tienen algoritmos polinomiales: son problemas **fáciles**.]{.alerta}
+
+## Problemas combinatorios
+
+- Karp (1972): 21 problemas son equivalentes: o todos tienen un algoritmo polinomial, o ninguno
+- Hoy se llaman **NP-completos**; nadie ha encontrado ese algoritmo
+- En la figura, cada línea escribe el problema de la izquierda como un caso del de la derecha
+
+## Los 21 problemas de Karp
+
+![](../figures-a/fig-08-01.svg){fig-align="center" width="95%"}
+
+## Los 21 en Empresas Collao (1 de 3)
+
+| N.º | Problema | Dónde aparece |
+|---:|:---|:---|
+| 1 | Satisfacibilidad | Rol de turnos que cumpla reglas «si…, entonces…» |
+| 2 | Programación entera 0-1 | Todo modelo de sí o no; los otros caben en él |
+| 3 | Clique | Mayor grupo de productos compatibles entre sí |
+| 4 | Empaquetamiento de conjuntos | Más viajes sin compartir bus ni conductor |
+| 5 | Cobertura de nodos | Menos inspectores, uno en algún extremo de cada tramo |
+| 6 | Cobertura de conjuntos | Menos turnos que cubran todas las horas |
+| 7 | Nodos de retroalimentación | Menos estaciones de control que corten todo reproceso |
+
+## Los 21 en Empresas Collao (2 de 3)
+
+| N.º | Problema | Dónde aparece |
+|---:|:---|:---|
+| 8 | Arcos de retroalimentación | Menos preferencias de orden que ignorar, sin ciclos |
+| 9 | Circuito hamiltoniano dirigido | Ruta de reparto con calles de un sentido |
+| 10 | Circuito hamiltoniano no dirigido | Lo mismo, con calles de doble sentido |
+| 11 | Satisfacibilidad con a lo más 3 literales por cláusula | Reglas de a lo más tres condiciones |
+| 12 | Número cromático | Menos horarios de capacitación sin choques |
+| 13 | Cobertura por cliques | Menos lotes de productos compatibles |
+| 14 | Cobertura exacta | Cada viaje cubierto exactamente una vez |
+
+## Los 21 en Empresas Collao (3 de 3)
+
+| N.º | Problema | Dónde aparece |
+|---:|:---|:---|
+| 15 | Conjunto de impacto | Exactamente una bodega por zona de reparto |
+| 16 | Árbol de Steiner | Red de riego más corta a ciertos potreros |
+| 17 | Emparejamiento tridimensional | Tríos operario–máquina–turno |
+| 18 | Mochila | Proyectos que sumen justo el presupuesto |
+| 19 | Secuenciación de trabajos | Orden de pedidos con la menor multa |
+| 20 | Partición | Dos camiones con la misma carga |
+| 21 | Corte máximo | Dos turnos que separen el máximo de conflictos |
+
+## Fácil y difícil están cerca
+
+- Asignar **parejas** es fácil; asignar **tríos** (17), difícil
+- El árbol de expansión mínima es fácil; el de **Steiner** (16), difícil
+- El camino más corto es fácil; el **circuito** que pasa por todos los nodos (9, 10), difícil
+
+. . .
+
+Otros clásicos: **empaquetamiento** (*bin packing*) contiene la partición; **vendedor viajero**, el circuito hamiltoniano; **programación de tareas**, la secuenciación
+:::
+
+::: {.content-hidden when-profile="p"}
+
+## Cuando el solver no alcanza: heurísticas {#sec-siguiente-heuristicas}
+
+Para un modelo entero grande, un solver puede tardar más de lo disponible. Hay otras herramientas:
+
+- **heurísticas y metaheurísticas:** procedimientos que encuentran buenas soluciones rápido, sin
+  garantizar el óptimo (búsqueda local, recocido simulado, búsqueda tabú, algoritmos genéticos);
+- **algoritmos de aproximación:** heurísticas con una garantía, como "la solución cuesta a lo más el
+  doble del óptimo";
+- **programación dinámica:** dividir el problema en etapas y resolverlo de atrás hacia adelante,
+  útil en problemas como la mochila o el tamaño de lote.
+
+Aun sin el óptimo, lo aprendido sirve: la cota de la relajación lineal dice cuán lejos puede estar
+una solución heurística del mejor plan posible.
+
+## Más allá de lo lineal {#sec-siguiente-no-lineal}
+
+Cuando la función objetivo o las restricciones no son lineales (costos con economías de escala,
+riesgo de una cartera de inversiones, pérdidas en una red eléctrica), el modelo es de **optimización
+no lineal**. El óptimo ya no está necesariamente en un vértice, y el simplex no sirve
+directamente. Pero las ideas de este libro se generalizan:
+
+- los multiplicadores simplex se convierten en **multiplicadores de Lagrange**, que siguen siendo
+  precios sombra: cuánto mejora el objetivo al relajar una restricción;
+- las holguras complementarias forman parte de las **condiciones de Karush-Kuhn-Tucker** (KKT), las
+  condiciones de optimalidad de la optimización no lineal [@boyd2004, pp. 243–244];
+- en los problemas **convexos**, donde un óptimo local es global, esas condiciones bastan para
+  certificar el óptimo, como los multiplicadores en un modelo lineal. Los métodos de punto interior
+  del capítulo 5 también se aplican en ese contexto.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Cuando el solver no alcanza: heurísticas
+
+- **Heurísticas y metaheurísticas:** buenas soluciones rápido, sin garantizar el óptimo (búsqueda local, recocido simulado, búsqueda tabú, algoritmos genéticos)
+- **Algoritmos de aproximación:** con una garantía, como «a lo más el doble del óptimo»
+- **Programación dinámica:** por etapas, de atrás hacia adelante (mochila, tamaño de lote)
+
+. . .
+
+[La cota de la relajación lineal dice cuán lejos puede estar una solución heurística del mejor plan.]{.alerta}
+
+## Más allá de lo lineal
+
+- Costos con economías de escala, riesgo de una cartera, pérdidas en una red eléctrica: **optimización no lineal**
+- El óptimo ya no está necesariamente en un vértice
+- Los multiplicadores simplex pasan a ser **multiplicadores de Lagrange**, que siguen siendo precios sombra
+- Las holguras complementarias son parte de las **condiciones KKT**
+- En problemas **convexos**, esas condiciones certifican el óptimo; los métodos de punto interior también se usan
+:::
+
+::: {.content-hidden when-profile="p"}
+
+## Para seguir {#sec-siguiente-seguir}
+
+- **Practique con el lado B.** Los ejercicios recorren cada método con otras divisiones de Empresas
+  Collao. Hacer a mano dos o tres tablas por método es la mejor manera de que las reglas tengan
+  sentido.
+- **Compare con el solver.** Resuelva sus ejercicios en el lado J y compare: el valor óptimo, la
+  solución, los precios sombra, los costos reducidos y los rangos deben coincidir con los que
+  calculó a mano, salvo por las convenciones de signo.
+- **Lea el informe de sensibilidad con otros ojos.** Cada número del informe es ahora una fórmula
+  conocida: $y^{\mathsf T} = c_B^{\mathsf T} B^{-1}$, $y^{\mathsf T} a_j - c_j$, los rangos de los
+  lados derechos, en que $B^{-1} b \ge 0$, y los de los coeficientes de $z$, en que los costos
+  reducidos no son negativos.
+- **Desconfíe de un precio sombra sin rango.** Una recomendación del tipo «conviene una hora más
+  de corte» debe decir hasta cuántas horas vale.
+
+## Discusión {#sec-siguiente-discusion}
+
+- **El modelo lineal es la base.** Los métodos para modelos enteros resuelven relajaciones lineales;
+  los de redes son simplex especializados; las condiciones de optimalidad no lineales generalizan la
+  dualidad.
+- **Las cotas son tan valiosas como las soluciones.** Una cota dice cuánto se puede ganar todavía;
+  sin ella, no se sabe si vale la pena seguir buscando.
+- **Estructura antes que fuerza.** Reconocer que un problema es de redes, convexo o un problema
+  combinatorio conocido ahorra más tiempo que un computador más rápido.
+- **Fácil y difícil están cerca.** Asignar parejas es fácil y asignar tríos es difícil; conectar
+  todos los nodos es fácil y conectar solo algunos es difícil. Antes de buscar un algoritmo, conviene
+  saber de qué lado está el problema.
+
+## Resumen {#sec-siguiente-resumen}
+
+- Los modelos enteros se resuelven con relajaciones lineales: ramificación y acotamiento, planes de
+  corte (desigualdades válidas que cortan el óptimo fraccionario) y su combinación, ramificación y
+  corte. El simplex dual reoptimiza cada relajación desde la anterior.
+- Los problemas de flujos en redes tienen vértices enteros y se resuelven con el simplex de redes;
+  cada problema de redes tiene además su algoritmo específico (Vogel y MODI, húngaro, Dijkstra,
+  Ford-Fulkerson, Kruskal, CPM…).
+- Karp mostró en 1972, con reducciones que parten de la satisfacibilidad, que 21
+  problemas combinatorios son equivalentes en dificultad (NP-completos); entre ellos, la mochila,
+  la cobertura de conjuntos y el circuito hamiltoniano. Cuando el solver no alcanza, se usan
+  heurísticas, algoritmos de aproximación o programación dinámica.
+- En la optimización no lineal, los multiplicadores de Lagrange y las condiciones KKT generalizan
+  los precios sombra y las holguras complementarias.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Cómo seguir estudiando
+
+- **Practique con el lado B:** dos o tres tablas a mano por método
+- **Compare con el solver** en el lado J: óptimo, solución, precios sombra, costos reducidos y rangos, salvo convenciones de signo
+- **Lea el informe de sensibilidad con otros ojos:** $y^{\mathsf T} = c_B^{\mathsf T} B^{-1}$, $y^{\mathsf T} a_j - c_j$, rangos en que $B^{-1} b \ge 0$ (lados derechos) o los costos reducidos no son negativos (coeficientes de $z$)
+- [Desconfíe de un precio sombra sin rango.]{.alerta}
+
+## Discusión
+
+- **El modelo lineal es la base:** relajaciones para enteros, simplex especializados para redes, dualidad generalizada en lo no lineal
+- **Las cotas son tan valiosas como las soluciones:** dicen cuánto se puede ganar todavía
+- **Estructura antes que fuerza:** reconocer el tipo de problema ahorra más que un computador más rápido
+- **Fácil y difícil están cerca:** antes de buscar un algoritmo, sepa de qué lado está el problema
+
+## Resumen
+
+- Enteros: relajaciones lineales, **ramificación y acotamiento**, **planes de corte** y ramificación y corte; el simplex dual reoptimiza
+- Redes: casos del flujo de costo mínimo, con vértices enteros y el simplex de redes; cada problema tiene su algoritmo
+- Karp (1972): 21 problemas **NP-completos**; cuando el solver no alcanza, heurísticas, aproximación o programación dinámica
+- No lineal: multiplicadores de Lagrange y condiciones KKT
+
+## Para seguir
+
+::: {.nonincremental}
+- **Lado A:** capítulo 8 completo
+- **Lado B:** ejercicios del capítulo 8
+- **Lado J:** código de `ej-08-01` (la versión entera del caso, con 41 h de corte), en JuMP y Pyomo
+:::
+:::

@@ -1,0 +1,341 @@
+# Anatomía y clasificación de modelos {#sec-b-anatomia}
+
+Ejercicios del capítulo 3 del lado A.
+
+## Ejercicios desarrollados {#sec-b-anatomia-desarrollados}
+
+::: {#exr-b-clas-precio}
+## El precio de las empanadas
+
+Collao Alimentos quiere fijar el precio de la docena de empanadas en sus locales. El área
+comercial estimó que, a un precio de $p$ M\$ por docena, se venden $q = 1.000 - 50\,p$ docenas
+por día. Producir una docena cuesta **6 M\$**.
+
+a) Escriba la utilidad diaria en función del precio, con sus unidades.
+b) Encuentre el precio que maximiza la utilidad, la cantidad vendida y la utilidad máxima.
+c) Clasifique el modelo: ¿es lineal?, ¿tiene restricciones activas?, ¿es convexo?
+:::
+
+**Solución.**
+
+**a)** La variable de decisión es $p$, el precio de una docena [M\$/docena]. La utilidad diaria
+es el margen por docena por la cantidad vendida, (M\$/docena) · (docenas/día) = M\$/día:
+
+$$
+\max \  u(p) = (p - 6)\,(1.000 - 50\,p) \qquad [\text{M\$/día}]
+$$ {#eq-b-clas-precio}
+
+**b)** Derivando e igualando a cero:
+
+$$
+u'(p) = (1.000 - 50\,p) - 50\,(p - 6) = 1.300 - 100\,p = 0
+\quad\Longrightarrow\quad p^* = 13 \text{ M\$/docena}.
+$$
+
+A ese precio se venden $1.000 - 650 = 350$ docenas por día y la utilidad es
+$u(13) = 7 \cdot 350 = 2.450$ M\$/día.
+
+**c)** El modelo es **no lineal**: la utilidad contiene el término $-50\,p^2$, porque el precio y
+la cantidad dependen de la misma decisión (si el precio lo fijara el mercado, la utilidad sería
+lineal en la cantidad). En rigor el precio y la demanda no pueden ser negativos
+($0 \le p \le 20$), pero el óptimo $p^* = 13$ queda lejos de esos límites: las restricciones **no
+están activas** y, cerca del óptimo, el modelo se comporta como uno sin restricciones. La función $u(p)$ es una
+parábola hacia abajo, es decir, **cóncava**; como se maximiza una función cóncava sobre un
+intervalo (conjunto convexo), el modelo es **convexo** y el óptimo encontrado es global. La
+@fig-b-03-01 compara $u(p)$ con una función convexa y con una no convexa.
+
+![Funciones convexa, cóncava (la utilidad $u(p)$) y no convexa.](../figures-b/fig-b-03-01.svg){#fig-b-03-01 width=90%}
+
+La relación $q = 1.000 - 50\,p$ es una estimación: con otra estimación el precio óptimo cambia, y
+conviene probar varias (supuesto de certeza).
+
+*Código en el lado J: `eb-03-01` (JuMP, Pyomo).*
+
+::: {#exr-b-clas-acuicola}
+## Una tanda de alimento para salmones
+
+La planta de Collao Acuícola en Puerto Montt prepara una tanda de **exactamente 10 toneladas**
+de base proteica para alimento de salmones, mezclando **harina de pescado** (65 % de proteína,
+1,5 MM\$/t) y **harina de soya** (45 % de proteína, 0,5 MM\$/t). La tanda debe tener **al menos
+5,3 toneladas de proteína** (53 %), y en bodega quedan solo **8 toneladas** de harina de pescado.
+
+a) Plantee un modelo para minimizar el costo de la tanda.
+b) Escriba un modelo equivalente de **máximo**, con **solo desigualdades $\le$** y variables no
+   negativas.
+c) Resuelva e interprete la solución.
+:::
+
+**Solución.**
+
+**a)** Con $x_1$ = toneladas de harina de pescado y $x_2$ = toneladas de harina de soya en la
+tanda [t]:
+
+$$
+\begin{alignedat}{5}
+\min \quad & c ={} & 1{,}5\,x_1 & {}+{} & 0{,}5\,x_2 &  &  & \quad [\text{MM\$/tanda}]\\
+\text{s.a.} \quad &  & 0{,}65\,x_1 & {}+{} & 0{,}45\,x_2 & {}\ge{} & 5{,}3 & \quad [\text{t de proteína/tanda}]\\
+ &  & x_1 & {}+{} & x_2 & {}={} & 10 & \quad [\text{t/tanda}]\\
+ &  & x_1 &  &  & {}\le{} & 8 & \quad [\text{t de harina de pescado/tanda}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{t/tanda}]
+\end{alignedat}
+$$ {#eq-b-clas-acuicola}
+
+**b)** Es un problema de mínimo, con una restricción $\ge$ y una igualdad. Se cambia el signo de
+la función objetivo ($\min c = -\max(-c)$), se multiplica la restricción de proteína por $-1$ y
+la igualdad se escribe como dos desigualdades:
+
+$$
+\begin{alignedat}{5}
+\max \quad & w ={} & -1{,}5\,x_1 & {}-{} & 0{,}5\,x_2 &  &  & \quad [\text{MM\$/tanda}]\\
+\text{s.a.} \quad &  & -0{,}65\,x_1 & {}-{} & 0{,}45\,x_2 & {}\le{} & -5{,}3 & \quad [\text{t de proteína/tanda}]\\
+ &  & x_1 & {}+{} & x_2 & {}\le{} & 10 & \quad [\text{t/tanda}]\\
+ &  & -x_1 & {}-{} & x_2 & {}\le{} & -10 & \quad [\text{t/tanda}]\\
+ &  & x_1 &  &  & {}\le{} & 8 & \quad [\text{t de harina de pescado/tanda}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{t/tanda}]
+\end{alignedat}
+$$ {#eq-b-clas-acuicola-max}
+
+**c)** Ambos modelos tienen la misma solución óptima: **4 toneladas de harina de pescado y 6 de
+soya**. El costo mínimo es $c^* = 1{,}5 \cdot 4 + 0{,}5 \cdot 6 = 9$ MM\$ por tanda, y el segundo
+modelo entrega $w^* = -9$, como corresponde. La proteína queda justo en el mínimo
+($0{,}65 \cdot 4 + 0{,}45 \cdot 6 = 5{,}3$ t) y sobran 4 toneladas de harina de pescado en bodega.
+
+La harina de pescado es más cara, así que se usa solo la necesaria para alcanzar la proteína
+exigida. Las formas equivalentes no cambian la solución, solo la escritura: la igualdad
+(exactamente 10 t) es natural en una mezcla, y escribirla como dos desigualdades es correcto pero
+menos legible.
+
+*Código en el lado J: `eb-03-02` (modelo de mínimo) y `eb-03-04` (forma de máximo) (JuMP, Pyomo).*
+
+::: {#exr-b-clas-closets}
+## Closets y cocinas para una constructora
+
+Una constructora le encarga a Collao Maderas **closets** y **muebles de cocina** para un
+edificio. Cada mueble se entrega completo el mismo día en que se fabrica. La máquina de corte
+CNC dispone de **10 horas por día**; un closet usa **3 horas** y una cocina, **1 hora**. El
+armado dispone de **20 horas por día**; un closet usa **3 horas** y una cocina, **5 horas**. La
+utilidad es de **400 M\$** por closet y **500 M\$** por cocina.
+
+a) Plantee el modelo entero.
+b) Resuelva la relajación lineal y compare los redondeos con el óptimo entero.
+:::
+
+**Solución.**
+
+**a)** Con $x_1$ = closets por día y $x_2$ = cocinas por día [muebles/día]:
+
+$$
+\begin{aligned}
+\max \quad & z = 400\,x_1 + 500\,x_2 & & [\text{M\$/día}] \\
+\text{s.a.} \quad & 3\,x_1 + 1\,x_2 \le 10 & & [\text{h de CNC/día}] \\
+& 3\,x_1 + 5\,x_2 \le 20 & & [\text{h de armado/día}] \\
+& x_1,\ x_2 \ge 0, \quad x_1,\ x_2 \in \mathbb{Z} & & [\text{muebles/día}]
+\end{aligned}
+$$ {#eq-b-clas-closets}
+
+**b)** Si se ignora la integralidad (la **relajación lineal**), el óptimo es $(2{,}5;\ 2{,}5)$ con
+$z = 2.250$ M\$/día. Pero no se puede entregar medio closet:
+
+| Plan | CNC (≤ 10) | Armado (≤ 20) | ¿Factible? | $z$ [M\$/día] |
+|:---:|---:|---:|:---:|---:|
+| $(2{,}5;\ 2{,}5)$, relajación lineal | 10 | 20 | sí, pero no entero | 2.250 |
+| $(3, 3)$, redondear hacia arriba | 12 | 24 | **no** | — |
+| $(2, 2)$, redondear hacia abajo | 8 | 16 | sí | 1.800 |
+| $(0, 4)$, **óptimo entero** | 4 | 20 | sí | **2.000** |
+
+: Redondeos de la relajación de los closets. {#tbl-b-clas-closets}
+
+Redondear hacia arriba no es factible, y el redondeo hacia abajo pierde 200 M\$ por día
+respecto del verdadero óptimo entero, $(0, 4)$: **solo cocinas**, un plan que no se parece en
+nada a la solución continua. **Redondear no es resolver un modelo entero** (@fig-b-03-03). La
+relajación sí entrega información útil: $z = 2.250$ es una **cota superior**; ningún plan entero
+la supera. Los puntos enteros están aislados y el segmento entre dos de ellos pasa por puntos no
+enteros: la región factible del modelo entero **no es convexa**.
+
+![Puntos enteros de los closets.](../figures-b/fig-b-03-03.svg){#fig-b-03-03 width=70%}
+
+*Código en el lado J: `eb-03-03` (JuMP, Pyomo).*
+
+::: {#exr-b-clas-tarifa}
+## La tarifa eléctrica de Collao Buses
+
+Collao Buses paga la electricidad de su terminal a **100 M\$/MWh** hasta los **50 MWh**
+mensuales y a **150 M\$/MWh** por sobre ese consumo.
+
+a) Grafique el costo mensual en función del consumo. ¿Es diferenciable?, ¿es convexo?
+b) ¿Cómo se escribe ese costo en un modelo lineal de mínimo costo?
+:::
+
+**Solución.**
+
+**a)** El costo tiene una **punta** en 50 MWh (@fig-b-03-04): no es diferenciable en ese punto.
+Aunque no es diferenciable, es **convexo**: la pendiente aumenta de un tramo al siguiente.
+
+![Costo de electricidad por tramos.](../figures-b/fig-b-03-04.svg){#fig-b-03-04 width=70%}
+
+**b)** Cuando se minimiza un costo convexo lineal por tramos, el modelo se puede escribir como
+lineal, con una variable por tramo. Si la pendiente **disminuyera** (descuentos), la función
+sería cóncava y el modelo necesitaría variables enteras (vea la sección de linealizaciones del
+capítulo 5 del lado A).
+
+## Ejercicios resueltos {#sec-b-anatomia-resueltos}
+
+::: {#exr-b-clas-kuchen}
+## Kuchen de manzana y de nuez
+
+La pastelería de Collao Alimentos en Chillán hornea kuchen en lotes de 10 unidades. Cada lote de
+**kuchen de manzana** usa **2 h de horno** y **2 h de pastelero**, y deja **30 M\$**. Cada lote de
+**kuchen de nuez** usa **3 h de horno**, **1 h de pastelero** y **4 kg de nueces**, y deja
+**40 M\$**. Los dos hornos suman **24 h por día**, los pasteleros **16 h por día** y en bodega hay
+**28 kg de nueces por día**. Todo lo que se hornea se vende.
+
+a) Defina las variables con su unidad y plantee el modelo, con la unidad de cada fila.
+b) ¿Es factible hornear 5 lotes de cada tipo? ¿Y 4 de cada tipo? En el plan factible, calcule la
+   holgura de cada restricción.
+c) Con un solver, encuentre el plan de máxima utilidad y diga qué recursos quedan completos.
+:::
+
+**Respuesta.** a) Con $x_1$, $x_2$: lotes de kuchen de manzana y de nuez por día [lotes/día]:
+$\max z = 30\,x_1 + 40\,x_2$ [M\$/día], s.a. $2\,x_1 + 3\,x_2 \le 24$ [h de horno/día],
+$2\,x_1 + x_2 \le 16$ [h de pastelero/día], $4\,x_2 \le 28$ [kg de nueces/día],
+$x_1,\ x_2 \ge 0$. b) $(5, 5)$ no es factible: usa 25 h de horno. $(4, 4)$ sí: holguras de 4 h
+de horno, 4 h de pastelero y 12 kg de nueces. c) El óptimo es **6 lotes de manzana y 4 de nuez
+por día**, con $z^* = 340$ M\$/día; el horno y los pasteleros quedan completos y sobran 12 kg de
+nueces.
+
+*Código en el lado J: `eb-03-05` (JuMP, Pyomo).*
+
+::: {#exr-b-clas-tipos}
+## ¿Qué tipo de modelo es?
+
+Clasifique cada modelo según el número de objetivos, si tiene o no restricciones, el tipo de
+variables, si es lineal, si es convexo y si es diferenciable. Cuando sea fácil, dé su óptimo.
+
+a) $\max\  3\,x_1 + 2\,x_2$ s.a. $x_1 + x_2 \le 4$, $x_1 \le 3$, $x_1,\ x_2 \ge 0$ y enteras.
+b) $\min\  f(x) = (x - 4)^2 + 1$, con $x$ real cualquiera.
+c) $\min\  |x_1 - 3| + |x_2 - 2|$ s.a. $x_1 + x_2 \le 4$, $x_1,\ x_2 \ge 0$.
+d) $\max\  z_1 = 5\,x_1 + 2\,x_2$ y $\max\  z_2 = x_2$, s.a. $x_1 + x_2 \le 10$,
+   $x_1,\ x_2 \ge 0$.
+:::
+
+**Respuesta.** a) Un objetivo, con restricciones, variables enteras, lineal, diferenciable y
+**no convexo** (los puntos enteros están aislados); óptimo $(3, 1)$ con valor 11. b) Un
+objetivo, **sin restricciones**, continuo, no lineal, convexo y diferenciable; óptimo $x^* = 4$
+con $f = 1$. c) Un objetivo, con restricciones, continuo, no lineal, convexo y **no
+diferenciable** (puntas donde $x_1 = 3$ o $x_2 = 2$); valor óptimo 1, alcanzado, por ejemplo, en
+$(3, 1)$ o en $(2, 2)$. d) **Dos objetivos**, con restricciones, continuo, lineal, convexo y
+diferenciable; cada objetivo por separado alcanza su máximo en un plan distinto: $z_1$ en
+$(10, 0)$ y $z_2$ en $(0, 10)$.
+
+::: {#exr-b-clas-colacion}
+## La colación del casino: de mínimo a máximo
+
+El casino de Collao Servicios arma una colación con porciones de **legumbres** y de **pollo**.
+Una porción de legumbres aporta **10 g de proteína** y **4 g de fibra**, y cuesta **0,4 M\$**;
+una de pollo aporta **20 g de proteína** y **1 g de fibra**, y cuesta **0,6 M\$**. Cada colación
+debe tener **al menos 60 g de proteína** y **al menos 10 g de fibra**.
+
+a) Plantee el modelo de costo mínimo de una colación.
+b) Escriba un modelo equivalente de máximo con solo desigualdades $\le$ y variables no
+   negativas.
+c) Resuelva ambos con un solver.
+:::
+
+**Respuesta.** a) Con $x_1$, $x_2$: porciones de legumbres y de pollo por colación
+[porciones/colación]: $\min c = 0{,}4\,x_1 + 0{,}6\,x_2$ [M\$/colación], s.a.
+$10\,x_1 + 20\,x_2 \ge 60$ [g de proteína/colación], $4\,x_1 + x_2 \ge 10$ [g de
+fibra/colación], $x_1,\ x_2 \ge 0$. b) $\max w = -0{,}4\,x_1 - 0{,}6\,x_2$, s.a.
+$-10\,x_1 - 20\,x_2 \le -60$, $-4\,x_1 - x_2 \le -10$, $x_1,\ x_2 \ge 0$. c) Ambos dan **2
+porciones de legumbres y 2 de pollo**, con $c^* = 2$ M\$ por colación (\$2.000) y $w^* = -2$;
+la proteína y la fibra quedan justo en el mínimo.
+
+*Código en el lado J: `eb-03-06` (modelo de mínimo) y `eb-03-07` (forma de máximo) (JuMP, Pyomo).*
+
+::: {#exr-b-clas-invernaderos}
+## Invernaderos para Collao Agro
+
+Collao Agro evalúa construir invernaderos **grandes** y **pequeños** en Ñuble. Un invernadero
+grande cuesta **6 MM\$**, necesita **1 operario** y deja una utilidad de **5 MM\$ por año**; uno
+pequeño cuesta **4 MM\$**, necesita **2 operarios** y deja **4 MM\$ por año**. El presupuesto es
+de **24 MM\$** y hay **6 operarios** disponibles.
+
+a) Plantee el modelo entero.
+b) Resuelva la relajación lineal y el modelo entero. ¿Cuánto se pierde si se redondea hacia
+   abajo la solución de la relajación?
+:::
+
+**Respuesta.** a) Con $x_1$, $x_2$: invernaderos grandes y pequeños [invernaderos]:
+$\max z = 5\,x_1 + 4\,x_2$ [MM\$/año], s.a. $6\,x_1 + 4\,x_2 \le 24$ [MM\$],
+$x_1 + 2\,x_2 \le 6$ [operarios], $x_1,\ x_2 \ge 0$ y enteras. b) La relajación da
+$(3;\ 1{,}5)$ con $z = 21$ MM\$/año (cota superior). El óptimo entero es **4 grandes y ningún
+pequeño**, con $z^* = 20$ MM\$/año y 2 operarios libres. Redondear hacia abajo da $(3, 1)$, con
+19 MM\$/año: se pierde 1 MM\$ por año.
+
+*Código en el lado J: `eb-03-08` (JuMP, Pyomo).*
+
+## Ejercicios propuestos {#sec-b-anatomia-propuestos}
+
+::: {#exr-b-clas-frases}
+## De la frase a la restricción
+
+En una planta de Collao Alimentos, $x_1$, $x_2$ y $x_3$ son las cajas diarias de galletas de
+avena, de chocolate y de coco [cajas/día]. Escriba cada frase como una restricción lineal, con
+su unidad, y con todas las variables al lado izquierdo:
+
+a) Se deben producir al menos 200 cajas de galletas en total.
+b) Las de coco no pueden superar a las de avena.
+c) Las de chocolate deben ser al menos el doble de las de coco.
+d) Por cada 3 cajas de avena se debe producir al menos 1 de chocolate.
+e) Las de coco no pueden ser más del 20 % del total producido.
+f) Las cajas de avena deben ser exactamente 50 más que las de coco.
+:::
+
+::: {#exr-b-clas-cafeteria}
+## Las cuatro piezas en una cafetería
+
+Una cafetería de Collao Servicios en Concepción vende **cafés** y **sándwiches**. Cada café
+requiere **2 min** de atención en la barra y cada sándwich, **3 min**; la barra está atendida
+**600 min por día**. Las mesas permiten atender a lo más **240 clientes por día**, y cada
+cliente compra un café o un sándwich. El pan alcanza para **120 sándwiches por día**. Cada café
+deja **1,2 M\$** y cada sándwich, **1,5 M\$**.
+
+a) Identifique los parámetros (con unidades), las variables de decisión, la función objetivo y
+   las restricciones.
+b) Escriba el modelo completo con la unidad de cada fila y verifique la consistencia dimensional
+   de cada restricción.
+c) ¿Es factible vender 150 cafés y 90 sándwiches? Calcule las holguras.
+:::
+
+::: {#exr-b-clas-errores}
+## Encuentre los errores
+
+Un estudiante modeló la producción semanal de mesas ($x_1$) y sillas ($x_2$) en Collao Maderas
+con estos datos: una mesa usa 90 min de lijado y una silla, 30 min; el lijado dispone de 40 h por
+semana. Una mesa deja \$45.000 y una silla, 15 M\$. Su modelo fue:
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 45.000\,x_1 & {}+{} & 15\,x_2\\
+\text{s.a.} \quad &  & 90\,x_1 & {}+{} & 30\,x_2 & {}\le{} & 40
+\end{alignedat}
+$$
+
+a) Encuentre al menos tres errores (escalas, unidades, partes que faltan).
+b) Escriba el modelo corregido, con la unidad de cada fila, en M\$ y en horas.
+c) ¿Qué pasaría con la solución si se resolviera el modelo original tal como está?
+:::
+
+::: {#exr-b-clas-supuestos}
+## ¿Qué supuesto se rompe?
+
+Para cada situación, indique qué supuesto de la programación lineal (proporcionalidad,
+aditividad, divisibilidad o certeza) no se cumple, y proponga cómo podría tratarse en un modelo:
+
+a) El proveedor de tableros de Collao Maderas hace un 10 % de descuento sobre los tableros que
+   superan los 500 por mes.
+b) Encender el horno de la panadería cuesta 20 M\$ por día, se hornee una bandeja o cien.
+c) Collao Buses decide cuántos buses eléctricos nuevos comprar.
+d) La demanda de empanadas para Fiestas Patrias depende del clima de esa semana.
+e) El tiempo de limpieza de la línea de jugos depende del producto que se hizo antes: hacer
+   frambuesa y luego manzana obliga a una limpieza que no se necesita si solo se hace manzana.
+:::

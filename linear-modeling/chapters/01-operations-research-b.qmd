@@ -1,0 +1,220 @@
+# ¿Qué es la investigación operativa? {#sec-b-io}
+
+Ejercicios del capítulo 1 del lado A. Son ejercicios **conceptuales**: no se resuelve ningún
+modelo, sino que se practica reconocer las decisiones, las restricciones y el criterio de un
+problema descrito en palabras, y ubicar a la IO dentro de la analítica.
+
+## Ejercicios desarrollados {#sec-b-io-desarrollados}
+
+::: {#exr-b-io-cafeteria}
+## Baristas para las cafeterías de Collao Servicios
+
+Collao Servicios administra cuatro cafeterías en Concepción. Cada semana, la encargada arma los
+turnos de los baristas: hay doce baristas, cada uno con un contrato de 30 o de 45 horas
+semanales, y las cafeterías abren de lunes a sábado de 8:00 a 20:00. Los lunes y viernes en la
+mañana llegan muchos más clientes que el resto de la semana, y si hay pocos baristas la fila
+crece y algunos clientes se van. Cada barista prefiere trabajar siempre en la misma cafetería,
+y la ley fija un descanso mínimo entre dos turnos. Hoy los turnos se arman en una hoja de cálculo,
+a mano, y la encargada demora casi un día completo cada semana.
+
+a) Identifique las **decisiones**, las **restricciones** y un **criterio** para comparar
+   alternativas.
+b) ¿Qué datos haría falta reunir?
+c) ¿Vale la pena construir un modelo de optimización para esta decisión? Justifique con los
+   criterios del lado A.
+:::
+
+**Solución.**
+
+**a)** Los tres ingredientes de un problema de IO:
+
+- **Decisiones**: qué barista trabaja en qué cafetería, qué día y en qué horario.
+- **Restricciones**: las horas de contrato de cada barista (30 o 45 h/semana); el horario de
+  atención de cada cafetería; el descanso mínimo entre turnos que fija la ley; un mínimo de
+  baristas por cafetería en cada franja horaria, mayor los lunes y viernes en la mañana.
+- **Criterio**: por ejemplo, **minimizar** los clientes que se van (o las horas con menos
+  baristas que los necesarios). La preferencia de trabajar en la misma cafetería puede ser una
+  restricción ("cada barista, en una sola cafetería") o un segundo criterio ("maximizar los
+  turnos en la cafetería preferida"): es una decisión del modelador, conversada con la
+  encargada.
+
+**b)** La disponibilidad y el contrato de cada barista, la cafetería preferida de cada uno, y
+—el dato más difícil— cuántos baristas hacen falta en cada cafetería y franja horaria. Este
+último sale de un **pronóstico** de clientes por hora (analítica predictiva) y de cuántos
+clientes atiende un barista por hora.
+
+**c)** Sí. La decisión es **repetitiva** (se toma cada semana), **interconectada** (asignar un
+barista a un turno afecta sus horas, sus descansos y la cobertura de las otras cafeterías) y
+ya cuesta casi un día de trabajo hacerla a mano. Un modelo puede proponer los turnos en minutos;
+la encargada sigue decidiendo, porque conoce cosas que el modelo no incluye (un barista que
+estudia en las tardes, otro que está aprendiendo). Este tipo de modelo de turnos se estudia en
+el capítulo de varios períodos y turnos del lado A.
+
+::: {#exr-b-io-analitica}
+## Descriptiva, predictiva o prescriptiva
+
+En una reunión de Collao Alimentos se hicieron cinco preguntas sobre las empanadas para Fiestas
+Patrias:
+
+1. ¿Cuántas docenas de empanadas vendimos en cada local el año pasado?
+2. ¿Cuántas docenas pediremos a la planta de Chillán en cada día de septiembre?
+3. ¿Cuántas docenas producir cada día de agosto y septiembre, y cuántas guardar congeladas, para
+   atender la demanda al menor costo?
+4. ¿Qué local tuvo más quiebres de stock el año pasado?
+5. Si contratamos un turno extra en agosto, ¿cuánto bajan los quiebres de stock?
+
+a) Clasifique cada pregunta como analítica descriptiva, predictiva o prescriptiva.
+b) Explique cómo se conectan las preguntas 1, 2 y 3.
+:::
+
+**Solución.**
+
+**a)** Las preguntas 1 y 4 son **descriptivas**: preguntan qué pasó. La 2 es **predictiva**:
+pregunta qué va a pasar. La 3 es **prescriptiva**: pregunta qué conviene hacer, y es la que
+responde la investigación operativa. La 5 es una pregunta de tipo "¿qué pasa si...?": se responde
+con un modelo (prescriptivo) resuelto con y sin el turno extra, o con una simulación.
+
+**b)** Los datos de ventas pasadas (1, descriptiva) alimentan el pronóstico de demanda
+(2, predictiva), y ese pronóstico es un **dato de entrada** del modelo de producción
+(3, prescriptiva). Si el pronóstico es malo, el plan óptimo del modelo también lo será: la
+calidad de la recomendación depende de la calidad de los datos. Este caso, con inventario entre
+meses, se estudia en el capítulo de varios períodos del lado A y en el caso integrador de Fiestas
+Patrias del lado B.
+
+## Ejercicios resueltos {#sec-b-io-resueltos}
+
+::: {#exr-b-io-reparto}
+## Agua purificada a domicilio
+
+Empresas Nonguén reparte bidones de agua purificada a domicilio en Concepción y Talcahuano.
+Tiene cinco camionetas, cada una con capacidad para 60 bidones, y cada día recibe entre 150 y
+250 pedidos, que deben entregarse en el rango horario que eligió el cliente. Los conductores
+trabajan nueve horas diarias. La gerencia quiere gastar lo menos posible en combustible sin
+dejar pedidos sin entregar.
+
+Identifique las decisiones, las restricciones y el criterio.
+:::
+
+**Respuesta.** Decisiones: qué camioneta atiende cada pedido y en qué orden (la ruta de cada
+camioneta). Restricciones: 60 bidones por camioneta, el rango horario de cada cliente, nueve
+horas por conductor, entregar todos los pedidos. Criterio: minimizar el costo de combustible
+(o la distancia recorrida).
+
+::: {#exr-b-io-tipo-analitica}
+## Preguntas en Collao Energía
+
+Clasifique cada pregunta como analítica descriptiva, predictiva o prescriptiva.
+
+a) ¿Cuánta energía generó la planta solar en cada hora del mes pasado?
+b) ¿Cuánta energía generará mañana, según el pronóstico de nubosidad?
+c) ¿En qué horas de mañana conviene cargar la batería y en cuáles venderla?
+d) ¿En qué días del año pasado la batería se descargó por completo?
+e) ¿Cuál será el precio de la energía en cada hora de mañana?
+f) ¿Qué tamaño de batería conviene comprar para la ampliación de la planta?
+:::
+
+**Respuesta.** Descriptivas: a) y d). Predictivas: b) y e). Prescriptivas: c) y f).
+
+::: {#exr-b-io-vale-modelo}
+## ¿Necesita un modelo?
+
+Para cada decisión, indique si conviene apoyarla con un modelo de optimización. Use los criterios
+del lado A (decisión repetitiva, grande o interconectada).
+
+a) Elegir el color de la fachada de un local nuevo de Collao Servicios.
+b) Asignar cada día los 300 pedidos de muebles de Collao Maderas a sus camiones de reparto.
+c) Decidir cada semana cuántas toneladas de cada concentrado mezclar en los embarques de Collao
+   Minería.
+d) Decidir si la encargada de una cafetería se toma vacaciones en enero o en febrero.
+e) Fijar cada mes cuánto producir de cada uno de los 40 productos de Collao Alimentos, que
+   comparten hornos, personal y bodegas.
+:::
+
+**Respuesta.** Conviene en b), c) y e): son repetitivas, grandes e interconectadas. No conviene
+en a) ni en d): son decisiones únicas o pequeñas, y la experiencia o la conversación bastan; la
+a), además, depende de un criterio estético difícil de medir.
+
+::: {#exr-b-io-ramas}
+## Más allá de la optimización
+
+La IO no es solo optimización. Indique qué herramienta del lado A (optimización, simulación,
+teoría de colas, modelos de inventario o teoría de decisiones) es la más natural para cada
+pregunta.
+
+a) ¿Cuánto esperan, en promedio, los clientes en la fila de una caja si llega uno cada dos
+   minutos y cada atención dura un minuto y medio?
+b) ¿Cuántos sacos de harina pedir cada vez y cada cuánto, para no quedarse sin stock y no
+   pagar demasiado por almacenarlos?
+c) ¿Cuántos escritorios y estantes fabricar para maximizar la utilidad con las horas de taller
+   disponibles?
+d) ¿Cómo se mueven los camiones dentro de una mina durante un turno si se agrega una pala, con
+   tiempos de carga y de viaje que varían?
+e) ¿Conviene abrir un local nuevo ahora o esperar un año, si la demanda puede ser alta o baja
+   con ciertas probabilidades?
+:::
+
+**Respuesta.** a) Teoría de colas. b) Modelos de inventario. c) Optimización (programación
+lineal). d) Simulación. e) Teoría de decisiones.
+
+::: {#exr-b-io-comunidad}
+## La comunidad de la IO
+
+Relacione cada sigla o nombre con su descripción.
+
+| Sigla o nombre | Descripción |
+|:---:|:---|
+| a) IFORS | 1. Sociedad chilena de investigación operativa, que organiza el congreso OPTIMA |
+| b) ALIO | 2. Federación mundial de sociedades nacionales de IO |
+| c) ICHIO | 3. Agrupación regional que organiza el CLAIO y promueve la escuela ELAVIO |
+| d) ASOCIO | 4. Sociedad de NORAM que entrega el premio Franz Edelman |
+| e) INFORMS | 5. Agrupación regional que publica el *European Journal of Operational Research* |
+| f) EURO | 6. Sociedad colombiana de investigación operativa |
+
+: Siglas de la comunidad de la IO. {#tbl-b-io-comunidad}
+:::
+
+**Respuesta.** a) 2; b) 3; c) 1; d) 6; e) 4; f) 5.
+
+## Ejercicios propuestos {#sec-b-io-propuestos}
+
+::: {#exr-b-io-cotidiano}
+## Una decisión suya
+
+Describa en un párrafo una decisión que usted toma con frecuencia y que involucra recursos
+limitados (su tiempo, su dinero, el espacio de su mochila). Identifique las decisiones, las
+restricciones y el criterio. ¿Es repetitiva, grande o interconectada? ¿Le serviría un modelo?
+:::
+
+::: {#exr-b-io-empresa}
+## Tres decisiones en una empresa que usted conoce
+
+Elija una organización que conozca bien: un supermercado, un gimnasio, la biblioteca de su
+universidad, una línea de buses. Describa tres decisiones que esa organización toma con
+frecuencia. Para cada una, identifique decisiones, restricciones y criterio, e indique si la
+apoyaría con analítica descriptiva, predictiva o prescriptiva, y por qué.
+:::
+
+::: {#exr-b-io-sociedad}
+## Conozca su sociedad de IO
+
+Visite el sitio web de la sociedad de investigación operativa de su país (ICHIO en Chile,
+ASOCIO en Colombia u otra miembro de ALIO). Averigüe cuándo y dónde es su próximo congreso, si
+tiene cuota o concurso para estudiantes, y qué actividades ofrece durante el año. Resuma lo que
+encontró en media página, citando las páginas que consultó.
+:::
+
+::: {#exr-b-io-aplicacion}
+## Una aplicación publicada
+
+Busque la descripción de una aplicación real de la IO: un finalista del premio Franz Edelman, un
+trabajo premiado con el IFORS Prize for OR in Development o un artículo de una revista de
+aplicaciones. En una página, responda:
+
+a) ¿Qué organización y qué problema? ¿Qué se decidía antes y cómo?
+b) ¿Cuáles son las decisiones, las restricciones principales y el criterio del modelo?
+c) ¿Qué tipo de analítica usaron (descriptiva, predictiva, prescriptiva) y cómo se combinaron?
+d) ¿Qué beneficio informan y cómo lo midieron? ¿Le parece creíble la comparación?
+e) ¿Qué supuestos del modelo discutiría con quienes lo construyeron?
+
+Cite la fuente consultada.
+:::

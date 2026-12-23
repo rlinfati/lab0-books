@@ -1,0 +1,25 @@
+---
+title: "Jupyter Notebooks en Julia y Python"
+subtitle: "Código de los ejemplos: notebooks en Julia y Python"
+---
+
+El **lado J** reúne el código de *Del problema al modelo*: un **notebook** por ejemplo, en
+**Julia con JuMP** y en **Python con Pyomo**, ambos con el solver **HiGHS**. Cada notebook trae
+un solo modelo y es autocontenido: el enunciado, el modelo matemático y el código, explicados en
+paralelo, y se muestra **ya ejecutado**, con la solución. La [lista de notebooks](notebooks.qmd)
+los reúne todos.
+
+Los datos que algunos ejemplos leen desde archivos (CSV, JSON, XML u hojas de cálculo) están en una
+carpeta común, `side-j/data/`; en Colab, el notebook los descarga solo.
+
+En el libro (lados A y B), cada ejemplo indica su notebook: *"Código en el lado J: `ej-03-01`"*.
+Cada página del visor tiene el botón **Abrir en Colab** y el enlace para descargar el `.ipynb`.
+
+## Guías
+
+- [Notebooks](notebooks.qmd): la lista de todos los notebooks, en Julia y en Python.
+- [Julia y JuMP](guides/julia-jump.qmd): cómo ejecutar los notebooks de Julia en Google Colab
+  o en Jupyter Notebook.
+- [Python y Pyomo](guides/python-pyomo.qmd): lo mismo para los notebooks de Python.
+- [Solvers](guides/solvers.qmd): qué solvers existen y qué cambiar para usar otro.
+- [Solver de Excel](guides/excel.qmd): plantear y resolver un modelo pequeño en una hoja de cálculo.

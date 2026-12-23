@@ -1,0 +1,55 @@
+# Lado J: sitio web con las guías y un visor de cada notebook (antes, apéndices del lado A).
+# Compilar: python3 site/publish.py, desde la raíz (nunca aquí: Dropbox). Los .ipynb NO se ejecutan: se muestran con sus salidas guardadas.
+# Visor:  <sitio>/<libro>/side-j/<lenguaje>/<id>.html  (ver ../../AGENTS.md, «Lado J»)
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+    - notebooks.qmd
+    - guides/*.qmd
+    # Todos los notebooks, por patrón: un notebook nuevo o renombrado aparece solo
+    - julia/*.ipynb
+    - python/*.ipynb
+
+lang: es
+
+# Botón «Abrir en Colab» y enlace de descarga arriba de cada notebook (../../_common/colab.lua)
+filters:
+  - ../../_common/colab.lua
+
+website:
+  title: "Del problema al modelo — Lado J"
+  navbar:
+    left:
+      - href: index.qmd
+        text: Inicio
+      - href: notebooks.qmd
+        text: Notebooks
+      - href: guides/julia-jump.qmd
+        text: Julia y JuMP
+      - href: guides/python-pyomo.qmd
+        text: Python y Pyomo
+      - href: guides/solvers.qmd
+        text: Solvers
+      - href: guides/excel.qmd
+        text: Solver de Excel
+  page-footer:
+    center: "© 2027 Rodrigo Linfati · Licencia CC BY-NC-SA 4.0 · Cuadernos de Investigación Operativa"
+
+format:
+  html:
+    theme: cosmo
+    # Liberation Sans y Mono desde los archivos de _common/fonts (fonts.css; site/publish.py los copia)
+    css: fonts.css
+    mainfont: "Liberation Sans, sans-serif"
+    monofont: "Liberation Mono, monospace"
+    toc: true
+    # Versión: la fecha. site/publish.py la quita en su copia y pone la versión al final del pie de página
+    date: today
+    date-format: "DD-MM-YYYY"
+    number-sections: false
+
+# Los notebooks se muestran tal como están guardados: nunca se ejecutan al compilar
+execute:
+  enabled: false

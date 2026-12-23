@@ -1,0 +1,435 @@
+# Del gráfico al álgebra {#sec-b-algebra}
+
+Ejercicios del capítulo 1 del lado A. Practican la forma estándar, las holguras y los excedentes,
+las transformaciones a la forma canónica (mínimo, restricciones $\ge$ e $=$, variables libres, no
+positivas o con cota inferior), la pregunta de si el origen sirve para partir, el cálculo de
+todas las soluciones básicas de un modelo pequeño y la geometría de la región: combinaciones
+convexas, puntos extremos y direcciones.
+
+## Ejercicios desarrollados {#sec-b-algebra-desarrollados}
+
+::: {#exr-b-01-01}
+## Galletas de avena y de chocolate: las diez soluciones básicas
+
+La planta de galletas de Collao Alimentos en Chillán produce galletas de **avena** y de
+**chocolate**, en cientos de cajas por día. Cien cajas de avena usan **1 h** de la mezcladora y
+**3 h** del horno; cien cajas de chocolate usan **2 h** de la mezcladora y **2 h** del horno. La
+mezcladora está disponible **14 h/día** y el horno, **18 h/día**. La avena que entrega el
+proveedor alcanza para **4 cientos de cajas por día**. La utilidad es de **200 M\$** por cien
+cajas de avena y de **300 M\$** por cien cajas de chocolate.
+
+a) Plantee el modelo y escríbalo en forma estándar. ¿Qué significa cada holgura?
+b) ¿Sirve el origen como solución inicial?
+c) Calcule las diez soluciones básicas, diga cuáles son factibles y ubíquelas en el gráfico.
+d) Encuentre el óptimo entre las soluciones básicas factibles e interprete sus holguras.
+:::
+
+**Solución.** a) Con $x_1$ y $x_2$, los cientos de cajas de galletas de avena y de chocolate
+producidos por día [cientos de cajas/día]:
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 200\,x_1 & {}+{} & 300\,x_2 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & x_1 & {}+{} & 2\,x_2 & {}\le{} & 14 & \quad [\text{h de mezcladora/día}]\\
+ &  & 3\,x_1 & {}+{} & 2\,x_2 & {}\le{} & 18 & \quad [\text{h de horno/día}]\\
+ &  & x_1 &  &  & {}\le{} & 4 & \quad [\text{cientos de cajas de avena/día}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{cientos de cajas/día}]
+\end{alignedat}
+$$ {#eq-b-01-01}
+
+El modelo ya está en forma canónica. Para la forma estándar se suma una holgura a cada
+restricción:
+
+$$
+\begin{alignedat}{8}
+\max \quad & z ={} & 200\,x_1 & {}+{} & 300\,x_2\\
+\text{s.a.} \quad &  & x_1 & {}+{} & 2\,x_2 & {}+{} & h_1 &  &  &  &  & {}={} & 14\\
+ &  & 3\,x_1 & {}+{} & 2\,x_2 &  &  & {}+{} & h_2 &  &  & {}={} & 18\\
+ &  & x_1 &  &  &  &  &  &  & {}+{} & h_3 & {}={} & 4\\
+ &  & x_1 & ,\  & x_2 & ,\  & h_1 & ,\  & h_2 & ,\  & h_3 & {}\ge{} & 0
+\end{alignedat}
+$$
+
+Cada holgura tiene la unidad de su restricción: $h_1$ son las horas de mezcladora que sobran por
+día, $h_2$ las horas de horno que sobran y $h_3$ la avena que sobra, medida en cientos de cajas de
+galletas que se podrían hacer con ella.
+
+b) Sí. Todas las restricciones son $\le$ y sus lados derechos son no negativos: con
+$x_1 = x_2 = 0$, las holguras valen $h_1 = 14$, $h_2 = 18$ y $h_3 = 4$, todas no negativas. El
+origen, «no producir nada», es una solución básica factible.
+
+c) Hay 5 variables y 3 ecuaciones: cada solución básica fija 2 variables en cero (las no básicas)
+y despeja las otras 3. Son $\binom{5}{3} = 10$ maneras de elegirlas. Por ejemplo, con $h_1$ y $h_2$
+no básicas, se resuelve
+
+$$
+x_1 + 2\,x_2 = 14, \qquad 3\,x_1 + 2\,x_2 = 18
+$$
+
+restando la primera ecuación de la segunda: $2\,x_1 = 4$, es decir, $x_1 = 2$ y $x_2 = 6$, y
+entonces $h_3 = 4 - 2 = 2$. La @tbl-b-01-01-basicas reúne las diez.
+
+| No básicas | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | ¿Factible? | $z$ [M\$/día] |
+|:---:|---:|---:|---:|---:|---:|:---:|---:|
+| $x_1,\ x_2$ | 0 | 0 | 14 | 18 | 4 | sí: $(0, 0)$ | 0 |
+| $x_1,\ h_1$ | 0 | 7 | 0 | 4 | 4 | sí: $(0, 7)$ | 2.100 |
+| $x_1,\ h_2$ | 0 | 9 | $-4$ | 0 | 4 | no | |
+| $x_1,\ h_3$ | — | — | — | — | — | no existe | |
+| $x_2,\ h_1$ | 14 | 0 | 0 | $-24$ | $-10$ | no | |
+| $x_2,\ h_2$ | 6 | 0 | 8 | 0 | $-2$ | no | |
+| $x_2,\ h_3$ | 4 | 0 | 10 | 6 | 0 | sí: $(4, 0)$ | 800 |
+| $h_1,\ h_2$ | 2 | 6 | 0 | 0 | 2 | sí: $(2, 6)$ | **2.200** |
+| $h_1,\ h_3$ | 4 | 5 | 0 | $-4$ | 0 | no | |
+| $h_2,\ h_3$ | 4 | 3 | 4 | 0 | 0 | sí: $(4, 3)$ | 1.700 |
+
+: Las diez elecciones de variables no básicas de las galletas. {#tbl-b-01-01-basicas}
+
+Cinco soluciones básicas son factibles: son los cinco vértices de la región, $(0, 0)$, $(4, 0)$,
+$(4, 3)$, $(2, 6)$ y $(0, 7)$ (@fig-b-01-01). Cuatro son cortes de rectas fuera de la región:
+$(0, 9)$ y $(6, 0)$, donde la recta del horno corta los ejes; $(14, 0)$, donde la mezcladora corta
+el eje $x_1$, y $(4, 5)$, donde la mezcladora corta la recta de la avena. La elección $x_1$ y
+$h_3$ no da ninguna solución: $x_1 = 0$ exige $h_3 = 4$, y no se puede tener a la vez $h_3 = 0$.
+En el gráfico, la recta de la avena ($x_1 = 4$) y el eje vertical ($x_1 = 0$) son paralelas y no
+se cortan: el sistema de 3 ecuaciones con 3 incógnitas no tiene solución.
+
+![Galletas: los cinco vértices (puntos llenos) y los cuatro cortes de rectas fuera de la región (huecos).](../figures-b/fig-b-01-01.svg){#fig-b-01-01 width=75%}
+
+d) El mejor vértice es $(2, 6)$, con $z = 2.200$ M\$/día: **200 cajas de avena y 600 de chocolate
+por día**. Sus holguras dicen qué recursos limitan: $h_1 = h_2 = 0$ (la mezcladora y el horno se
+usan completos) y $h_3 = 2$ (la avena alcanza para 200 cajas más). Las soluciones básicas no
+factibles no compiten, aunque $(14, 0)$ dé 2.800 M\$/día: exigen más horas de horno de las que hay
+($h_2 = -24$).
+
+*Código en el lado J: `eb-01-01` (JuMP, Pyomo).*
+
+::: {#exr-b-01-02}
+## La batería de Collao Energía: variables libres y con cota
+
+La planta solar de Collao Energía, en el desierto de Atacama, genera **60 MWh** en un día
+despejado y tiene una batería. Cada día decide tres cosas:
+
+- $x_1$: la energía que vende en el bloque de la tarde [MWh/día], al precio de **50 M\$/MWh**;
+- $x_2$: cuánto cambia la energía guardada en la batería durante el día [MWh/día]: positiva si
+  la batería termina más cargada y negativa si se descarga. La batería empieza el día con
+  **10 MWh**, así que $x_2 \ge -10$ (la capacidad sobra: no limita);
+- $x_3$: la energía que intercambia con el sistema eléctrico en la mañana [MWh/día], al precio de
+  **30 M\$/MWh**: positiva si compra y negativa si vende. Es una variable **libre**.
+
+Lo que entra (la generación y lo comprado) es igual a lo que sale (lo vendido en la tarde y lo
+guardado). Un contrato obliga a vender **al menos 25 MWh** en la tarde, y la línea de transmisión
+deja vender **a lo más 40 MWh** en ese bloque.
+
+a) Plantee el modelo que maximiza la utilidad del día.
+b) Llévelo a la forma canónica y después a la forma estándar.
+c) ¿Sirve el origen de la forma estándar como solución inicial?
+d) Compruebe que el modelo original y el transformado dan el mismo óptimo e interprételo.
+:::
+
+**Solución.** a) La utilidad es lo que se vende en la tarde menos lo que se compra en la mañana
+(si $x_3$ es negativa, $-30\,x_3$ es un ingreso):
+
+$$
+\begin{aligned}
+\max \quad & z = 50\,x_1 - 30\,x_3 & & [\text{M\$/día}] \\
+\text{s.a.} \quad & x_1 + x_2 - x_3 = 60 & & [\text{MWh/día}] \\
+& x_1 \ge 25 & & [\text{MWh/día}] \\
+& x_1 \le 40 & & [\text{MWh/día}] \\
+& x_1 \ge 0, \quad x_2 \ge -10, \quad x_3 \text{ libre} & & [\text{MWh/día}]
+\end{aligned}
+$$ {#eq-b-01-02}
+
+La primera restricción es el balance: $60 + x_3 = x_1 + x_2$.
+
+b) Las variables se cambian por otras no negativas:
+
+- $x_2 \ge -10$ es una cota inferior negativa: $x_2 = \bar x_2 - 10$, con $\bar x_2 \ge 0$. La
+  nueva variable $\bar x_2$ es la energía que queda en la batería al final del día.
+- $x_3$ es libre: $x_3 = x_3^+ - x_3^-$, con $x_3^+,\ x_3^- \ge 0$; $x_3^+$ es lo comprado y
+  $x_3^-$ lo vendido en la mañana.
+
+El balance queda $x_1 + \bar x_2 - 10 - x_3^+ + x_3^- = 60$, es decir,
+$x_1 + \bar x_2 - x_3^+ + x_3^- = 70$, y la utilidad,
+$z = 50\,x_1 - 30\,x_3^+ + 30\,x_3^-$. Para la forma canónica, la igualdad se divide en dos
+desigualdades y la restricción $\ge$ se multiplica por $-1$:
+
+$$
+\begin{alignedat}{7}
+\max \quad & z ={} & 50\,x_1 & {}-{} & 30\,x_3^+ & {}+{} & 30\,x_3^-\\
+\text{s.a.} \quad &  & x_1 & {}-{} & x_3^+ & {}+{} & x_3^- & {}+{} & \bar x_2 & {}\le{} & 70\\
+ &  & -x_1 & {}+{} & x_3^+ & {}-{} & x_3^- & {}-{} & \bar x_2 & {}\le{} & -70\\
+ &  & -x_1 &  &  &  &  &  &  & {}\le{} & -25\\
+ &  & x_1 &  &  &  &  &  &  & {}\le{} & 40\\
+ &  & x_1 & ,\  & x_3^+ & ,\  & x_3^- & ,\  & \bar x_2 & {}\ge{} & 0
+\end{alignedat}
+$$
+
+Para la forma estándar no hace falta dividir la igualdad: el balance queda como está, el contrato
+lleva un excedente $e_2$ (lo vendido en la tarde por sobre los 25 MWh) y la línea, una holgura
+$h_3$ (lo que le falta a la venta de la tarde para copar la línea):
+
+$$
+\begin{alignedat}{9}
+\max \quad & z ={} & 50\,x_1 & {}-{} & 30\,x_3^+ & {}+{} & 30\,x_3^-\\
+\text{s.a.} \quad &  & x_1 & {}-{} & x_3^+ & {}+{} & x_3^- & {}+{} & \bar x_2 &  &  &  &  & {}={} & 70\\
+ &  & x_1 &  &  &  &  &  &  & {}-{} & e_2 &  &  & {}={} & 25\\
+ &  & x_1 &  &  &  &  &  &  &  &  & {}+{} & h_3 & {}={} & 40\\
+ &  & x_1 & ,\  & x_3^+ & ,\  & x_3^- & ,\  & \bar x_2 & ,\  & e_2 & ,\  & h_3 & {}\ge{} & 0
+\end{alignedat}
+$$
+
+El modelo pasó de 3 variables de decisión (una libre y una con cota) a 4 variables de decisión no
+negativas (6 con el excedente y la holgura).
+
+c) No. Con todas las variables de decisión en cero, el balance dice $0 = 70$, y no hay holgura que
+despejar en esa ecuación; además, el excedente del contrato valdría $e_2 = -25$. En la forma
+canónica se ve lo mismo: dos lados derechos son negativos. Hace falta buscar un primer vértice
+(capítulo 4 del lado A).
+
+d) El solver da el mismo óptimo para los dos modelos: $x_1 = 40$, $\bar x_2 = 0$, $x_3^+ = 0$ y
+$x_3^- = 30$, es decir, $x_2 = -10$ y $x_3 = -30$, con $z = 2.900$ M\$/día. La planta vende
+**40 MWh en la tarde** (la línea queda copada, $h_3 = 0$, y el contrato se supera en
+$e_2 = 15$ MWh), **vacía la batería** ($x_2 = -10$) y **vende 30 MWh en la mañana**
+($x_3 = -30$): $60 + 10 = 40 + 30$. Le conviene vender en la tarde todo lo que la línea permite,
+porque ahí la energía vale más; lo que no cabe en la tarde se vende en la mañana.
+
+$x_3^+$ y $x_3^-$ no son positivas a la vez: sus columnas son opuestas, así que en una solución
+básica no pueden ser básicas las dos. Por eso, al volver a $x_3 = x_3^+ - x_3^-$, se lee
+directamente si la planta compra o vende. (Fuera de las soluciones básicas sí podrían ser
+positivas las dos: sumar lo mismo a ambas no cambia ni las restricciones ni $z$; en ese caso
+solo importa la diferencia.)
+
+*Código en el lado J: `eb-01-02` (JuMP, Pyomo).*
+
+## Ejercicios resueltos {#sec-b-algebra-resueltos}
+
+::: {#exr-b-01-03}
+## Buses expresos y normales: holguras y excedentes
+
+Collao Buses opera en Santiago buses eléctricos en dos servicios. Sea $x_1$ el número de buses
+asignados al servicio **expreso** y $x_2$ al servicio **normal**, en un día. La flota tiene
+**40 buses**. El contrato con la autoridad exige **al menos 15 buses** en el servicio normal. Un
+bus expreso consume **2 MWh/día** y uno normal, **1 MWh/día**, y los cargadores del terminal
+entregan **60 MWh/día**. Cada bus expreso deja **500 M\$/día** y cada bus normal, **400 M\$/día**.
+
+a) Escriba el modelo en forma estándar, con una holgura o un excedente por restricción.
+b) Calcule las holguras y el excedente en el plan $(20, 18)$ y en el plan $(25, 10)$. ¿Son
+   factibles?
+c) ¿Sirve el origen como solución inicial?
+d) Con un solver, encuentre el óptimo y diga qué restricciones quedan activas.
+:::
+
+**Respuesta.** a) $\max z = 500\,x_1 + 400\,x_2$ [M\$/día], s.a. $x_1 + x_2 + h_1 = 40$ [buses],
+$x_2 - e_2 = 15$ [buses], $2\,x_1 + x_2 + h_3 = 60$ [MWh/día], con
+$x_1,\ x_2,\ h_1,\ e_2,\ h_3 \ge 0$. b) En $(20, 18)$: $h_1 = 2$, $e_2 = 3$ y $h_3 = 2$: es
+factible (sobran 2 buses y 2 MWh, y hay 3 buses normales sobre el mínimo). En $(25, 10)$:
+$h_1 = 5$, $e_2 = -5$ y $h_3 = 0$: **no** es factible, faltan 5 buses en el servicio normal.
+c) No: en el origen $e_2 = -15$. d) El óptimo es $(20, 20)$, con $z = 18.000$ M\$/día; la flota y
+los cargadores quedan activos ($h_1 = h_3 = 0$) y el contrato se supera en $e_2 = 5$ buses.
+
+*Código en el lado J: `eb-01-03` (JuMP, Pyomo).*
+
+::: {#exr-b-01-04}
+## Una variable no positiva y una cota negativa
+
+Lleve a la forma canónica el modelo
+
+$$
+\begin{aligned}
+\min \quad & z = 3\,x_1 - x_2 + 2\,x_3 \\
+\text{s.a.} \quad & x_1 - x_2 + x_3 \ge 2 \\
+& x_1 + 2\,x_3 \le 8 \\
+& x_1 \ge 0, \quad x_2 \le 0, \quad x_3 \ge -3
+\end{aligned}
+$$
+
+Después escríbalo en forma estándar, diga si el origen sirve para partir y compruebe con un solver
+que los dos modelos tienen el mismo óptimo.
+:::
+
+**Respuesta.** Con $x_2 = -\bar x_2$ y $x_3 = \bar x_3 - 3$ ($\bar x_2,\ \bar x_3 \ge 0$), la
+función objetivo queda $z = 3\,x_1 + \bar x_2 + 2\,\bar x_3 - 6$: aparece una **constante**, que
+no cambia el punto óptimo. La forma canónica es
+
+$$
+\begin{aligned}
+\max \quad & -z = -3\,x_1 - \bar x_2 - 2\,\bar x_3 + 6 \\
+\text{s.a.} \quad & -x_1 - \bar x_2 - \bar x_3 \le -5 \\
+& x_1 + 2\,\bar x_3 \le 14 \\
+& x_1,\ \bar x_2,\ \bar x_3 \ge 0
+\end{aligned}
+$$
+
+En forma estándar, $-x_1 - \bar x_2 - \bar x_3 + h_1 = -5$ y $x_1 + 2\,\bar x_3 + h_2 = 14$. El
+origen no sirve: $h_1 = -5$. El óptimo del modelo transformado es $x_1 = 0$, $\bar x_2 = 5$,
+$\bar x_3 = 0$, con $-z = -5 + 6 = 1$; en las variables originales, $x = (0, -5, -3)$ y
+$z = -1$, el mismo que da el solver con el modelo original.
+
+*Código en el lado J: `eb-01-04` (JuMP, Pyomo).*
+
+::: {#exr-b-01-05}
+## Cafés y batidos: un vértice con tres bases
+
+La cafetería de Collao Servicios en un hospital de Concepción vende **cafés** ($x_1$) y **batidos
+de fruta** ($x_2$), en cientos por día. La barra está disponible **6 h/día** y cada cien unidades,
+de café o de batido, la ocupan **1 h**. Cada cien cafés usan **20 L de leche** y cada cien
+batidos, **10 L**, y llegan **80 L/día**. La fruta alcanza para **4 cientos de batidos por día**.
+La utilidad es de **100 M\$** por cien cafés y de **150 M\$** por cien batidos.
+
+a) Escriba el modelo en forma estándar (mida la leche en decenas de litros).
+b) Calcule las diez soluciones básicas y diga cuáles son factibles.
+c) ¿Cuántas soluciones básicas corresponden a cada vértice? Encuentre el óptimo.
+:::
+
+**Respuesta.** a) $\max z = 100\,x_1 + 150\,x_2$ [M\$/día], s.a. $x_1 + x_2 + h_1 = 6$ [h de
+barra/día], $2\,x_1 + x_2 + h_2 = 8$ [decenas de L de leche/día], $x_2 + h_3 = 4$ [cientos de
+batidos/día], con todas las variables no negativas. b) Con no básicas $(x_1, x_2)$: $(0, 0)$,
+factible; $(x_1, h_1)$: $x_2 = 6$, $h_3 = -2$, no; $(x_1, h_2)$: $x_2 = 8$, no; $(x_1, h_3)$:
+$(0, 4)$, factible; $(x_2, h_1)$: $x_1 = 6$, $h_2 = -4$, no; $(x_2, h_2)$: $(4, 0)$, factible;
+$(x_2, h_3)$: no existe ($x_2 = 0$ y $x_2 = 4$ a la vez); $(h_1, h_2)$, $(h_1, h_3)$ y
+$(h_2, h_3)$: las tres dan $(2, 4)$, factible. Son seis soluciones básicas factibles para cuatro
+vértices. c) Los vértices $(0, 0)$, $(0, 4)$ y $(4, 0)$ tienen una base cada uno; $(2, 4)$ tiene
+**tres**, porque por él pasan tres rectas (barra, leche y fruta) y en cada base una de las tres
+holguras es básica con valor cero: es un vértice **degenerado**. El óptimo es $(2, 4)$, con
+$z = 800$ M\$/día: 200 cafés y 400 batidos por día.
+
+*Código en el lado J: `eb-01-05` (JuMP, Pyomo).*
+
+::: {#exr-b-01-06}
+## Cafés y batidos: combinaciones convexas y puntos extremos
+
+Use la región factible del @exr-b-01-05, con vértices $(0, 0)$, $(4, 0)$, $(2, 4)$ y $(0, 4)$, y
+la utilidad $z = 100\,x_1 + 150\,x_2$ [M\$/día].
+
+a) ¿Es $(3, 2)$ una combinación convexa de $(4, 0)$ y $(2, 4)$? ¿Con qué $\lambda$? Compare $z$ en
+   $(3, 2)$ con $z$ en los dos vértices.
+b) Muestre que $(1, 4)$ no es un punto extremo.
+c) Escriba $(1, 1)$ como combinación convexa de $(0, 0)$, $(4, 0)$ y $(0, 4)$, y compruebe que $z$
+   en $(1, 1)$ es la misma combinación de los valores de $z$ en esos vértices.
+d) Sin resolver el modelo, explique por qué ningún punto factible puede dar más de 800 M\$/día.
+:::
+
+**Respuesta.** a) Sí: $\lambda\,(4, 0) + (1 - \lambda)\,(2, 4) = (2 + 2\lambda,\ 4 - 4\lambda)$, que
+es $(3, 2)$ con $\lambda = \tfrac{1}{2}$: es el punto medio del lado de la leche. En $(3, 2)$,
+$z = 300 + 300 = 600$ M\$/día, el promedio de $z(4, 0) = 400$ y $z(2, 4) = 800$. b) $(1, 4)$ es el
+punto medio de $(0, 4)$ y $(2, 4)$, dos puntos factibles distintos (en el borde de la fruta), así
+que no es extremo. c) $(1, 1) = \tfrac{1}{2}\,(0, 0) + \tfrac{1}{4}\,(4, 0) + \tfrac{1}{4}\,(0, 4)$
+(los pesos no son negativos y suman 1). En $(1, 1)$, $z = 100 + 150 = 250$, y
+$\tfrac{1}{2} \cdot 0 + \tfrac{1}{4} \cdot 400 + \tfrac{1}{4} \cdot 600 = 250$. d) La región es
+acotada: todo punto factible es una combinación convexa de los cuatro vértices, y su $z$ es un
+promedio ponderado de $z$ en ellos (0, 400, 800 y 600), que no puede superar al mayor, 800 M\$/día
+en $(2, 4)$.
+
+## Ejercicios propuestos {#sec-b-algebra-propuestos}
+
+::: {#exr-b-01-07}
+## Todas las transformaciones a la vez
+
+Lleve a la forma canónica y a la forma estándar el modelo
+
+$$
+\begin{aligned}
+\max \quad & z = 2\,x_1 + 3\,x_2 - 3\,x_3 \\
+\text{s.a.} \quad & x_1 + x_2 + x_3 = 8 \\
+& x_1 - x_3 \ge -2 \\
+& 2\,x_2 + x_3 \le 10 \\
+& x_1 \text{ libre}, \quad x_2 \le 0, \quad x_3 \ge 2
+\end{aligned}
+$$
+
+a) ¿Cuántas variables y cuántas restricciones tiene cada forma?
+b) ¿Sirve el origen de la forma canónica como solución inicial?
+c) Resuelva los dos modelos con un solver y compare las soluciones.
+:::
+
+::: {#exr-b-01-08}
+## Soluciones básicas con dos restricciones
+
+Collao Agro siembra **trigo** ($x_1$) y **raps** ($x_2$), en hectáreas, en un potrero de
+**5 ha**. Por la rotación, el trigo no puede superar al raps en más de **1 ha**. La utilidad es de
+**3 MM\$/ha** para el trigo y de **2 MM\$/ha** para el raps.
+
+a) Plantee el modelo y escríbalo en forma estándar.
+b) Calcule sus seis soluciones básicas y diga cuáles son factibles.
+c) Dibuje la región y ubique en ella cada solución básica, factible o no.
+d) Encuentre el óptimo con el método de los puntos extremos.
+:::
+
+::: {#exr-b-01-09}
+## ¿Cuántas soluciones básicas?
+
+Un modelo en forma canónica tiene $p$ variables de decisión y $m$ restricciones $\le$ (aquí $p$
+no incluye las holguras: no confunda con la $n$ del lado A, que sí las incluye).
+
+a) ¿Cuántas variables tiene en forma estándar? ¿Cuántas soluciones básicas puede tener, a lo más?
+b) Calcule ese número para $(p, m) = (2, 3)$, $(10, 5)$, $(30, 20)$ y $(100, 50)$.
+c) Si un computador revisa mil millones de soluciones básicas por segundo, ¿cuánto tardaría en
+   revisarlas todas en cada caso?
+d) ¿Por qué el número real de vértices es, en general, menor que ese número?
+:::
+
+::: {#exr-b-01-10}
+## Holguras que se leen en el plan
+
+Collao Maderas planea fabricar 10 escritorios y 20 estantes por semana en el caso del lado A
+(corte $2\,x_1 + x_2 \le 40$, armado $x_1 + 2\,x_2 \le 50$, tableros $3\,x_1 + 2\,x_2 \le 80$). Un
+cliente pide además **al menos 25 muebles por semana**.
+
+a) Agregue la restricción del cliente y escriba el modelo en forma estándar.
+b) Calcule las holguras y el excedente en el plan $(10, 20)$ y en el plan $(15, 8)$. ¿Es factible
+   cada plan? ¿Cuáles restricciones están activas en cada uno?
+c) ¿Sirve el origen como solución inicial? ¿Qué cambiaría si el cliente pidiera **a lo más**
+   25 muebles?
+:::
+
+::: {#exr-b-01-11}
+## Direcciones de una región no acotada
+
+Considere la región $x_1 + x_2 \ge 4$, $x_1 - x_2 \le 2$, $x_1,\ x_2 \ge 0$.
+
+a) Dibújela y encuentre sus vértices. ¿Es acotada?
+b) Escriba las dos restricciones como $\le$ y compruebe con $d \ge 0$ y $A\,d \le 0$ que
+   $d = (0, 1)$ y $d = (1, 1)$ son direcciones de la región y que $d = (1, 0)$ no lo es.
+   Dibuje las tres desde el vértice $(3, 1)$.
+c) Con $\max\ z = x_1 + 2\,x_2$, ¿hay una dirección en la que $z$ mejora? ¿Qué concluye?
+d) Con $\min\ z = 3\,x_1 + 2\,x_2$, ¿mejora $z$ en alguna dirección? Encuentre el óptimo con el
+   método de los puntos extremos.
+:::
+
+<!--
+Lado J, notebooks de este capítulo (lado B). Resolver con HiGHS y revisar el estado de término.
+
+eb-01-01 · exr-b-01-01 (galletas de avena y de chocolate, Collao Alimentos)
+  max 200 x1 + 300 x2 ; [1 2; 3 2; 1 0] x <= [14; 18; 4] ; x >= 0
+  Óptimo (2, 6), z = 2200; duales (125, 25, 0); h3 = 2.
+  Mostrar: solver + las diez soluciones básicas (tbl-b-01-01-basicas): para cada par de no
+  básicas, resolver el sistema 3x3 (o informar que no tiene solución: x1 y h3), factibilidad y z.
+  Factibles: (0,0) z=0; (0,7) z=2100; (4,0) z=800; (2,6) z=2200; (4,3) z=1700.
+  No factibles: (0,9); (14,0); (6,0); (4,5). Sin tablas simplex (capítulo 1).
+
+eb-01-02 · exr-b-01-02 (la batería de Collao Energía)
+  Original: max 50 x1 - 30 x3 ; x1 + x2 - x3 == 60 ; x1 >= 25 ; x1 <= 40 ;
+  x1 >= 0, x2 >= -10, x3 libre. Óptimo (40, -10, -30), z = 2900.
+  Canónico: max 50 x1 - 30 x3p + 30 x3m ; variables (x1, x2b, x3p, x3m) >= 0 ;
+  [1 1 -1 1; -1 -1 1 -1; -1 0 0 0; 1 0 0 0] x <= [70; -70; -25; 40].
+  Óptimo x1 = 40, x2b = 0, x3p = 0, x3m = 30, z = 2900.
+  Mostrar: los dos modelos con el solver y la vuelta a las variables originales
+  (x2 = x2b - 10, x3 = x3p - x3m). Sin tablas simplex.
+
+eb-01-03 · exr-b-01-03 (buses expresos y normales, Collao Buses)
+  max 500 x1 + 400 x2 ; x1 + x2 <= 40 ; x2 >= 15 ; 2 x1 + x2 <= 60 ; x >= 0
+  Óptimo (20, 20), z = 18000; h1 = 0, s2 = 5, h3 = 0.
+  Mostrar: solver; holguras y excedente en (20, 18) -> (2, 3, 2) y en (25, 10) -> (5, -5, 0).
+
+eb-01-04 · exr-b-01-04 (variable no positiva y cota negativa, sin contexto)
+  Original: min 3 x1 - x2 + 2 x3 ; x1 - x2 + x3 >= 2 ; x1 + 2 x3 <= 8 ;
+  x1 >= 0, x2 <= 0, x3 >= -3. Óptimo (0, -5, -3), z = -1.
+  Canónico: max -3 x1 - x2b - 2 x3b (+ 6) ; [-1 -1 -1; 1 0 2] x <= [-5; 14] ; x >= 0.
+  Óptimo (0, 5, 0), valor -5 (+ 6 = 1 = -z).
+  Mostrar: los dos modelos con el solver y la vuelta (x2 = -x2b, x3 = x3b - 3).
+
+eb-01-05 · exr-b-01-05 (cafés y batidos, Collao Servicios)
+  max 100 x1 + 150 x2 ; [1 1; 2 1; 0 1] x <= [6; 8; 4] ; x >= 0
+  Óptimo (2, 4), z = 800 (vértice degenerado: h1 = h2 = h3 = 0).
+  Mostrar: solver + las diez soluciones básicas: factibles (0,0), (0,4), (4,0) y (2,4) tres veces
+  (no básicas h1h2, h1h3, h2h3); no factibles (0,6), (0,8), (6,0); x2 y h3 sin solución.
+-->

@@ -1,0 +1,475 @@
+# El método simplex primal {#sec-b-primal}
+
+Ejercicios del capítulo 2 del lado A. Practican el simplex primal por ecuaciones y en tabla, su
+recorrido en el gráfico, los multiplicadores simplex como cota de la función objetivo y los casos
+especiales: óptimos múltiples, un costo reducido cero que no los da, problemas no acotados y
+degeneración.
+
+## Ejercicios desarrollados {#sec-b-primal-desarrollados}
+
+::: {#exr-b-02-01}
+## Pan de molde blanco e integral: tres iteraciones
+
+La panadería industrial de Collao Alimentos produce pan de molde **integral** y **blanco**, en
+miles de panes por día. Mil panes integrales usan **3 h** de horno y mil blancos, **1 h**; el
+horno está disponible **15 h/día**. La rebanadora y envasadora procesa mil panes de cualquier tipo
+en **1 h** y está disponible **9 h/día**. La harina integral alcanza para **4 mil panes por día**.
+La utilidad es de **300 M\$** por mil panes integrales y de **200 M\$** por mil blancos.
+
+a) Plantee el modelo y resuélvalo con el simplex primal **por ecuaciones**, con la regla de
+   Dantzig, siguiendo cada iteración en el gráfico.
+b) Repita el cálculo **en tabla**.
+c) Interprete la tercera iteración: ¿por qué conviene que entre una holgura?
+d) Use los multiplicadores simplex de la tabla final para probar que ningún plan deja más.
+:::
+
+**Solución.** a) Con $x_1$ y $x_2$, los miles de panes integrales y blancos por día [miles de
+panes/día]:
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 300\,x_1 & {}+{} & 200\,x_2 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & x_1 &  &  & {}\le{} & 4 & \quad [\text{miles de panes integrales/día}]\\
+ &  & 3\,x_1 & {}+{} & x_2 & {}\le{} & 15 & \quad [\text{h de horno/día}]\\
+ &  & x_1 & {}+{} & x_2 & {}\le{} & 9 & \quad [\text{h de rebanadora/día}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{miles de panes/día}]
+\end{alignedat}
+$$ {#eq-b-02-01}
+
+**Punto de partida.** Con las holguras despejadas, el origen:
+
+$$
+\begin{aligned}
+z &= \phantom{0}0 + 300\,x_1 + 200\,x_2\\
+h_1 &= \phantom{0}4 - \phantom{0}x_1\\
+h_2 &= 15 - 3\,x_1 - \phantom{00}x_2\\
+h_3 &= \phantom{0}9 - \phantom{0}x_1 - \phantom{00}x_2
+\end{aligned}
+$$
+
+**Primera iteración.** Los dos coeficientes de $z$ son positivos; entra $x_1$, el mayor (300). Con
+$x_2 = 0$, $h_1 \ge 0$ da $x_1 \le 4$, $h_2 \ge 0$ da $x_1 \le 5$ y $h_3 \ge 0$ da $x_1 \le 9$: sale
+$h_1$, la harina integral. En el gráfico, el punto avanza por el eje $x_1$ y se detiene en la
+primera recta, la de la harina, en $(4, 0)$. Despejando $x_1 = 4 - h_1$ y reemplazando:
+
+$$
+\begin{aligned}
+z &= 1.200 + 200\,x_2 - 300\,h_1\\
+x_1 &= \phantom{0.00}4 - h_1\\
+h_2 &= \phantom{0.00}3 - x_2 + 3\,h_1\\
+h_3 &= \phantom{0.00}5 - x_2 + \phantom{0}h_1
+\end{aligned}
+$$
+
+La ecuación de $x_1$ no depende de $x_2$: en la recta de la harina, $x_1$ queda fijo en 4.
+
+**Segunda iteración.** Entra $x_2$ (+200). Con $h_1 = 0$: $h_2 \ge 0$ da $x_2 \le 3$ y $h_3 \ge 0$
+da $x_2 \le 5$; $x_1$ no limita. Sale $h_2$, el horno: el punto sube por la recta de la harina
+hasta la del horno, en $(4, 3)$. De $x_2 = 3 + 3\,h_1 - h_2$:
+
+$$
+\begin{aligned}
+z &= 1.800 + 300\,h_1 - 200\,h_2\\
+x_1 &= \phantom{0.00}4 - \phantom{0}h_1\\
+x_2 &= \phantom{0.00}3 + 3\,h_1 - h_2\\
+h_3 &= \phantom{0.00}2 - 2\,h_1 + h_2
+\end{aligned}
+$$
+
+**Tercera iteración.** El coeficiente de $h_1$ es $+300$: entra $h_1$. Con $h_2 = 0$: $x_1 \ge 0$
+da $h_1 \le 4$, $h_3 \ge 0$ da $h_1 \le 1$, y $x_2$ crece. Sale $h_3$, la rebanadora. En el
+gráfico, el punto deja la recta de la harina y sube por la del horno hasta la de la rebanadora, en
+$(3, 6)$. De $h_1 = 1 + \tfrac12\,h_2 - \tfrac12\,h_3$:
+
+$$
+\begin{aligned}
+z &= 2.100 - \phantom{0}50\,h_2 - 150\,h_3\\
+x_1 &= \phantom{0.00}3 - \tfrac12\,h_2 + \tfrac12\,h_3\\
+x_2 &= \phantom{0.00}6 + \tfrac12\,h_2 - \tfrac32\,h_3\\
+h_1 &= \phantom{0.00}1 + \tfrac12\,h_2 - \tfrac12\,h_3
+\end{aligned}
+$$
+
+Ningún coeficiente de $z$ es positivo: la solución es óptima. El recorrido fue
+$(0, 0) \to (4, 0) \to (4, 3) \to (3, 6)$, con $z = 0$, 1.200, 1.800 y 2.100 M\$/día
+(@fig-b-02-01).
+
+![Pan de molde: el simplex primal recorre $(0, 0) \to (4, 0) \to (4, 3) \to (3, 6)$; la isoutilidad pasa por el óptimo.](../figures-b/fig-b-02-01.svg){#fig-b-02-01 width=70%}
+
+b) En tabla, la fila $z$ lleva los coeficientes con el signo cambiado.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-300$ | $-200$ | $0$ | $0$ | $0$ | $0$ |
+| $h_1$ | $1$ | $0$ | $1$ | $0$ | $0$ | $4$ |
+| $h_2$ | $3$ | $1$ | $0$ | $1$ | $0$ | $15$ |
+| $h_3$ | $1$ | $1$ | $0$ | $0$ | $1$ | $9$ |
+
+: Pan de molde: tabla inicial; entra $x_1$, sale $h_1$ (razones 4, 5 y 9). {#tbl-b-02-01-t0 .simplex entra="x_1" sale="h_1"}
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $-200$ | $300$ | $0$ | $0$ | $1.200$ |
+| $x_1$ | $1$ | $0$ | $1$ | $0$ | $0$ | $4$ |
+| $h_2$ | $0$ | $1$ | $-3$ | $1$ | $0$ | $3$ |
+| $h_3$ | $0$ | $1$ | $-1$ | $0$ | $1$ | $5$ |
+
+: Primera iteración, vértice $(4, 0)$; entra $x_2$, sale $h_2$ (razones 3 y 5). {#tbl-b-02-01-t1 .simplex entra="x_2" sale="h_2"}
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $-300$ | $200$ | $0$ | $1.800$ |
+| $x_1$ | $1$ | $0$ | $1$ | $0$ | $0$ | $4$ |
+| $x_2$ | $0$ | $1$ | $-3$ | $1$ | $0$ | $3$ |
+| $h_3$ | $0$ | $0$ | $2$ | $-1$ | $1$ | $2$ |
+
+: Segunda iteración, vértice $(4, 3)$; entra $h_1$, sale $h_3$ (razones 4 y 1). {#tbl-b-02-01-t2 .simplex entra="h_1" sale="h_3"}
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $0$ | $50$ | $150$ | $2.100$ |
+| $x_1$ | $1$ | $0$ | $0$ | $\tfrac{1}{2}$ | $-\tfrac{1}{2}$ | $3$ |
+| $x_2$ | $0$ | $1$ | $0$ | $-\tfrac{1}{2}$ | $\tfrac{3}{2}$ | $6$ |
+| $h_1$ | $0$ | $0$ | $1$ | $-\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $1$ |
+
+: Tercera iteración, vértice $(3, 6)$: ningún costo reducido es negativo; tabla óptima. {#tbl-b-02-01-t3 .simplex}
+
+En la segunda iteración la columna de $h_1$ tiene un coeficiente negativo ($-3$, fila de $x_2$),
+que no entra en la razón mínima: al crecer $h_1$, $x_2$ sube. Cada tabla repite los números de las
+ecuaciones, con el signo cambiado en la fila $z$.
+
+c) Que entre $h_1$ significa **dejar de agotar la harina integral**: fabricar menos pan
+integral. Cada mil panes integrales menos liberan 3 h de horno, con las que se hacen 3 mil panes
+blancos: se pierden 300 M\$ y se ganan $3 \cdot 200 = 600$ M\$, una mejora neta de 300 M\$, el
+coeficiente de $h_1$. El límite es la rebanadora: cada cambio así agrega 2 mil panes por rebanar,
+y en $(4, 3)$ sobraban solo 2 h ($h_3 = 2$), así que se hace una sola vez ($h_1 = 1$). El
+óptimo es **3 mil panes integrales y 6 mil blancos por día**, con 2.100 M\$/día; sobra harina para
+mil panes integrales.
+
+d) Los multiplicadores son los números de la fila $z$ bajo las holguras: 0 para la harina, 50 para
+el horno y 150 para la rebanadora. Multiplicando y sumando:
+
+$$
+50\,(3\,x_1 + x_2) + 150\,(x_1 + x_2) = 300\,x_1 + 200\,x_2
+\quad\le\quad 50 \cdot 15 + 150 \cdot 9 = 2.100 .
+$$
+
+Los multiplicadores no son negativos y la combinación cubre exactamente la función objetivo: ningún
+plan factible deja más de 2.100 M\$/día, y $(3, 6)$ deja eso. Una hora más de horno valdría
+50 M\$ y una de rebanadora, 150 M\$; más harina integral no vale nada, porque ya sobra.
+
+*Código en el lado J: `eb-02-01` (JuMP, Pyomo).*
+
+::: {#exr-b-02-02}
+## Salmón y trucha ahumados: dos ceros fuera de la base
+
+La planta de ahumados de Collao Acuícola en Puerto Montt procesa **salmón** y **trucha**, en
+cientos de kilos por día. Cien kilos de salmón ocupan el horno de ahumado **2 h** y cien de trucha,
+**1 h**; el horno está disponible **12 h/día**. El envasado toma **1 h** por cien kilos de
+cualquiera y está disponible **8 h/día**. Llegan **500 kg de salmón** por día. La utilidad es de
+**600 M\$** por cien kilos de salmón y de **300 M\$** por cien de trucha.
+
+a) Resuelva con el simplex primal en tabla. ¿Es único el óptimo? Muéstrelo con un pivote.
+b) Repita con un envasado de **7 h/día**. La tabla final también tiene un costo reducido cero
+   fuera de la base. ¿Hay óptimos múltiples?
+:::
+
+**Solución.** a) Con $x_1$ y $x_2$, los cientos de kilos de salmón y de trucha ahumados por día
+[cientos de kg/día]:
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 600\,x_1 & {}+{} & 300\,x_2 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & 2\,x_1 & {}+{} & x_2 & {}\le{} & 12 & \quad [\text{h de horno/día}]\\
+ &  & x_1 & {}+{} & x_2 & {}\le{} & 8 & \quad [\text{h de envasado/día}]\\
+ &  & x_1 &  &  & {}\le{} & 5 & \quad [\text{cientos de kg de salmón/día}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{cientos de kg/día}]
+\end{alignedat}
+$$ {#eq-b-02-02}
+
+Entra $x_1$ ($-600$); las razones son 6, 8 y 5: sale $h_3$, el salmón, y el punto llega a
+$(5, 0)$.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-600$ | $-300$ | $0$ | $0$ | $0$ | $0$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $12$ |
+| $h_2$ | $1$ | $1$ | $0$ | $1$ | $0$ | $8$ |
+| $h_3$ | $1$ | $0$ | $0$ | $0$ | $1$ | $5$ |
+
+: Ahumados: tabla inicial; entra $x_1$, sale $h_3$. {#tbl-b-02-02-t0 .simplex entra="x_1" sale="h_3"}
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $-300$ | $0$ | $0$ | $600$ | $3.000$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $-2$ | $2$ |
+| $h_2$ | $0$ | $1$ | $0$ | $1$ | $-1$ | $3$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $1$ | $5$ |
+
+: Primera iteración, vértice $(5, 0)$; entra $x_2$, sale $h_1$ (razones 2 y 3). {#tbl-b-02-02-t1 .simplex entra="x_2" sale="h_1"}
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $300$ | $0$ | $0$ | $3.600$ |
+| $x_2$ | $0$ | $1$ | $1$ | $0$ | $-2$ | $2$ |
+| $h_2$ | $0$ | $0$ | $-1$ | $1$ | $1$ | $1$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $1$ | $5$ |
+
+: Segunda iteración, vértice $(5, 2)$: tabla óptima, con el costo reducido de $h_3$ en cero. {#tbl-b-02-02-t2 .simplex entra="h_3" sale="h_2"}
+
+La @tbl-b-02-02-t2 es óptima: $(5, 2)$, con $z = 3.600$ M\$/día. Pero $h_3$, que no es básica,
+tiene costo reducido **cero**. Si entra $h_3$, las razones son $\tfrac11 = 1$ (fila de $h_2$) y
+$\tfrac51 = 5$ (fila de $x_1$); la fila de $x_2$ tiene $-2$ y no limita. Sale $h_2$ con razón 1,
+**positiva**:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $300$ | $0$ | $0$ | $3.600$ |
+| $x_2$ | $0$ | $1$ | $-1$ | $2$ | $0$ | $4$ |
+| $h_3$ | $0$ | $0$ | $-1$ | $1$ | $1$ | $1$ |
+| $x_1$ | $1$ | $0$ | $1$ | $-1$ | $0$ | $4$ |
+
+: Entra $h_3$, sale $h_2$: otro vértice óptimo, $(4, 4)$, con el mismo $z$. {#tbl-b-02-02-alt .simplex}
+
+El punto cambió a $(4, 4)$ y $z$ sigue en 3.600: hay **óptimos múltiples**, todo el lado entre
+$(5, 2)$ y $(4, 4)$. La razón está en los datos: la utilidad es 300 veces las horas de horno
+($600\,x_1 + 300\,x_2 = 300\,(2\,x_1 + x_2)$), así que la isoutilidad es paralela a la recta del
+horno (@fig-b-02-02). Cada hora de horno deja 300 M\$, se use en salmón o en trucha: mientras el
+horno esté copado, da lo mismo cómo se reparta. En $(5, 2)$ sobra una hora de envasado; en
+$(4, 4)$ sobran 100 kg de salmón.
+
+![Ahumados con 8 h de envasado: el recorrido $(0, 0) \to (5, 0) \to (5, 2)$ y el lado óptimo entre $(5, 2)$ y $(4, 4)$, sobre la recta del horno.](../figures-b/fig-b-02-02.svg){#fig-b-02-02 width=70%}
+
+b) Con 7 h de envasado, la primera iteración es igual. En la segunda, las razones de $x_2$ son
+$\tfrac21 = 2$ (horno) y $\tfrac21 = 2$ (envasado): **empate**. Sale $h_1$, la de menor índice, y
+$h_2$ queda en la base con valor cero:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $300$ | $0$ | $0$ | $3.600$ |
+| $x_2$ | $0$ | $1$ | $1$ | $0$ | $-2$ | $2$ |
+| $h_2$ | $0$ | $0$ | $-1$ | $1$ | $1$ | $0$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $1$ | $5$ |
+
+: Envasado de 7 h, segunda iteración: tabla óptima en $(5, 2)$, degenerada ($h_2 = 0$ en la base). {#tbl-b-02-02-b-t2 .simplex entra="h_3" sale="h_2"}
+
+La fila $z$ es la misma de la parte a): $h_3$ tiene costo reducido cero. Si entra $h_3$, la razón
+de la fila de $h_2$ es $\tfrac01 = 0$: sale $h_2$ y el punto **no se mueve**.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $300$ | $0$ | $0$ | $3.600$ |
+| $x_2$ | $0$ | $1$ | $-1$ | $2$ | $0$ | $2$ |
+| $h_3$ | $0$ | $0$ | $-1$ | $1$ | $1$ | $0$ |
+| $x_1$ | $1$ | $0$ | $1$ | $-1$ | $0$ | $5$ |
+
+: Envasado de 7 h: entra $h_3$, sale $h_2$ con razón cero; la base cambia, el punto sigue en $(5, 2)$. {#tbl-b-02-02-b-alt .simplex}
+
+Cambió la base, no la solución. Con 7 h, la recta del envasado pasa también por $(5, 2)$: por ese
+vértice pasan tres rectas (horno, envasado y salmón), y la región es el cuadrilátero $(0, 0)$,
+$(5, 0)$, $(5, 2)$ y $(0, 7)$ (@fig-b-02-03). El otro extremo del lado del horno, $(4, 4)$, ya no
+es factible (usaría 8 h de envasado), y $(0, 7)$ da solo 2.100 M\$/día. El óptimo es **único**,
+aunque la tabla tenga un cero fuera de la base: un costo reducido cero es necesario para que haya
+óptimos múltiples, pero no suficiente; hace falta, además, que el pivote cambie el punto.
+
+![Ahumados con 7 h de envasado: tres rectas pasan por $(5, 2)$, el único óptimo.](../figures-b/fig-b-02-03.svg){#fig-b-02-03 width=70%}
+
+*Código en el lado J: `eb-02-02` (JuMP, Pyomo).*
+
+## Ejercicios resueltos {#sec-b-primal-resueltos}
+
+::: {#exr-b-02-03}
+## Jardineras, bancas y maceteros: tres variables
+
+El taller de muebles de jardín de Collao Maderas fabrica **jardineras** ($x_1$), **bancas**
+($x_2$) y **maceteros** ($x_3$), en unidades por día. El corte está disponible **16 h/día** y la
+pintura, **14 h/día**. Una jardinera usa 2 h de corte y 1 h de pintura; una banca, 1 h y 2 h; un
+macetero, 1 h y 1 h. La utilidad es de **60**, **50** y **40 M\$** por unidad.
+
+Resuelva con el simplex primal en tabla e indique, en cada iteración, qué variable entra, cuál sale
+y el valor de $z$. Use los multiplicadores de la tabla final para probar el óptimo.
+:::
+
+**Respuesta.** $\max z = 60\,x_1 + 50\,x_2 + 40\,x_3$ [M\$/día], s.a.
+$2\,x_1 + x_2 + x_3 \le 16$ [h de corte/día], $x_1 + 2\,x_2 + x_3 \le 14$ [h de pintura/día],
+$x \ge 0$. Iteración 1: entra $x_1$ ($-60$), sale $h_1$ (razones 8 y 14), $(8, 0, 0)$, $z = 480$.
+Iteración 2: entra $x_2$ ($-20$), sale $h_2$ (razones 16 y 4), $(6, 4, 0)$, $z = 560$. Iteración 3:
+entra $x_3$ ($-\tfrac{10}{3}$), sale $x_2$ (razones 18 y 12), $(2, 0, 12)$, $z = 600$: la banca
+entra y vuelve a salir. La fila $z$ final es $(0,\ 10,\ 0,\ 20,\ 20 \mid 600)$. Óptimo: **2
+jardineras y 12 maceteros por día, sin bancas**, con 600 M\$/día. Con los multiplicadores 20 y
+20: $20\,(2\,x_1 + x_2 + x_3) + 20\,(x_1 + 2\,x_2 + x_3) = 60\,x_1 + 60\,x_2 + 40\,x_3$, que cubre
+la función objetivo, y $\le 20 \cdot 16 + 20 \cdot 14 = 600$. Una banca resta 10 M\$/día (su
+costo reducido).
+
+*Código en el lado J: `eb-02-03` (JuMP, Pyomo).*
+
+::: {#exr-b-02-04}
+## Cerezas y ciruelas sin capacidad: un problema no acotado
+
+Un analista de Collao Agro planifica la venta semanal de **cerezas** ($x_1$) y **ciruelas**
+($x_2$), en toneladas. Escribe solo dos condiciones del mercado: las cerezas no pueden superar a
+las ciruelas en más de **4 t**, y las cerezas no pueden superar al doble de las ciruelas en más de
+**2 t**. La utilidad es de **30 M\$/t** para las cerezas y de **20 M\$/t** para las ciruelas.
+
+Resuelva con el simplex primal en tabla. ¿Qué detecta el método? ¿Qué le falta al modelo?
+:::
+
+**Respuesta.** $\max z = 30\,x_1 + 20\,x_2$ [M\$/semana], s.a. $x_1 - x_2 \le 4$,
+$x_1 - 2\,x_2 \le 2$ [t/semana], $x \ge 0$. Iteración 1: entra $x_1$, sale $h_2$ (razones 4 y 2),
+$(2, 0)$, $z = 60$. Iteración 2: entra $x_2$ ($-80$), sale $h_1$ (única razón, 2), $(6, 2)$,
+$z = 220$. Iteración 3: entra $h_2$ ($-50$), pero su columna es $(-1, -1)$: **ningún coeficiente
+positivo**, el problema es **no acotado**. Las ecuaciones $x_1 = 6 + h_2$ y $x_2 = 2 + h_2$ dicen
+que, desde $(6, 2)$, cada tonelada más de cada fruta suma 50 M\$/semana sin fin. Le falta una
+restricción de capacidad (cosecha, packing o demanda).
+
+*Código en el lado J: `eb-02-04` (JuMP, Pyomo).*
+
+::: {#exr-b-02-05}
+## Nueces y almendras: un empate y un pivote degenerado
+
+La planta de frutos secos de Collao Agro procesa **nueces** ($x_1$) y **almendras** ($x_2$), en
+toneladas por día. La partidora de nueces procesa a lo más **4 t/día**. El secador está disponible
+**8 h/día**: una tonelada de nueces usa 2 h y una de almendras, 1 h. El envasado está disponible
+**6 h/día** y usa 1 h por tonelada de cualquiera. La utilidad es de **300 M\$/t** para las nueces
+y de **200 M\$/t** para las almendras.
+
+Resuelva con el simplex primal en tabla. ¿Dónde aparece la degeneración? ¿Cuántas iteraciones no
+mueven el punto?
+:::
+
+**Respuesta.** $\max z = 300\,x_1 + 200\,x_2$ [M\$/día], s.a. $x_1 \le 4$, $2\,x_1 + x_2 \le 8$,
+$x_1 + x_2 \le 6$, $x \ge 0$. Iteración 1: entra $x_1$; las razones de la partidora y del secador
+**empatan** en 4: sale $h_1$ (menor índice) y $h_2$ queda básica con valor **cero**: $(4, 0)$,
+$z = 1.200$, vértice degenerado (por él pasan la recta de la partidora, la del secador y el eje
+$x_1$). Iteración 2: entra $x_2$ ($-200$), razón de la fila de $h_2$ igual a **0**: sale $h_2$,
+pivote degenerado, el punto sigue en $(4, 0)$ y $z$ en 1.200. Iteración 3: entra $h_1$ ($-100$),
+sale $h_3$ (razones 4 y 2): $(2, 4)$, $z = 1.400$, óptimo, con multiplicadores 0, 100 y 100. Una
+iteración no movió el punto.
+
+*Código en el lado J: `eb-02-05` (JuMP, Pyomo).*
+
+::: {#exr-b-02-06}
+## Tablas de picar y bandejas: certificar un plan
+
+El taller de Collao Maderas fabrica **tablas de picar** ($x_1$) y **bandejas** ($x_2$), en
+cientos por día. El lijado toma **1 h** por cien unidades de cualquiera y está disponible
+**6 h/día**; el barnizado toma **3 h** por cien tablas y **2 h** por cien bandejas, y está
+disponible **15 h/día**. La utilidad es de **50 M\$** por cien tablas y de **40 M\$** por cien
+bandejas. El jefe de taller propone hacer 300 tablas y 300 bandejas por día.
+
+a) Pruebe, sin el simplex, que el plan $(3, 3)$ es óptimo, con los multiplicadores 20 (lijado) y
+   10 (barnizado).
+b) ¿Qué cota dan los multiplicadores $(50, 0)$? ¿Y $(0, 20)$? ¿Y $(10, 10)$?
+c) Confirme con el simplex primal en tabla.
+:::
+
+**Respuesta.** a) $20\,(x_1 + x_2) + 10\,(3\,x_1 + 2\,x_2) = 50\,x_1 + 40\,x_2 \le 20 \cdot 6 +
+10 \cdot 15 = 270$, y el plan $(3, 3)$ es factible (usa 6 h de lijado y 15 h de barnizado) y deja
+$150 + 120 = 270$ M\$/día: es óptimo. b) $(50, 0)$: $50\,x_1 + 50\,x_2$ cubre la función objetivo,
+cota $50 \cdot 6 = 300$. $(0, 20)$: $60\,x_1 + 40\,x_2$ la cubre, cota $20 \cdot 15 = 300$. Las dos
+son válidas pero más débiles. $(10, 10)$: $40\,x_1 + 30\,x_2$ **no** cubre $50\,x_1 + 40\,x_2$: no
+da cota. c) Entra $x_1$, sale $h_2$ (razones 6 y 5), $(5, 0)$, $z = 250$; entra $x_2$
+($-\tfrac{20}{3}$), sale $h_1$ (razones 3 y $\tfrac{15}{2}$), $(3, 3)$, $z = 270$. La fila $z$
+final tiene 20 y 10 bajo las holguras.
+
+*Código en el lado J: `eb-02-06` (JuMP, Pyomo).*
+
+## Ejercicios propuestos {#sec-b-primal-propuestos}
+
+::: {#exr-b-02-07}
+## Plantines de lechuga y de tomate
+
+El invernadero de Collao Agro produce plantines de **lechuga** ($x_1$) y de **tomate** ($x_2$),
+en miles por semana. Hay espacio para **7 mil plantines** por semana. El riego está disponible
+**12 h/semana**: mil plantines de lechuga usan 2 h y mil de tomate, 1 h. La semilla de tomate
+alcanza para **5 mil plantines**. La utilidad es de **50 M\$** por mil plantines de lechuga y de
+**40 M\$** por mil de tomate.
+
+a) Resuelva con el simplex primal por ecuaciones y dibuje el recorrido.
+b) Repita en tabla y compare cada tabla con sus ecuaciones.
+c) Use los multiplicadores finales para escribir la cota de $z$ e interprételos.
+:::
+
+::: {#exr-b-02-08}
+## Otra regla de entrada
+
+En el @exr-b-02-01 (pan de molde), haga entrar primero $x_2$ en lugar de $x_1$, y después siga
+con la regla de Dantzig.
+
+a) ¿Cuántas iteraciones hacen falta? Dibuje el recorrido.
+b) ¿Llega al mismo óptimo? ¿Con los mismos multiplicadores?
+c) Proponga una regla que mire cuánto mejora $z$ en cada arista (costo reducido por razón
+   mínima) y aplíquela. ¿Cuántas iteraciones hace?
+:::
+
+::: {#exr-b-02-09}
+## Fabrique cada caso especial
+
+Para cada caso, invente un modelo de dos variables y tres restricciones en una división de
+Empresas Collao, resuélvalo con el simplex primal en tabla y señale en la tabla dónde se detecta:
+
+a) óptimos múltiples;
+b) un costo reducido cero fuera de la base que **no** da óptimos múltiples;
+c) un problema no acotado que se detecta en la segunda iteración;
+d) un vértice degenerado en el que el simplex hace un pivote degenerado.
+
+Dibuje la región de cada uno y verifique con un solver.
+:::
+
+::: {#exr-b-02-10}
+## Un certificado sin el simplex
+
+Collao Buses arma un plan de mantención con $x_1$ buses en mantención mayor y $x_2$ en mantención
+menor por semana. El modelo es $\max\ 7\,x_1 + 5\,x_2$ [M\$/semana], s.a. $x_1 + x_2 \le 8$
+[bahías/semana], $2\,x_1 + x_2 \le 12$ [h de grúa/semana], $x_1 + 3\,x_2 \le 18$
+[h de mecánico/semana],
+$x_1,\ x_2 \ge 0$.
+
+a) Compruebe que el plan $(4, 4)$ es factible y diga qué restricciones están activas.
+b) Encuentre multiplicadores no negativos, solo para las restricciones activas, que cubran
+   exactamente la función objetivo, y úselos para probar que $(4, 4)$ es óptimo.
+c) ¿Por qué el multiplicador de la restricción que no está activa debe ser cero?
+:::
+
+<!--
+Lado J, notebooks de este capítulo (lado B). Todos son máximos con restricciones <= y x >= 0;
+resolver con HiGHS, revisar el estado de término y repetir las tablas con simplex.simplex_primal.
+
+eb-02-01 · exr-b-02-01 (pan de molde blanco e integral, Collao Alimentos)
+  max 300 x1 + 200 x2 ; [1 0; 3 1; 1 1] x <= [4; 15; 9]
+  Óptimo (3, 6), z = 2100; duales (0, 50, 150); h1 = 1.
+  Tablas: (h1,h2,h3) -> entra x1 sale h1 (4, 0) z=1200 -> entra x2 sale h2 (4, 3) z=1800
+  -> entra h1 sale h3 (3, 6) z=2100. Fila z final: 0 0 0 50 150 | 2100.
+
+eb-02-02 · exr-b-02-02 (salmón y trucha ahumados, Collao Acuícola), dos modelos
+  a) max 600 x1 + 300 x2 ; [2 1; 1 1; 1 0] x <= [12; 8; 5]
+     Óptimo z = 3600 (HiGHS puede entregar (5, 2) o (4, 4)).
+     Tablas: entra x1 sale h3 (5, 0) z=3000 -> entra x2 sale h1 (5, 2) z=3600 (óptima, costo
+     reducido de h3 = 0) -> simplex.pivotear(t, 2, "h3") (sale h2, razón 1): (4, 4), z=3600.
+  b) igual con envasado 7: [12; 7; 5]. Óptimo único (5, 2), z = 3600.
+     Tablas: entra x1 sale h3 -> entra x2, empate h1/h2 en 2, sale h1; h2 = 0 en la base ->
+     simplex.pivotear(t, 2, "h3") (sale h2, razón 0): misma solución (5, 2).
+
+eb-02-03 · exr-b-02-03 (jardineras, bancas y maceteros, Collao Maderas)
+  max 60 x1 + 50 x2 + 40 x3 ; [2 1 1; 1 2 1] x <= [16; 14]
+  Óptimo (2, 0, 12), z = 600; duales (20, 20); costo reducido de x2 = 10.
+  Tablas: entra x1 sale h1 (z=480) -> entra x2 sale h2 (z=560) -> entra x3 sale x2 (z=600).
+
+eb-02-04 · exr-b-02-04 (cerezas y ciruelas sin capacidad, Collao Agro)
+  max 30 x1 + 20 x2 ; [1 -1; 1 -2] x <= [4; 2]
+  No acotado (DUAL_INFEASIBLE / unbounded).
+  Tablas: entra x1 sale h2 (2, 0) z=60 -> entra x2 sale h1 (6, 2) z=220 -> entra h2 (-50),
+  columna (-1, -1): no acotado.
+
+eb-02-05 · exr-b-02-05 (nueces y almendras, Collao Agro)
+  max 300 x1 + 200 x2 ; [1 0; 2 1; 1 1] x <= [4; 8; 6]
+  Óptimo (2, 4), z = 1400; duales (0, 100, 100).
+  Tablas: entra x1, empate h1/h2 (4), sale h1, h2 = 0 -> entra x2 sale h2 (razón 0, pivote
+  degenerado, z=1200) -> entra h1 sale h3 (2, 4) z=1400.
+
+eb-02-06 · exr-b-02-06 (tablas de picar y bandejas, Collao Maderas)
+  max 50 x1 + 40 x2 ; [1 1; 3 2] x <= [6; 15]
+  Óptimo (3, 3), z = 270; duales (20, 10).
+  Tablas: entra x1 sale h2 (5, 0) z=250 -> entra x2 sale h1 (3, 3) z=270.
+  Mostrar también las cotas de los multiplicadores (50, 0) y (0, 20) (300) y que (10, 10) no cubre.
+-->

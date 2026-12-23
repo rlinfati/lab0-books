@@ -1,0 +1,1385 @@
+# Fase 1 y fase 2: cómo encontrar el primer vértice {#sec-fases}
+
+<!-- Archivo de origen común: lado A (libro) y lado P (slides, perfil "p"). Bloques content-hidden when-profile="p" = solo libro; content-visible when-profile="p" = solo slides; lo que está fuera de ambos aparece en los dos. -->
+
+::: {.content-hidden when-profile="p"}
+
+El simplex primal necesita un vértice factible para empezar; el simplex dual, ecuaciones que
+cumplan el criterio de optimalidad. En el capítulo 1 vimos que, con restricciones $\ge$ o $=$ de lado
+derecho positivo, el origen no es factible; y en un problema de máximo con utilidades positivas, el origen tampoco
+cumple el criterio de optimalidad. Ni uno ni otro método puede partir.
+
+La solución es trabajar en dos etapas. En la **fase 1** se busca un vértice factible; en la
+**fase 2** se parte de él y se busca el óptimo. Este capítulo presenta tres maneras de hacerlo, en
+este orden: la **M grande** y las **dos fases con variables artificiales**, que son los métodos
+clásicos de los libros, y al final el **simplex dual–primal**, que usa el simplex dual para la
+fase 1, con una función objetivo temporal, y el simplex primal para la fase 2.
+
+Los tres métodos se aplican al **mismo ejemplo**: el caso de Collao Maderas con una demanda de
+escritorios desde el comienzo, en dos versiones (los mismos dos tipos de restricción, demanda mínima y
+demanda exacta, del capítulo 5 de *Del problema al modelo*): una **demanda mínima**, un contrato que obliga a entregar al menos 12 escritorios
+($x_1 \ge 12$), y una **demanda exacta**, un pedido de exactamente 12 ($x_1 = 12$). En las dos versiones, el óptimo es $(12, 16)$ con $z = 960$ M\$/semana. Un contrato
+sobre una sola variable se podría manejar trasladando la variable (capítulo 1); lo usamos porque es
+fácil de seguir en el gráfico, y todo lo que sigue vale igual para restricciones con varias
+variables, como $x_1 + x_2 \ge 12$. El modelo del capítulo es:
+
+$$
+\begin{aligned}
+\max\quad & z = 40\,x_1 + 30\,x_2\\
+\text{s.a.}\quad & 2\,x_1 + x_2 \le 40 && [\text{h de corte/semana}]\\
+& x_1 + 2\,x_2 \le 50 && [\text{h de armado/semana}]\\
+& x_1 \ge 12 \quad (\text{o } x_1 = 12) && [\text{escritorios/semana}]\\
+& x_1,\ x_2 \ge 0
+\end{aligned}
+$$ {#eq-caso-demanda}
+
+*Código en el lado J: `ej-04-01`, demanda mínima (JuMP, Pyomo).*
+
+*Código en el lado J: `ej-04-02`, demanda exacta (JuMP, Pyomo).*
+
+Al terminar este capítulo usted será capaz de:
+
+- explicar por qué hace falta una fase 1 y qué entrega;
+- aplicar el método de la M grande con restricciones $=$ y $\ge$;
+- aplicar el método de las dos fases con variables artificiales;
+- aplicar el simplex dual–primal: fase 1 con simplex dual y una función objetivo temporal, y fase 2
+  con simplex primal y la función objetivo original;
+- detectar un problema infactible en la fase 1.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## ¿Por qué hace falta una fase 1?
+
+- El **primal** necesita un vértice factible; el **dual**, ecuaciones que cumplan el criterio de optimalidad
+- Con $\ge$ o $=$, el origen no es factible; en un máximo con utilidades positivas, tampoco es óptimo
+- **Fase 1**: buscar un vértice factible; **fase 2**: desde él, el óptimo
+
+. . .
+
+Tres métodos:
+
+1. **M grande**
+2. **Dos fases** con variables artificiales
+3. **Simplex dual–primal**: fase 1 con el dual, fase 2 con el primal
+
+## El caso con $x_1 \ge 12$ o $x_1 = 12$
+
+$$
+\begin{aligned}
+\max\quad & z = 40\,x_1 + 30\,x_2 && [\text{M\$/semana}]\\
+\text{s.a.}\quad & 2\,x_1 + x_2 \le 40 && [\text{h de corte/semana}]\\
+& x_1 + 2\,x_2 \le 50 && [\text{h de armado/semana}]\\
+& x_1 \ge 12 \quad (\text{o } x_1 = 12) && [\text{escritorios/semana}]\\
+& x_1,\ x_2 \ge 0 && [\text{muebles/semana}]
+\end{aligned}
+$$
+
+- **Demanda mínima** ($x_1 \ge 12$) y **demanda exacta** ($x_1 = 12$)
+- En las dos: óptimo $(12, 16)$, $z = 960$ M\$/semana
+
+## Código en el lado J: `ej-04-01`
+
+::: {.nonincremental}
+- **Julia**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-04-01.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-04-01.ipynb)
+- **Python**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-04-01.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-04-01.ipynb)
+:::
+
+## Código en el lado J: `ej-04-02`
+
+::: {.nonincremental}
+- **Julia**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-04-02.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-04-02.ipynb)
+- **Python**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-04-02.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-04-02.ipynb)
+:::
+
+## Variables artificiales
+
+$$
+x_1 = 12 \quad\Longrightarrow\quad x_1 + a_4 = 12,\quad a_4 \ge 0
+$$
+
+- En el origen, la **artificial** $a_4 = 12$ sirve como básica
+- Pero es «factible» para **otro** problema: escritorios ficticios
+- [La solución sirve solo cuando la artificial vale **cero**]{.alerta}
+- Demanda mínima: como en $=$, pero además el excedente $e_4$: $x_1 - e_4 + a_4 = 12$ (sin $a_4$, $e_4 = -12$ en el origen)
+- Una artificial por cada $\ge$ o $=$ con lado derecho positivo; las $\le$ con lado derecho $\ge 0$ no la necesitan
+:::
+
+::: {.content-hidden when-profile="p"}
+## Variables artificiales {#sec-fases-artificiales}
+
+Con la demanda exacta, $x_1 = 12$, el origen no cumple la ecuación, y la ecuación no tiene una
+holgura que pueda hacer de variable básica. La idea de los métodos clásicos es agregar una **variable artificial**
+$a_4 \ge 0$ que haga de holgura provisoria:
+
+$$
+x_1 + a_4 = 12 .
+$$
+
+Con $x_1 = 0$, $a_4 = 12$ es no negativa y puede ser básica. Ahora el origen, con $h_1$, $h_2$ y
+$a_4$ como base, es una solución inicial «factible», pero de **otro** problema: uno donde el pedido
+se cumple con escritorios ficticios. La solución sirve para el problema original solo cuando la
+artificial vale cero. En el gráfico, el punto de partida $(0, 0)$ está fuera de la región.
+
+Con la demanda mínima, $x_1 \ge 12$, la artificial se agrega como en la restricción $=$, pero
+además la restricción lleva su excedente: $x_1 - e_4 = 12$. En el origen, $e_4 = -12$, y no sirve
+como variable básica; con la artificial,
+
+$$
+x_1 - e_4 + a_4 = 12 ,
+$$
+
+y $a_4 = 12$ es la básica de partida. En general, se agrega una artificial por cada restricción
+$\ge$ o $=$ con lado derecho positivo (si el lado derecho es negativo, primero se multiplica la
+restricción por $-1$); las restricciones $\le$ con lado derecho no negativo tienen su holgura y no la
+necesitan.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## El método de la M grande
+
+$$
+\max\ z = 40\,x_1 + 30\,x_2 - M\,a_4
+$$
+
+- Cada escritorio ficticio cuesta $M$, **muy grande**: el primal saca a $a_4$ apenas puede
+- $M$ es un **símbolo**: se compara primero el coeficiente de $M$
+- En un mínimo: $\max\ -z - M\,a_4$, o sea $\min\ z + M\,a_4$: [el castigo siempre **empeora** el objetivo]{.alerta}
+
+## M grande, $x_1 = 12$: tabla preinicial
+
+:::: {.columns}
+::: {.column width="55%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-40$ | $-30$ | $0$ | $0$ | $M$ | $0$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $50$ |
+| $a_4$ | $1$ | $0$ | $0$ | $0$ | $1$ | $12$ |
+
+: M grande: tabla preinicial. {#tbl-p-bigme-pre .simplex}
+
+:::
+::: {.column width="45%"}
+- $a_4$ es básica, pero sobre su 1, en la fila $z$, hay un $M$
+- [**No es una tabla simplex**]{.alerta}: falta un cero sobre la identidad
+- Se resta $M$ veces la fila de $a_4$ a la fila $z$
+:::
+::::
+
+## M grande, $x_1 = 12$: el vértice $(12, 0)$
+
+:::: {.columns}
+::: {.column width="50%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-M - 40$ | $-30$ | $0$ | $0$ | $0$ | $-12M$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $50$ |
+| $a_4$ | $1$ | $0$ | $0$ | $0$ | $1$ | $12$ |
+
+: M grande: tabla inicial. {#tbl-p-bigme-t0 .simplex entra="x_1" sale="a_4"}
+
+:::
+::: {.column width="50%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $-30$ | $0$ | $0$ | $M + 40$ | $480$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $-2$ | $16$ |
+| $h_2$ | $0$ | $2$ | $0$ | $1$ | $-1$ | $38$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $1$ | $12$ |
+
+: Entra $x_1$, sale $a_4$. {#tbl-p-bigme-t1 .simplex entra="x_2" sale="h_1"}
+
+:::
+::::
+
+- Costo reducido de $x_1$: $-M - 40$, el más negativo; razones 20, 50 y **12**: sale la **artificial** $a_4$
+- $(12, 0)$ es un vértice **factible**; no hay excedente: $x_1$ está fija en 12
+
+## M grande, $x_1 = 12$: el óptimo
+
+:::: {.columns}
+::: {.column width="60%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $30$ | $0$ | $M - 20$ | $960$ |
+| $x_2$ | $0$ | $1$ | $1$ | $0$ | $-2$ | $16$ |
+| $h_2$ | $0$ | $0$ | $-2$ | $1$ | $3$ | $6$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $1$ | $12$ |
+
+: Entra $x_2$, sale $h_1$. {#tbl-p-bigme-t2 .simplex}
+
+:::
+::: {.column width="40%"}
+- Entra $x_2$; razones 16 y 19: sale $h_1$
+- Óptimo $(12, 16)$, $z = 960$: $(0, 0) \to (12, 0) \to (12, 16)$
+- La columna de $a_4$ se puede **borrar** apenas sale
+:::
+::::
+
+## M grande, $x_1 \ge 12$: tabla preinicial
+
+:::: {.columns}
+::: {.column width="60%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-40$ | $-30$ | $0$ | $0$ | $0$ | $M$ | $0$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $0$ | $50$ |
+| $a_4$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $1$ | $12$ |
+
+: M grande: tabla preinicial. {#tbl-p-bigm-pre .simplex}
+
+:::
+::: {.column width="40%"}
+- Como en la restricción $=$, pero además con la columna del excedente $e_4$
+- Otra vez $M$ sobre el 1 de $a_4$: [**no es una tabla simplex**]{.alerta}
+- Se resta $M$ veces la fila de $a_4$ a la fila $z$
+:::
+::::
+
+## M grande, $x_1 \ge 12$: tabla inicial
+
+:::: {.columns}
+::: {.column width="60%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-M - 40$ | $-30$ | $0$ | $0$ | $M$ | $0$ | $-12M$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $0$ | $50$ |
+| $a_4$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $1$ | $12$ |
+
+: M grande: tabla inicial. {#tbl-p-bigm-t0 .simplex entra="x_1" sale="a_4"}
+
+:::
+::: {.column width="40%"}
+- Costo reducido de $x_1$: $-M - 40$, el más negativo
+- Razones: 20, 50 y **12**
+- Entra $x_1$, sale la **artificial** $a_4$
+:::
+::::
+
+## M grande, $x_1 \ge 12$: el vértice $(12, 0)$
+
+:::: {.columns}
+::: {.column width="60%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $-30$ | $0$ | $0$ | $-40$ | $M + 40$ | $480$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $2$ | $-2$ | $16$ |
+| $h_2$ | $0$ | $2$ | $0$ | $1$ | $1$ | $-1$ | $38$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $1$ | $12$ |
+
+: M grande: entra $x_1$, sale $a_4$. {#tbl-p-bigm-t1 .simplex entra="e_4" sale="h_1"}
+
+:::
+::: {.column width="40%"}
+- $a_4$ salió: $(12, 0)$ es un vértice **factible**
+- Desde aquí, el simplex primal de siempre
+- Entra $e_4$ ($-40$: escritorios sobre el contrato), sale $h_1$ ($\tfrac{16}{2} = 8$)
+:::
+::::
+
+## M grande, $x_1 \ge 12$: el vértice $(20, 0)$
+
+:::: {.columns}
+::: {.column width="60%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $-10$ | $20$ | $0$ | $0$ | $M$ | $800$ |
+| $e_4$ | $0$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $1$ | $-1$ | $8$ |
+| $h_2$ | $0$ | $\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $1$ | $0$ | $0$ | $30$ |
+| $x_1$ | $1$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $0$ | $0$ | $20$ |
+
+: M grande: entra $e_4$, sale $h_1$. {#tbl-p-bigm-t2 .simplex entra="x_2" sale="e_4"}
+
+:::
+::: {.column width="40%"}
+- 8 escritorios sobre el contrato: a diferencia de la restricción $=$, el excedente pudo entrar
+- Entra $x_2$ ($-10$), sale $e_4$ ($\tfrac{8}{1/2} = 16$)
+:::
+::::
+
+## M grande, $x_1 \ge 12$: el óptimo $(12, 16)$
+
+:::: {.columns}
+::: {.column width="58%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $30$ | $0$ | $20$ | $M - 20$ | $960$ |
+| $x_2$ | $0$ | $1$ | $1$ | $0$ | $2$ | $-2$ | $16$ |
+| $h_2$ | $0$ | $0$ | $-2$ | $1$ | $-3$ | $3$ | $6$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $1$ | $12$ |
+
+: M grande: entra $x_2$, sale $e_4$. {#tbl-p-bigm-t3 .simplex}
+
+- Óptimo: $(12, 16)$, $z = 960$, una iteración más que con $=$
+- $(0, 0) \to (12, 0) \to (20, 0) \to (12, 16)$
+- El primer tramo, con $a_4 > 0$, va **fuera** de la región
+:::
+::: {.column width="42%"}
+![](../figures-a/fig-04-01.svg){width=100%}
+:::
+::::
+:::
+
+::: {.content-hidden when-profile="p"}
+## El método de la M grande {#sec-fases-bigm}
+
+El método de la **M grande** (*Big-M*) castiga a las artificiales en la función objetivo con un
+costo $M$ suficientemente grande para que ninguna utilidad compense una artificial positiva; como
+no se sabe de antemano cuánto es suficiente, se trabaja con $M$ como símbolo:
+
+$$
+\max\ z = 40\,x_1 + 30\,x_2 - M\,a_4 .
+$$
+
+Mientras $a_4$ sea positiva, cada escritorio ficticio cuesta $M$; el simplex primal la sacará de la
+base apenas pueda. $M$ no necesita un valor: se trabaja con ella como símbolo, y para comparar dos
+expresiones se mira primero el coeficiente de $M$.
+
+En un mínimo se pasa primero a máximo de $-z$ (@sec-primal-minimo) y se castiga igual:
+$\max\ -z - M\,a_4$. Escrito como mínimo, es $\min\ z + M\,a_4$. El castigo siempre empeora la
+función objetivo: resta en un máximo y suma en un mínimo.
+
+### Restricción $=$ ($x_1 = 12$)
+
+Con $x_1 + a_4 = 12$, la tabla preinicial **no es una tabla simplex**: $a_4$ es básica, pero sobre
+su 1, en la fila $z$, no hay un cero sino $M$. Le falta un cero sobre la matriz identidad de la base
+(capítulo 2), y hay que ajustar la fila $z$ antes de empezar.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-40$ | $-30$ | $0$ | $0$ | $M$ | $0$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $50$ |
+| $a_4$ | $1$ | $0$ | $0$ | $0$ | $1$ | $12$ |
+
+: M grande, demanda exacta: tabla preinicial, que no es una tabla simplex; la fila $z$ todavía tiene $M$ en la columna básica $a_4$. {#tbl-bigme-pre .simplex}
+
+
+Para ajustarla se resta $M$ veces la fila de $a_4$ a la fila $z$. Ahora sí es una tabla simplex:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-M - 40$ | $-30$ | $0$ | $0$ | $0$ | $-12M$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $50$ |
+| $a_4$ | $1$ | $0$ | $0$ | $0$ | $1$ | $12$ |
+
+: M grande, demanda exacta: tabla inicial (fila $z$ menos $M$ veces la fila de $a_4$). {#tbl-bigme-t0 .simplex entra="x_1" sale="a_4"}
+
+
+El costo reducido de $x_1$ es $-M - 40$, el más negativo. Entra $x_1$; la razón mínima es la de
+$a_4$ ($\tfrac{12}{1} = 12$, frente a 20 y 50). Sale la artificial:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $-30$ | $0$ | $0$ | $M + 40$ | $480$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $-2$ | $16$ |
+| $h_2$ | $0$ | $2$ | $0$ | $1$ | $-1$ | $38$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $1$ | $12$ |
+
+: M grande, demanda exacta: entra $x_1$, sale $a_4$; vértice $(12, 0)$. {#tbl-bigme-t1 .simplex entra="x_2" sale="h_1"}
+
+
+La artificial salió: $(12, 0)$ es un vértice factible del problema original. Desde aquí es el
+simplex primal de siempre. No hay excedente que pueda entrar: $x_1$ está fija en 12. Entra $x_2$
+($-30$, el único costo reducido negativo) y sale $h_1$ (razón $\tfrac{16}{1} = 16$, frente a
+$\tfrac{38}{2} = 19$):
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $30$ | $0$ | $M - 20$ | $960$ |
+| $x_2$ | $0$ | $1$ | $1$ | $0$ | $-2$ | $16$ |
+| $h_2$ | $0$ | $0$ | $-2$ | $1$ | $3$ | $6$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $1$ | $12$ |
+
+: M grande, demanda exacta: entra $x_2$, sale $h_1$; óptimo $(12, 16)$. {#tbl-bigme-t2 .simplex}
+
+
+Óptimo: $(12, 16)$, $z = 960$, por el camino $(0, 0) \to (12, 0) \to (12, 16)$: el primer tramo,
+fuera de la región; el segundo, sobre ella. La columna de $a_4$ ya no importa; se puede borrar
+apenas la artificial sale de la base.
+
+### Restricción $\ge$ ($x_1 \ge 12$)
+
+Con $x_1 - e_4 + a_4 = 12$, todo ocurre como en la restricción $=$, pero además la tabla tiene la
+columna del excedente $e_4$. La tabla preinicial tampoco es una tabla simplex: tiene $M$ en la
+fila $z$, sobre el 1 de $a_4$, que es básica.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-40$ | $-30$ | $0$ | $0$ | $0$ | $M$ | $0$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $0$ | $50$ |
+| $a_4$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $1$ | $12$ |
+
+: M grande, demanda mínima: tabla preinicial, que no es una tabla simplex; la fila $z$ todavía tiene $M$ en la columna básica $a_4$. {#tbl-bigm-pre .simplex}
+
+
+Se resta $M$ veces la fila de $a_4$ a la fila $z$:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-M - 40$ | $-30$ | $0$ | $0$ | $M$ | $0$ | $-12M$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $0$ | $50$ |
+| $a_4$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $1$ | $12$ |
+
+: M grande, demanda mínima: tabla inicial (fila $z$ menos $M$ veces la fila de $a_4$). {#tbl-bigm-t0 .simplex entra="x_1" sale="a_4"}
+
+
+Entra $x_1$ ($-M - 40$) y sale la artificial (razón $\tfrac{12}{1} = 12$, frente a 20 y 50):
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $-30$ | $0$ | $0$ | $-40$ | $M + 40$ | $480$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $2$ | $-2$ | $16$ |
+| $h_2$ | $0$ | $2$ | $0$ | $1$ | $1$ | $-1$ | $38$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $1$ | $12$ |
+
+: M grande: entra $x_1$, sale $a_4$; vértice $(12, 0)$, ya factible. {#tbl-bigm-t1 .simplex entra="e_4" sale="h_1"}
+
+
+La artificial salió: $(12, 0)$ es un vértice factible. Pero ahora, a diferencia de la restricción
+$=$, el excedente puede entrar: el costo reducido más negativo es el de $e_4$ ($-40$), y conviene
+fabricar escritorios por sobre el contrato. Entra $e_4$ y sale $h_1$ (razón $\tfrac{16}{2} = 8$):
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $-10$ | $20$ | $0$ | $0$ | $M$ | $800$ |
+| $e_4$ | $0$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $1$ | $-1$ | $8$ |
+| $h_2$ | $0$ | $\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $1$ | $0$ | $0$ | $30$ |
+| $x_1$ | $1$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $0$ | $0$ | $20$ |
+
+: M grande: entra $e_4$, sale $h_1$; vértice $(20, 0)$. {#tbl-bigm-t2 .simplex entra="x_2" sale="e_4"}
+
+
+El punto llegó a $(20, 0)$, con 8 escritorios sobre el contrato. Entra $x_2$ ($-10$) y sale $e_4$
+(razón $\tfrac{8}{1/2} = 16$):
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $30$ | $0$ | $20$ | $M - 20$ | $960$ |
+| $x_2$ | $0$ | $1$ | $1$ | $0$ | $2$ | $-2$ | $16$ |
+| $h_2$ | $0$ | $0$ | $-2$ | $1$ | $-3$ | $3$ | $6$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $1$ | $12$ |
+
+: M grande: entra $x_2$, sale $e_4$; óptimo $(12, 16)$. {#tbl-bigm-t3 .simplex}
+
+
+Óptimo: $(12, 16)$, $z = 960$, en una iteración más que con la igualdad. El recorrido en el gráfico
+fue $(0, 0) \to (12, 0) \to (20, 0) \to (12, 16)$: el primer tramo, fuera de la región; los demás,
+por sus vértices.
+
+![M grande con la demanda mínima: el primer tramo, con $a_4 > 0$, va fuera de la región; los demás, por sus vértices.](../figures-a/fig-04-01.svg){#fig-04-01 width=65%}
+
+:::
+
+::: {.content-visible when-profile="p"}
+## El método de las dos fases
+
+- **Fase 1**: minimizar la **suma de las artificiales**, sin mirar la utilidad
+- Si el mínimo es **cero** (todas las artificiales valen cero): un vértice factible
+- **Fase 2**: se borran las artificiales, se vuelve a la función objetivo original y sigue el primal
+- La fase 1 no mira la función objetivo: es la misma en un máximo y en un mínimo (fase 2 con $-z$)
+
+## Dos fases, $x_1 = 12$: fase 1
+
+:::: {.columns}
+::: {.column width="50%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $0$ | $0$ | $1$ | $0$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $50$ |
+| $a_4$ | $1$ | $0$ | $0$ | $0$ | $1$ | $12$ |
+
+: Fase 1: tabla preinicial. {#tbl-p-f1e-pre .simplex}
+
+:::
+::: {.column width="50%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-1$ | $0$ | $0$ | $0$ | $0$ | $-12$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $50$ |
+| $a_4$ | $1$ | $0$ | $0$ | $0$ | $1$ | $12$ |
+
+: Fase 1: tabla inicial. {#tbl-p-f1e-t0 .simplex entra="x_1" sale="a_4"}
+
+:::
+::::
+
+- Maximizar $-a_4$: la fila $z$ es $z + a_4 = 0$, con un 1 sobre la identidad: **no es tabla simplex**
+- Se le resta la fila de $a_4$ (derecha); entra $x_1$, sale $a_4$
+
+## Dos fases, $x_1 = 12$: fin de la fase 1
+
+:::: {.columns}
+::: {.column width="60%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $0$ | $0$ | $1$ | $0$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $-2$ | $16$ |
+| $h_2$ | $0$ | $2$ | $0$ | $1$ | $-1$ | $38$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $1$ | $12$ |
+
+: Fase 1: entra $x_1$, sale $a_4$. {#tbl-p-f1e-t1 .simplex}
+
+:::
+::: {.column width="40%"}
+- Suma de artificiales = **0**: fin de la fase 1
+- Fase 2: se borra la columna de $a_4$ y se escribe la fila $z$ **original**
+:::
+::::
+
+## Dos fases, $x_1 = 12$: fase 2
+
+:::: {.columns}
+::: {.column width="50%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-40$ | $-30$ | $0$ | $0$ | $0$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $16$ |
+| $h_2$ | $0$ | $2$ | $0$ | $1$ | $38$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $12$ |
+
+: Fase 2: tabla preinicial. {#tbl-p-f2e-pre .simplex}
+
+:::
+::: {.column width="50%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $-30$ | $0$ | $0$ | $480$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $16$ |
+| $h_2$ | $0$ | $2$ | $0$ | $1$ | $38$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $12$ |
+
+: Fase 2: tabla inicial. {#tbl-p-f2e-t0 .simplex entra="x_2" sale="h_1"}
+
+:::
+::::
+
+- La preinicial tiene $-40$ sobre el 1 de $x_1$, básica: **no es tabla simplex**
+- Se le suma 40 veces la fila de $x_1$: $(12, 0)$ con $z = 480$
+
+## Dos fases, $x_1 = 12$: el óptimo $(12, 16)$
+
+:::: {.columns}
+::: {.column width="60%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $30$ | $0$ | $960$ |
+| $x_2$ | $0$ | $1$ | $1$ | $0$ | $16$ |
+| $h_2$ | $0$ | $0$ | $-2$ | $1$ | $6$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $12$ |
+
+: Fase 2: entra $x_2$, sale $h_1$. {#tbl-p-f2e-t1 .simplex}
+
+:::
+::: {.column width="40%"}
+- Entra $x_2$; razones 16 y 19: sale $h_1$
+- Óptimo $(12, 16)$, $z = 960$: $(0, 0) \to (12, 0) \to (12, 16)$
+:::
+::::
+
+## Dos fases, $x_1 \ge 12$: fase 1
+
+
+:::: {.columns}
+::: {.column width="50%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $0$ | $0$ | $0$ | $1$ | $0$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $0$ | $50$ |
+| $a_4$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $1$ | $12$ |
+
+: Fase 1: tabla preinicial. {#tbl-p-f1-pre .simplex}
+
+:::
+::: {.column width="50%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-1$ | $0$ | $0$ | $0$ | $1$ | $0$ | $-12$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $0$ | $50$ |
+| $a_4$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $1$ | $12$ |
+
+: Fase 1: tabla inicial. {#tbl-p-f1-t0 .simplex entra="x_1" sale="a_4"}
+
+:::
+::::
+
+
+- Como en la restricción $=$, pero además con la columna de $e_4$
+- Otra vez la preinicial no es tabla simplex: se le resta la fila de $a_4$; entra $x_1$, sale $a_4$
+
+## Dos fases, $x_1 \ge 12$: fin de la fase 1
+
+:::: {.columns}
+::: {.column width="60%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $0$ | $0$ | $0$ | $1$ | $0$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $2$ | $-2$ | $16$ |
+| $h_2$ | $0$ | $2$ | $0$ | $1$ | $1$ | $-1$ | $38$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $1$ | $12$ |
+
+: Fase 1: entra $x_1$, sale $a_4$. {#tbl-p-f1-t1 .simplex}
+
+:::
+::: {.column width="40%"}
+- Suma de artificiales = **0**: fin de la fase 1
+- Fase 2: se borra la columna de $a_4$ y se escribe la fila $z$ **original**
+:::
+::::
+
+## Dos fases, $x_1 \ge 12$: fase 2
+
+:::: {.columns}
+::: {.column width="50%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-40$ | $-30$ | $0$ | $0$ | $0$ | $0$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $2$ | $16$ |
+| $h_2$ | $0$ | $2$ | $0$ | $1$ | $1$ | $38$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $12$ |
+
+: Fase 2: tabla preinicial. {#tbl-p-f2-pre .simplex}
+
+:::
+::: {.column width="50%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $-30$ | $0$ | $0$ | $-40$ | $480$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $2$ | $16$ |
+| $h_2$ | $0$ | $2$ | $0$ | $1$ | $1$ | $38$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $12$ |
+
+: Fase 2: tabla inicial. {#tbl-p-f2-t0 .simplex entra="e_4" sale="h_1"}
+
+:::
+::::
+
+- La preinicial tiene $-40$ sobre el 1 de $x_1$, básica: **no es tabla simplex**
+- Se le suma 40 veces la fila de $x_1$
+
+## Fase 2: como en la M grande
+
+
+:::: {.columns}
+::: {.column width="50%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $-10$ | $20$ | $0$ | $0$ | $800$ |
+| $e_4$ | $0$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $1$ | $8$ |
+| $h_2$ | $0$ | $\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $1$ | $0$ | $30$ |
+| $x_1$ | $1$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $0$ | $20$ |
+
+: Fase 2: entra $e_4$, sale $h_1$. {#tbl-p-f2-t1 .simplex entra="x_2" sale="e_4"}
+
+:::
+::: {.column width="50%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $30$ | $0$ | $20$ | $960$ |
+| $x_2$ | $0$ | $1$ | $1$ | $0$ | $2$ | $16$ |
+| $h_2$ | $0$ | $0$ | $-2$ | $1$ | $-3$ | $6$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $12$ |
+
+: Fase 2: entra $x_2$, sale $e_4$. {#tbl-p-f2-t2 .simplex}
+
+:::
+::::
+
+
+- Ahora el excedente $e_4$ puede entrar: $(12, 0) \to (20, 0) \to (12, 16)$
+- Repite las últimas iteraciones de la M grande: óptimo $(12, 16)$, $z = 960$
+:::
+
+::: {.content-hidden when-profile="p"}
+## El método de las dos fases {#sec-fases-dos}
+
+El método de las **dos fases** separa los dos objetivos que la M grande mezcla. En la **fase 1** se
+minimiza la suma de las artificiales, sin mirar la utilidad. Si el mínimo es cero, todas las
+artificiales valen cero y se tiene un vértice factible. En la **fase 2** se borran las columnas
+artificiales, se vuelve a la función objetivo original y se sigue con el simplex primal. La fase 1
+es la misma en un máximo y en un mínimo, porque no mira la función objetivo; en un mínimo, la fase
+2 usa la fila de $-z$ (@sec-primal-minimo).
+
+En los ejemplos de este capítulo las artificiales salen de la base durante la fase 1, pero no
+siempre es así: con degeneración, la fase 1 puede terminar con mínimo cero y una artificial
+**básica con valor cero**. Antes de borrar su columna hay que sacarla de la base: se elige en su
+fila cualquier coeficiente distinto de cero en una columna no artificial y se pivotea sobre él
+(como el lado derecho de la fila es cero, el pivote no cambia el punto ni la factibilidad). Si la
+fila no tiene ningún coeficiente distinto de cero fuera de las columnas artificiales, la
+restricción es **redundante**, una combinación de las otras, y se elimina la fila.
+
+### Restricción $=$ ($x_1 = 12$)
+
+La fase 1 minimiza $a_4$, es decir, maximiza $-a_4$. En la tabla preinicial, la fila $z$ es
+$z + a_4 = 0$: tiene un 1 sobre el 1 de $a_4$, que es básica. Como en la M grande, **no es una
+tabla simplex**: le falta un cero sobre la identidad de la base.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $0$ | $0$ | $1$ | $0$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $50$ |
+| $a_4$ | $1$ | $0$ | $0$ | $0$ | $1$ | $12$ |
+
+: Dos fases, demanda exacta: fase 1, tabla preinicial, que no es una tabla simplex. {#tbl-f1e-pre .simplex}
+
+
+Se ajusta la fila $z$ restándole la fila de $a_4$:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-1$ | $0$ | $0$ | $0$ | $0$ | $-12$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $50$ |
+| $a_4$ | $1$ | $0$ | $0$ | $0$ | $1$ | $12$ |
+
+: Dos fases, demanda exacta: fase 1, tabla inicial. {#tbl-f1e-t0 .simplex entra="x_1" sale="a_4"}
+
+
+Entra $x_1$, sale $a_4$:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $0$ | $0$ | $1$ | $0$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $-2$ | $16$ |
+| $h_2$ | $0$ | $2$ | $0$ | $1$ | $-1$ | $38$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $1$ | $12$ |
+
+: Fase 1, demanda exacta: entra $x_1$, sale $a_4$. {#tbl-f1e-t1 .simplex}
+
+
+La suma de artificiales es cero: fin de la fase 1, en el vértice $(12, 0)$. Para la fase 2 se
+borra la columna de $a_4$ y se escribe la fila $z$ con la función objetivo original. Otra vez, la
+tabla preinicial no es una tabla simplex: tiene $-40$ sobre el 1 de $x_1$.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-40$ | $-30$ | $0$ | $0$ | $0$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $16$ |
+| $h_2$ | $0$ | $2$ | $0$ | $1$ | $38$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $12$ |
+
+: Fase 2, demanda exacta: tabla preinicial, que no es una tabla simplex; la fila $z$ todavía tiene $-40$ en la columna básica $x_1$. {#tbl-f2e-pre .simplex}
+
+
+Se ajusta la fila $z$ sumándole 40 veces la fila de $x_1$:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $-30$ | $0$ | $0$ | $480$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $16$ |
+| $h_2$ | $0$ | $2$ | $0$ | $1$ | $38$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $12$ |
+
+: Fase 2, demanda exacta: tabla inicial, en $(12, 0)$ con $z = 480$. {#tbl-f2e-t0 .simplex entra="x_2" sale="h_1"}
+
+
+Entra $x_2$ ($-30$, el único costo reducido negativo). Las razones son $\tfrac{16}{1} = 16$ y
+$\tfrac{38}{2} = 19$: sale $h_1$. Se divide la fila de $h_1$ por 1, a la fila $z$ se le suma 30
+veces la nueva fila y a la de $h_2$ se le resta 2 veces:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $30$ | $0$ | $960$ |
+| $x_2$ | $0$ | $1$ | $1$ | $0$ | $16$ |
+| $h_2$ | $0$ | $0$ | $-2$ | $1$ | $6$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $12$ |
+
+: Fase 2, demanda exacta: entra $x_2$, sale $h_1$; óptimo $(12, 16)$. {#tbl-f2e-t1 .simplex}
+
+
+Ningún costo reducido es negativo: el óptimo es $(12, 16)$ con $z = 960$, el mismo de la M grande
+(@tbl-bigme-t2), por el camino $(0, 0) \to (12, 0) \to (12, 16)$.
+
+### Restricción $\ge$ ($x_1 \ge 12$)
+
+La fase 1 es como en la restricción $=$, pero además con la columna de $e_4$. La tabla preinicial
+tampoco es una tabla simplex: tiene un 1 sobre el 1 de $a_4$.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $0$ | $0$ | $0$ | $1$ | $0$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $0$ | $50$ |
+| $a_4$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $1$ | $12$ |
+
+: Dos fases, demanda mínima: fase 1, tabla preinicial, que no es una tabla simplex; la fila $z$ todavía tiene un 1 en la columna básica $a_4$. {#tbl-f1-pre .simplex}
+
+Se ajusta la fila $z$ restándole la fila de $a_4$:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-1$ | $0$ | $0$ | $0$ | $1$ | $0$ | $-12$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $0$ | $50$ |
+| $a_4$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $1$ | $12$ |
+
+: Dos fases, demanda mínima: fase 1, maximizar $-a_4$; tabla inicial. {#tbl-f1-t0 .simplex entra="x_1" sale="a_4"}
+
+
+Entra $x_1$, sale $a_4$:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | $a_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $0$ | $0$ | $0$ | $1$ | $0$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $2$ | $-2$ | $16$ |
+| $h_2$ | $0$ | $2$ | $0$ | $1$ | $1$ | $-1$ | $38$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $1$ | $12$ |
+
+: Fase 1: entra $x_1$, sale $a_4$; la suma de artificiales llega a cero. {#tbl-f1-t1 .simplex}
+
+
+La suma de artificiales es cero: fin de la fase 1, en el mismo vértice $(12, 0)$. Para la fase 2 se
+borra la columna de $a_4$ y se escribe la fila $z$ con la función objetivo original. Esa tabla
+preinicial tampoco es una tabla simplex: tiene $-40$ sobre el 1 de $x_1$, que es básica:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-40$ | $-30$ | $0$ | $0$ | $0$ | $0$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $2$ | $16$ |
+| $h_2$ | $0$ | $2$ | $0$ | $1$ | $1$ | $38$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $12$ |
+
+: Fase 2, tabla preinicial, que no es una tabla simplex: la fila $z$ con los costos originales; todavía tiene $-40$ en la columna básica $x_1$. {#tbl-f2-pre .simplex}
+
+
+Se expresa la fila $z$ en las no básicas, sumándole 40 veces la fila de $x_1$:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $-30$ | $0$ | $0$ | $-40$ | $480$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $2$ | $16$ |
+| $h_2$ | $0$ | $2$ | $0$ | $1$ | $1$ | $38$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $12$ |
+
+: Fase 2: sin la columna de $a_4$ y con la función objetivo original. {#tbl-f2-t0 .simplex entra="e_4" sale="h_1"}
+
+
+Desde aquí, a diferencia de la restricción $=$, el excedente $e_4$ puede entrar, y la fase 2 repite
+las últimas iteraciones de la M grande:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $-10$ | $20$ | $0$ | $0$ | $800$ |
+| $e_4$ | $0$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $1$ | $8$ |
+| $h_2$ | $0$ | $\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $1$ | $0$ | $30$ |
+| $x_1$ | $1$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $0$ | $20$ |
+
+: Fase 2: entra $e_4$, sale $h_1$; vértice $(20, 0)$. {#tbl-f2-t1 .simplex entra="x_2" sale="e_4"}
+
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $e_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $30$ | $0$ | $20$ | $960$ |
+| $x_2$ | $0$ | $1$ | $1$ | $0$ | $2$ | $16$ |
+| $h_2$ | $0$ | $0$ | $-2$ | $1$ | $-3$ | $6$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $12$ |
+
+: Fase 2: entra $x_2$, sale $e_4$; óptimo $(12, 16)$. {#tbl-f2-t2 .simplex}
+
+Óptimo: $(12, 16)$ con $z = 960$, por el camino $(0, 0) \to (12, 0) \to (20, 0) \to (12, 16)$, el
+mismo de la M grande (@fig-04-01).
+
+## Un problema infactible {#sec-fases-infactible}
+
+Suponga que el proveedor exige que se usen **exactamente los 80 tableros** cada semana. El modelo
+de este ejemplo no es el de @eq-caso-demanda: no tiene el contrato de escritorios, y tiene las
+horas de corte y de armado y los tableros como igualdad ($3x_1 + 2x_2 = 80$, con una
+artificial $a_3$). Con las horas de corte y de armado disponibles se
+pueden usar a lo más 70 tableros (en $(10, 20)$), así que el problema no tiene solución.
+
+*Código en el lado J: `ej-04-03` (JuMP, Pyomo).*
+
+Con las dos fases, la fase 1 termina así:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $a_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $\tfrac{4}{3}$ | $\tfrac{1}{3}$ | $0$ | $-10$ |
+| $x_1$ | $1$ | $0$ | $\tfrac{2}{3}$ | $-\tfrac{1}{3}$ | $0$ | $10$ |
+| $x_2$ | $0$ | $1$ | $-\tfrac{1}{3}$ | $\tfrac{2}{3}$ | $0$ | $20$ |
+| $a_3$ | $0$ | $0$ | $-\tfrac{4}{3}$ | $-\tfrac{1}{3}$ | $1$ | $10$ |
+
+: Exactamente 80 tableros: fin de la fase 1 con $a_3 = 10$; el problema es infactible. {#tbl-inf-f1 .simplex}
+
+
+La tabla es óptima para la fase 1, pero la suma de artificiales vale 10: es imposible llevarla a
+cero. **Si el mínimo de la fase 1 es positivo, el problema es infactible**; los 10 que quedan son
+los tableros que faltan.
+
+Con la M grande ocurre lo mismo: la tabla final cumple el criterio de optimalidad, pero con la
+artificial en la base.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $a_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $\tfrac{4}{3}M + \tfrac{50}{3}$ | $\tfrac{1}{3}M + \tfrac{20}{3}$ | $0$ | $-10M + 1.000$ |
+| $x_1$ | $1$ | $0$ | $\tfrac{2}{3}$ | $-\tfrac{1}{3}$ | $0$ | $10$ |
+| $x_2$ | $0$ | $1$ | $-\tfrac{1}{3}$ | $\tfrac{2}{3}$ | $0$ | $20$ |
+| $a_3$ | $0$ | $0$ | $-\tfrac{4}{3}$ | $-\tfrac{1}{3}$ | $1$ | $10$ |
+
+: Exactamente 80 tableros con M grande: tabla final con la artificial $a_3 = 10$ en la base. {#tbl-inf-bigm .simplex}
+
+
+**Si una artificial queda en la base con valor positivo, el problema es infactible.**
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Un problema infactible: exactamente 80 tableros
+
+- El proveedor exige usar **exactamente 80 tableros**: $3x_1 + 2x_2 = 80$, con una artificial $a_3$
+- Con las horas de corte y de armado se usan **a lo más 70** (en $(10, 20)$)
+
+## Exactamente 80 tableros: fin de la fase 1
+
+:::: {.columns}
+::: {.column width="60%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $a_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $\tfrac{4}{3}$ | $\tfrac{1}{3}$ | $0$ | $-10$ |
+| $x_1$ | $1$ | $0$ | $\tfrac{2}{3}$ | $-\tfrac{1}{3}$ | $0$ | $10$ |
+| $x_2$ | $0$ | $1$ | $-\tfrac{1}{3}$ | $\tfrac{2}{3}$ | $0$ | $20$ |
+| $a_3$ | $0$ | $0$ | $-\tfrac{4}{3}$ | $-\tfrac{1}{3}$ | $1$ | $10$ |
+
+: Fin de la fase 1. {#tbl-p-inf-f1 .simplex}
+
+:::
+::: {.column width="40%"}
+- Óptima para la fase 1, pero la suma de artificiales vale **10**
+- [Mínimo de la fase 1 positivo: **infactible**]{.alerta}
+- Los 10 que quedan son los tableros que faltan
+:::
+::::
+
+## Exactamente 80 tableros con M grande
+
+:::: {.columns}
+::: {.column width="66%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $a_3$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $\tfrac{4}{3}M + \tfrac{50}{3}$ | $\tfrac{1}{3}M + \tfrac{20}{3}$ | $0$ | $-10M + 1.000$ |
+| $x_1$ | $1$ | $0$ | $\tfrac{2}{3}$ | $-\tfrac{1}{3}$ | $0$ | $10$ |
+| $x_2$ | $0$ | $1$ | $-\tfrac{1}{3}$ | $\tfrac{2}{3}$ | $0$ | $20$ |
+| $a_3$ | $0$ | $0$ | $-\tfrac{4}{3}$ | $-\tfrac{1}{3}$ | $1$ | $10$ |
+
+: M grande: tabla final. {#tbl-p-inf-bigm .simplex}
+
+:::
+::: {.column width="34%"}
+- Cumple el criterio de optimalidad...
+- ...pero con $a_3 = 10$ en la base
+- [Artificial positiva en la base: **infactible**]{.alerta}
+:::
+::::
+
+## Código en el lado J: `ej-04-03`
+
+::: {.nonincremental}
+- **Julia**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/julia/ej-04-03.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/julia/ej-04-03.ipynb)
+- **Python**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/simplex-sensitivity/side-j/python/ej-04-03.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/simplex-sensitivity/side-j/python/ej-04-03.ipynb)
+:::
+:::
+
+::: {.content-hidden when-profile="p"}
+## El simplex dual–primal {#sec-fases-primal-dual}
+
+Los dos métodos anteriores agregan variables y usan el simplex primal en las dos fases. El
+**simplex dual–primal** usa en la fase 1 la otra herramienta que tenemos: el simplex dual, que no
+necesita un vértice factible, sino ecuaciones que cumplan el criterio de optimalidad. Como esas
+ecuaciones no siempre están disponibles, en la fase 1 se cambia la función objetivo, solo
+**temporalmente**, por una que sí lo cumpla; en la fase 2 se restaura la original. El nombre indica
+el orden: primero el simplex dual, después el primal. (No hay que confundirlo con el llamado
+*método primal–dual*, un método clásico distinto que este libro no trata.)
+
+:::
+
+::: {.content-visible when-profile="p"}
+## El simplex dual–primal
+
+- Fase 1 con el **simplex dual** y una función objetivo **temporal**: no necesita un vértice factible
+- Fase 2 con el **simplex primal** y la función objetivo **original**
+- Sin variables artificiales
+- La compra de tableros (capítulo 3) **no necesita fase 1**: un mínimo con costos no negativos ya cumple el criterio de optimalidad
+- No confundir con el *método primal–dual*, otro método
+
+## Fase 1: la función objetivo temporal
+
+:::: {.columns}
+::: {.column width="55%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $1$ | $1$ | $0$ | $0$ | $0$ | $0$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $50$ |
+| $h_4$ | $-1$ | $0$ | $0$ | $0$ | $1$ | $-12$ |
+
+: Fase 1: tabla inicial, con $\max\ -x_1 - x_2$. {#tbl-p-pd-f1t0 .simplex entra="x_1" sale="h_4"}
+
+:::
+::: {.column width="45%"}
+- Contrato: $-x_1 \le -12$, holgura $h_4 = -12$
+- [Temporalmente]{.alerta}: $\max\ -x_1 - x_2$, un $-1$ por cada variable de decisión no básica
+- Costos reducidos $+1$: cumple el criterio de optimalidad
+- Sale $h_4$; solo $x_1$ tiene coeficiente negativo: $\left|\tfrac{1}{-1}\right| = 1$, entra $x_1$
+:::
+::::
+
+## Fin de la fase 1: el vértice $(12, 0)$
+
+:::: {.columns}
+::: {.column width="60%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $1$ | $0$ | $0$ | $1$ | $-12$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $2$ | $16$ |
+| $h_2$ | $0$ | $2$ | $0$ | $1$ | $1$ | $38$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $12$ |
+
+: Fase 1: sale $h_4$, entra $x_1$. {#tbl-p-pd-f1t1 .simplex}
+
+:::
+::: {.column width="40%"}
+- Ningún lado derecho negativo: fin de la fase 1, **sin artificiales**
+- Con $x_1 + x_2 \ge 12$: cocientes 1 y 1, **empate**; se elige el menor subíndice, $x_1$
+:::
+::::
+
+## Fase 2: se restaura la función objetivo
+
+:::: {.columns}
+::: {.column width="50%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-40$ | $-30$ | $0$ | $0$ | $0$ | $0$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $2$ | $16$ |
+| $h_2$ | $0$ | $2$ | $0$ | $1$ | $1$ | $38$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $12$ |
+
+: Fase 2: tabla preinicial. {#tbl-p-pd-f2pre .simplex}
+
+:::
+::: {.column width="50%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $-30$ | $0$ | $0$ | $-40$ | $480$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $2$ | $16$ |
+| $h_2$ | $0$ | $2$ | $0$ | $1$ | $1$ | $38$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $12$ |
+
+: Fase 2: tabla inicial. {#tbl-p-pd-f2t0 .simplex entra="h_4" sale="h_1"}
+
+:::
+::::
+
+- Fila $z$ **original**: $-40$ sobre el 1 de $x_1$, básica: **no es tabla simplex**
+- Se le suma 40 veces la fila de $x_1$: $(12, 0)$ con $z = 480$
+
+## Fase 2 con simplex primal: el vértice $(20, 0)$
+
+:::: {.columns}
+::: {.column width="60%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $-10$ | $20$ | $0$ | $0$ | $800$ |
+| $h_4$ | $0$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $1$ | $8$ |
+| $h_2$ | $0$ | $\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $1$ | $0$ | $30$ |
+| $x_1$ | $1$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $0$ | $20$ |
+
+: Fase 2: entra $h_4$, sale $h_1$. {#tbl-p-pd-f2t1 .simplex entra="x_2" sale="h_4"}
+
+:::
+::: {.column width="40%"}
+- Entra $h_4$ ($-40$: más escritorios que el contrato)
+- Sale $h_1$ ($\tfrac{16}{2} = 8$)
+- Luego entra $x_2$ y sale $h_4$
+:::
+::::
+
+## Fase 2: el óptimo $(12, 16)$
+
+:::: {.columns}
+::: {.column width="58%"}
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $30$ | $0$ | $20$ | $960$ |
+| $x_2$ | $0$ | $1$ | $1$ | $0$ | $2$ | $16$ |
+| $h_2$ | $0$ | $0$ | $-2$ | $1$ | $-3$ | $6$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $12$ |
+
+: Fase 2: entra $x_2$, sale $h_4$. {#tbl-p-pd-f2t2 .simplex}
+
+- Óptimo $(12, 16)$, $z = 960$
+- $(0, 0) \to (12, 0) \to (20, 0) \to (12, 16)$
+- Sin candidatos en la fase 1: **infactible**; en la fase 2: **no acotado**
+:::
+::: {.column width="42%"}
+![](../figures-a/fig-04-02.svg){width=100%}
+:::
+::::
+
+## Algoritmo: simplex dual–primal (en tabla)
+
+Datos: cualquier base (por ejemplo, las holguras), que puede no ser factible ni óptima.
+
+1. **Fase 1, simplex dual**, con la función objetivo **temporal** $\max\ -\sum x_j$ (las variables de decisión no básicas): costos reducidos $+1$. Hasta que ningún lado derecho sea negativo. Sin candidatos: **infactible**
+2. **Fase 2, simplex primal**: se escribe la fila $z$ **original**, se ajusta (ceros sobre las básicas) y sigue el primal hasta el óptimo. Columna de entrada sin positivos: **no acotado**
+
+## ¿Termina siempre?
+
+- Con la función objetivo temporal, la tabla cumple el criterio de optimalidad: la fase 1 es un **simplex dual ordinario**
+- Termina como el simplex dual (con la regla de Bland si hay degeneración)
+- [El cambio de función objetivo debe hacerse **temporalmente**, en la fase 1]{.alerta}
+- Con los costos originales y el valor absoluto del cociente: si los coeficientes tienen **signos distintos**, el método podría **entrar en ciclos** y no terminar
+
+## Errores frecuentes
+
+- **M grande**: no corregir la fila $z$; comparar mal las expresiones con $M$ (primero el coeficiente de $M$)
+- **Dos fases**: pasar a la fase 2 con una artificial positiva
+- Usar una tabla que **no es tabla simplex**: ceros sobre la identidad de la base al empezar cada fase
+- **Dual–primal**: hacer la fase 1 con la fila $z$ original, o empezar la fase 2 sin **restaurarla y ajustarla**
+:::
+
+::: {.content-hidden when-profile="p"}
+### Un caso que no necesita fase 1
+
+Recuerde la compra de tableros del capítulo 3 (@eq-aserraderos): un mínimo con costos no negativos
+y restricciones $\ge$. En el origen, la tabla ya cumple el criterio de optimalidad, y el simplex
+dual parte sin preparación, con la función objetivo original. No hay fase 1, ni nada que cambiar
+temporalmente.
+
+### Fase 1 con simplex dual
+
+En el caso con el contrato, el origen no es factible: escrito como $-x_1 \le -12$, el contrato
+tiene la holgura $h_4 = -12$. Tampoco cumple el criterio de optimalidad: los costos reducidos de
+$x_1$ y $x_2$ son $-40$ y $-30$. Para la fase 1 se cambia **temporalmente** la función objetivo por
+
+$$
+\max\ -x_1 - x_2 ,
+$$
+
+con un $-1$ por cada variable de decisión que no es básica en la tabla inicial. Sus costos
+reducidos son $+1$: la tabla cumple el criterio de optimalidad, y la fase 1 es el simplex dual
+ordinario del capítulo 3. Sale la básica más negativa y entra, entre las columnas con coeficiente
+negativo en su fila, la de menor valor absoluto del cociente entre su costo reducido y ese
+coeficiente.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $1$ | $1$ | $0$ | $0$ | $0$ | $0$ |
+| $h_1$ | $2$ | $1$ | $1$ | $0$ | $0$ | $40$ |
+| $h_2$ | $1$ | $2$ | $0$ | $1$ | $0$ | $50$ |
+| $h_4$ | $-1$ | $0$ | $0$ | $0$ | $1$ | $-12$ |
+
+: Fase 1 con simplex dual: la tabla inicial, con la función objetivo temporal $\max\ -x_1 - x_2$; $h_4 = -12$. {#tbl-pd-f1t0 .simplex entra="x_1" sale="h_4"}
+
+
+Sale $h_4$ ($-12$). En su fila solo $x_1$ tiene coeficiente negativo, con
+$\left|\tfrac{1}{-1}\right| = 1$. Entra $x_1$:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $1$ | $0$ | $0$ | $1$ | $-12$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $2$ | $16$ |
+| $h_2$ | $0$ | $2$ | $0$ | $1$ | $1$ | $38$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $12$ |
+
+: Fase 1: sale $h_4$, entra $x_1$; vértice $(12, 0)$, factible. {#tbl-pd-f1t1 .simplex}
+
+
+Ningún lado derecho es negativo: fin de la fase 1. El punto $(12, 0)$, con $h_1 = 16$, $h_2 = 38$ y
+$x_1 = 12$, es un vértice factible, y sin ninguna variable artificial. El $-12$ de la fila $z$ es el
+valor de la función temporal y no interesa. Con un contrato de al menos 12 **muebles**
+($x_1 + x_2 \ge 12$), la fila sería $-x_1 - x_2 + h_4 = -12$, y los dos cocientes valdrían
+$\left|\tfrac{1}{-1}\right| = 1$: un empate. Aquí se rompe con el menor subíndice: entra $x_1$, y la
+fase 1 termina en el mismo vértice $(12, 0)$.
+
+### Fase 2 con simplex primal
+
+La tabla final de la fase 1 es factible, pero su fila $z$ es la de la función temporal. Para la
+fase 2 se restaura la función objetivo original: se escribe la fila $z$ con los costos originales.
+Como en las dos fases, esa tabla preinicial no es una tabla simplex: tiene $-40$ sobre el 1 de
+$x_1$, que es básica.
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $-40$ | $-30$ | $0$ | $0$ | $0$ | $0$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $2$ | $16$ |
+| $h_2$ | $0$ | $2$ | $0$ | $1$ | $1$ | $38$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $12$ |
+
+: Fase 2, tabla preinicial, que no es una tabla simplex: la fila $z$ original; todavía tiene $-40$ en la columna básica $x_1$. {#tbl-pd-f2pre .simplex}
+
+
+Se ajusta la fila $z$ sumándole 40 veces la fila de $x_1$:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $-30$ | $0$ | $0$ | $-40$ | $480$ |
+| $h_1$ | $0$ | $1$ | $1$ | $0$ | $2$ | $16$ |
+| $h_2$ | $0$ | $2$ | $0$ | $1$ | $1$ | $38$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $12$ |
+
+: Fase 2: tabla inicial, con la función objetivo original; vértice $(12, 0)$ con $z = 480$. {#tbl-pd-f2t0 .simplex entra="h_4" sale="h_1"}
+
+
+La tabla es factible pero no óptima, y sigue el simplex primal. Entra $h_4$ ($-40$: más escritorios
+que el contrato) y sale $h_1$ (razón $\tfrac{16}{2} = 8$); luego entra $x_2$ y sale $h_4$:
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $-10$ | $20$ | $0$ | $0$ | $800$ |
+| $h_4$ | $0$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $1$ | $8$ |
+| $h_2$ | $0$ | $\tfrac{3}{2}$ | $-\tfrac{1}{2}$ | $1$ | $0$ | $30$ |
+| $x_1$ | $1$ | $\tfrac{1}{2}$ | $\tfrac{1}{2}$ | $0$ | $0$ | $20$ |
+
+: Fase 2: entra $h_4$, sale $h_1$; vértice $(20, 0)$. {#tbl-pd-f2t1 .simplex entra="x_2" sale="h_4"}
+
+
+| Base | $x_1$ | $x_2$ | $h_1$ | $h_2$ | $h_4$ | Lado derecho |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| $z$ | $0$ | $0$ | $30$ | $0$ | $20$ | $960$ |
+| $x_2$ | $0$ | $1$ | $1$ | $0$ | $2$ | $16$ |
+| $h_2$ | $0$ | $0$ | $-2$ | $1$ | $-3$ | $6$ |
+| $x_1$ | $1$ | $0$ | $0$ | $0$ | $-1$ | $12$ |
+
+: Fase 2: entra $x_2$, sale $h_4$; óptimo $(12, 16)$. {#tbl-pd-f2t2 .simplex}
+
+
+El mismo óptimo, $(12, 16)$ con $z = 960$, por el camino $(0, 0) \to (12, 0) \to (20, 0) \to
+(12, 16)$, sin variables artificiales.
+
+![Simplex dual–primal: fase 1 fuera de la región hasta $(12, 0)$ y fase 2 por los vértices hasta $(12, 16)$.](../figures-a/fig-04-02.svg){#fig-04-02 width=65%}
+
+Si en la fase 1 la fila que sale no tiene coeficientes negativos, el problema es infactible
+(capítulo 3). Si en la fase 2 una columna de entrada no tiene coeficientes positivos, el problema es
+no acotado (capítulo 2).
+
+::: {.callout-note}
+## Algoritmo: simplex dual–primal (en tabla)
+
+Datos: una tabla con cualquier base (por ejemplo, las holguras), que puede no ser factible ni cumplir
+el criterio de optimalidad.
+
+1. **Fase 1, simplex dual con una función objetivo temporal.** Cambie temporalmente la función
+   objetivo por el máximo de $-\sum x_j$, sumando sobre las variables de decisión no básicas en la
+   tabla inicial: sus costos reducidos valen $+1$ y la tabla cumple el criterio de optimalidad.
+   Aplique el simplex dual hasta que ningún lado derecho sea negativo: sale la básica más negativa
+   y entra, entre las columnas con coeficiente negativo en su fila, la de menor valor absoluto del
+   cociente entre su costo reducido y ese coeficiente. Si la fila que debe salir no tiene
+   coeficientes negativos, el problema es infactible: fin.
+2. **Fase 2, simplex primal con la función objetivo original.** Escriba la fila $z$ original en la
+   tabla (tabla preinicial) y ajústela con las filas de las básicas, hasta que tenga ceros sobre la
+   identidad de la base. Aplique el simplex primal hasta el óptimo. Si una columna de entrada no
+   tiene coeficientes positivos, el problema es no acotado: fin.
+:::
+
+::: {.callout-note}
+## ¿Termina siempre?
+
+Con la función objetivo temporal, la tabla de la fase 1 cumple el criterio de optimalidad desde el
+comienzo, y la fase 1 es un simplex dual ordinario: termina como el simplex dual del capítulo 3
+(si hay degeneración, con una regla de menor índice análoga a la regla de Bland del capítulo 2)
+[@koberstein2005, pp. 69–70]. Los solvers usan la misma idea: cambian los costos para que la tabla
+inicial cumpla el criterio de optimalidad, aplican el simplex dual hasta la factibilidad y después
+restauran los costos [@koberstein2005, pp. 45–47]. Por eso el cambio de función objetivo debe
+hacerse, temporalmente, en la fase 1. Si no se hace, es decir, si la fase 1 usa los costos
+originales y el valor absoluto del cociente, la tabla no cumple el criterio de optimalidad y el
+simplex dual pierde su garantía de terminar.
+:::
+
+::: {.callout-warning}
+## Errores frecuentes
+
+- **M grande: no corregir la fila $z$.** Antes de empezar, el costo reducido de cada artificial
+  básica debe ser cero; hay que restar $M$ veces su fila.
+- **M grande: comparar mal las expresiones con $M$.** Se compara primero el coeficiente de $M$;
+  solo si empata, el número que lo acompaña.
+- **Dos fases: pasar a la fase 2 con una artificial positiva.** Si el mínimo de la fase 1 no es
+  cero, el problema es infactible: no hay fase 2.
+- **Usar una tabla que no es una tabla simplex.** Con la M grande, al empezar, y en las dos fases,
+  al empezar cada fase, la fila $z$ debe tener ceros sobre la identidad de la base: los costos
+  reducidos de las básicas deben quedar en cero.
+- **Dual–primal: hacer la fase 1 con la fila $z$ original.** La fase 1 usa la función objetivo
+  temporal, que cumple el criterio de optimalidad; con los costos originales, el simplex dual no
+  tiene garantía de terminar.
+- **Dual–primal: empezar la fase 2 sin restaurar la función objetivo.** La fila $z$ de la fase 1
+  es la de la función temporal; hay que escribir la fila $z$ original y ajustarla antes de seguir
+  con el simplex primal.
+:::
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Discusión
+
+- **La fase 1 resuelve otro problema**: su resultado útil es un vértice factible, no un plan óptimo
+- **El mínimo de la fase 1 informa**: cero, hay vértice; positivo, infactible, y mide cuánto falta (los 10 tableros)
+- Un modelo infactible casi siempre tiene un **dato o una restricción mal escrita**
+- **Tres métodos, un mismo óptimo**: $(12, 16)$; cambia cómo se consigue el primer vértice
+
+## Resumen
+
+- Fase 1: un vértice factible; fase 2: el óptimo desde él
+- Una **artificial** por cada $\ge$ o $=$; sirve cuando todas valen cero
+- **M grande**: costo $M$; corregir la fila $z$ antes de empezar
+- **Dos fases**: la fase 1 minimiza la suma de artificiales
+- Infactible: artificial positiva al final o mínimo positivo de la fase 1
+- **Dual–primal**: fase 1 con simplex dual y una función objetivo **temporal**; fase 2 con la fila $z$ original, ajustada, y simplex primal
+
+## Para seguir
+
+::: {.nonincremental}
+- **Lado A:** capítulo 4 completo
+- **Lado B:** ejercicios del capítulo 4
+- **Lado J:** `ej-04-01` (demanda mínima), `ej-04-02` (demanda exacta) y `ej-04-03` (exactamente 80 tableros, infactible), en Julia y Python
+:::
+:::
+
+::: {.content-hidden when-profile="p"}
+## Discusión {#sec-fases-discusion}
+
+- **La fase 1 resuelve otro problema.** Con artificiales, el de cumplir las restricciones con
+  recursos ficticios; en el dual–primal, el de una función objetivo temporal que solo sirve para
+  corregir los lados derechos negativos. En los dos casos, el resultado útil es un vértice
+  factible, no un plan óptimo.
+- **El mínimo de la fase 1 informa.** Si es cero, hay vértice factible. Si es positivo, el modelo es
+  infactible, y el valor mide cuánto falta: los 10 tableros del ejemplo. En la práctica, un modelo
+  infactible casi siempre tiene un dato o una restricción mal escrita.
+- **Tres métodos, un mismo óptimo.** La M grande, las dos fases y el dual–primal llegan a
+  $(12, 16)$ por caminos parecidos. Lo que cambia es cómo se consigue el primer vértice.
+
+## Resumen {#sec-fases-resumen}
+
+- Si el origen no es factible, la fase 1 busca un vértice factible y la fase 2 busca el óptimo
+  desde él.
+- Una variable artificial por cada restricción $\ge$ o $=$ da una base inicial; la solución sirve
+  cuando todas las artificiales valen cero.
+- M grande: las artificiales se castigan con un costo $M$ en la función objetivo; antes de empezar,
+  se corrige la fila $z$.
+- Dos fases: la fase 1 minimiza la suma de las artificiales; la fase 2 usa la función objetivo
+  original. Una artificial que termina la fase 1 básica con valor cero se saca con un pivote, o
+  su fila se elimina si la restricción es redundante.
+- Infactibilidad: una artificial positiva en la tabla final (M grande) o un mínimo positivo en la
+  fase 1.
+- Simplex dual–primal: fase 1 con simplex dual y una función objetivo temporal ($-1$ por cada
+  variable de decisión no básica), que hace que la tabla cumpla el criterio de optimalidad; fase 2
+  con simplex primal, después de escribir la fila $z$ original y ajustarla.
+
+:::

@@ -1,0 +1,141 @@
+---
+title: "Solvers"
+---
+
+Un lenguaje de modelamiento separa **el modelo** (variables, objetivo, restricciones) del
+**solver** que lo resuelve. Gracias a esa separación, cambiar de solver en JuMP o en Pyomo es,
+idealmente, cambiar **una línea**. Esta guía presenta los solvers más conocidos para modelos
+lineales y lineales enteros —primero los gratuitos y de código abierto, luego los comerciales—,
+explica por qué el libro usa HiGHS y qué línea hay que modificar para usar otro.
+
+## ¿Por qué HiGHS? {#sec-apxd-highs}
+
+Todos los ejemplos del libro usan **HiGHS**, por tres razones:
+
+- es **gratuito y de código abierto** (licencia MIT): cualquier estudiante puede usarlo sin
+  pedir licencias, también en Google Colab o en Jupyter Notebook;
+- resuelve modelos **lineales** (PL) y **enteros mixtos** (PLEM) con muy buen rendimiento entre
+  los solvers abiertos;
+- está disponible en **los dos lenguajes del libro**: en JuMP con el paquete `HiGHS.jl` y en
+  Python con el paquete `highspy`, que Pyomo usa.
+
+Para los modelos de este libro, cualquier solver de PL entrega la misma solución óptima (o, si
+hay óptimos múltiples, otra solución con el mismo valor de la función objetivo). Las diferencias
+aparecen en modelos grandes o enteros, donde cambia el tiempo de resolución.
+
+## Solvers gratuitos y de código abierto {#sec-apxd-abiertos}
+
+Un solver de **código abierto** se puede descargar, usar y modificar sin pagar y sin pedir
+licencia (con las condiciones de su licencia, que en general solo afectan a quien lo
+redistribuye).
+
+| Solver | Licencia | Qué resuelve | Paquete JuMP | Paquete Python | Nombre en Pyomo |
+|---|---|---|---|---|---|
+| HiGHS | MIT | PL, PLEM, cuadrático | `HiGHS.jl` | `highspy` | `"highs"` |
+| GLPK | GPL | PL, PLEM | `GLPK.jl` | programa aparte (`conda`) | `"glpk"` |
+| SCIP | Apache 2.0 | PLEM, no lineal entero | `SCIP.jl` | `pyscipopt` | `"scip_direct"` (Pyomo 6.11 o posterior) |
+| cuOpt | Apache 2.0 | PL, PLEM (con GPU de NVIDIA) | `cuOpt.jl` | según la versión de CUDA | `"cuopt"` |
+
+: Solvers gratuitos y de código abierto para PL y PLEM. Licencias según la documentación de JuMP y de NVIDIA; paquetes de Python según la documentación de Pyomo. {#tbl-apxd-abiertos}
+
+- **GLPK** es antiguo y estable, más lento que HiGHS; se usa cuando se necesitan *callbacks* en
+  JuMP.
+- **SCIP** es muy completo y muy usado en investigación.
+- **NVIDIA cuOpt** es un solver de PL y PLEM que se ejecuta en una **tarjeta gráfica (GPU) de
+  NVIDIA**, lo que puede acelerar mucho los modelos lineales muy grandes. Es de código abierto
+  (licencia Apache 2.0). En JuMP se usa con el paquete `cuOpt.jl`, mantenido por NVIDIA con la
+  comunidad de JuMP; requiere Linux y tener cuOpt instalado aparte. En Pyomo tiene interfaz
+  propia desde la versión 6.10. Para los modelos de este libro no ofrece ventajas sobre HiGHS: es
+  una opción a seguir cuando trabaje con modelos de millones de variables.
+
+## Solvers comerciales {#sec-apxd-comerciales}
+
+Los solvers **comerciales** requieren una licencia de pago para uso en empresas. Son, en general,
+los más rápidos en modelos enteros grandes. Para un estudiante, todos los de la
+@tbl-apxd-comerciales ofrecen una **licencia académica gratuita**, limitada a docencia e
+investigación. Las condiciones cambian con el tiempo: revise siempre el sitio del fabricante.
+
+| Solver | Empresa | Licencia académica | Paquete JuMP | Paquete Python | Nombre en Pyomo |
+|---|---|---|---|---|---|
+| CPLEX | IBM | Gratuita, mediante el programa IBM Academic Initiative | `CPLEX.jl` | `cplex` | `"cplex_direct"` |
+| Gurobi | Gurobi Optimization | Gratuita para estudiantes, docentes y personal de instituciones que otorgan títulos | `Gurobi.jl` | `gurobipy` | `"gurobi_direct"` |
+| Xpress | FICO | Gratuita mediante el programa académico de FICO; además, una *Community License* gratuita con límite de tamaño del modelo | `Xpress.jl` | `xpress` | `"xpress_direct"` |
+
+: Solvers comerciales con licencia académica gratuita. Tipo de licencia según el sitio de cada fabricante; paquetes según las documentaciones de JuMP y Pyomo. {#tbl-apxd-comerciales}
+
+Además de instalar el paquete, estos solvers deben **activarse** con la licencia que entrega el
+fabricante. Los paquetes de Python `cplex`, `gurobipy` y `xpress` traen el solver incluido, pero
+sin licencia completa quedan limitados a modelos pequeños. Las licencias académicas suelen
+validarse desde la red de la universidad; antes de usarlas en Google Colab o en Jupyter Notebook,
+consulte las condiciones del fabricante y a su profesor.
+
+## Qué cambiar en JuMP {#sec-apxd-jump}
+
+En los notebooks del lado J, el modelo se crea **sin solver** (`JuMP.Model()`) y el solver se
+asigna recién al resolver. Para cambiarlo:
+
+1. **Instale el paquete** del solver junto con JuMP, con el mismo patrón de la celda de
+   instalación: comente `Pkg.add(["JuMP", "HiGHS"])` y escriba, por ejemplo,
+   `Pkg.add(["JuMP", "Gurobi"])` (el nombre se escribe sin `.jl`).
+2. **Cambie dos líneas** del notebook: la que carga el paquete (`import HiGHS` pasa a ser
+   `import Gurobi`) y la que asigna el solver
+   (`JuMP.set_optimizer(modelo, HiGHS.Optimizer)` pasa a ser
+   `JuMP.set_optimizer(modelo, Gurobi.Optimizer)`). El resto —variables, objetivo, restricciones,
+   consultas de resultados— **no cambia**.
+
+```julia
+JuMP.set_optimizer(modelo, HiGHS.Optimizer)      # HiGHS (abierto, el del libro)
+# JuMP.set_optimizer(modelo, Gurobi.Optimizer)   # Gurobi (licencia académica)
+JuMP.optimize!(modelo)
+```
+
+Algunas opciones tienen funciones **genéricas** en JuMP, que sirven con cualquier solver:
+`JuMP.set_silent(modelo)` (sin registro del solver) y `JuMP.set_time_limit_sec(modelo, 60)`
+(límite de 60 s); las demás tienen el nombre que define cada solver.
+
+*Código en el lado J: `apx-d-01` (JuMP; trae comentadas las líneas de instalación, `import` y
+`set_optimizer` de cada solver).*
+
+## Qué cambiar en Pyomo {#sec-apxd-pyomo}
+
+En Pyomo, el modelo se crea sin solver (`pyo.ConcreteModel()`) y el solver se elige por su
+**nombre** al resolver. Solo cambia la línea de `SolverFactory`; la llamada `solver.solve(modelo)`
+es la misma con cualquier solver:
+
+```python
+solver = pyo.SolverFactory("highs")             # HiGHS (abierto, el del libro)
+# solver = pyo.SolverFactory("gurobi_direct")   # Gurobi (licencia académica)
+resultado = solver.solve(modelo)                 # igual con cualquier solver
+```
+
+Para usar otro solver, instale su paquete de Python junto con Pyomo (en Colab, con
+`%pip install pyomo <paquete>` en cada sesión) y cambie el nombre por el de la última columna de la @tbl-apxd-abiertos o de la
+@tbl-apxd-comerciales, por ejemplo `"gurobi_direct"`. El resto del modelo no cambia.
+
+Las opciones, en cambio, dependen del solver. Por ejemplo, un límite de 60 s se pide con
+`solver.solve(modelo, timelimit=60)` en HiGHS o GLPK, y con
+`solver.solve(modelo, options={"TimeLimit": 60})` en Gurobi.
+
+*Código en el lado J: `apx-d-02` (Pyomo; trae comentadas las líneas de instalación y de
+`SolverFactory` de cada solver, y el límite de tiempo en una celda aparte).*
+
+::: {.callout-warning}
+## Mismo modelo, distinta solución
+
+Si un modelo tiene **óptimos múltiples**, dos solvers pueden entregar soluciones distintas con el
+mismo valor óptimo. No es un error: ambos tienen razón. Compare siempre el valor de la función
+objetivo, no solo los valores de las variables.
+:::
+
+## Fuentes {#sec-apxd-fuentes}
+
+- JuMP, "Installation Guide" y tabla de solvers compatibles:
+  <https://jump.dev/JuMP.jl/stable/installation/>; cuOpt.jl:
+  <https://jump.dev/JuMP.jl/stable/packages/cuOpt/>.
+- Pyomo, "Solvers": <https://pyomo.readthedocs.io/en/stable/getting_started/solvers.html>.
+- HiGHS: <https://highs.dev>. SCIP: <https://www.scipopt.org>. NVIDIA cuOpt (licencia):
+  <https://docs.nvidia.com/cuopt/user-guide/latest/license.html>.
+- Licencias académicas: Gurobi (<https://www.gurobi.com/academia/academic-program-and-licenses/>),
+  IBM ILOG CPLEX Optimization Studio
+  (<https://www.ibm.com/products/ilog-cplex-optimization-studio/pricing>) y FICO Xpress
+  (<https://www.fico.com/en/fico-xpress-trial-and-licensing-options>).

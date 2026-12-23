@@ -1,0 +1,326 @@
+# ¿Qué es modelar? {#sec-b-modelar}
+
+Ejercicios del capítulo 2 del lado A: qué es un modelo, abstraer, el ciclo de modelamiento y,
+sobre todo, modelos simples y modelos complejos.
+
+## Ejercicios desarrollados {#sec-b-simple-complejo-desarrollados}
+
+::: {#exr-b-sc-distribuidor}
+## ¿Y si el distribuidor paga más?
+
+En la planta de Collao Alimentos en Chillán se elaboran empanadas de pino y de queso con
+500 minutos de horno y 1.800 minutos-persona de armado al día. Una docena de pino usa 10 minutos
+de horno y una de queso, 5; cada docena, de cualquier tipo, usa 30 minutos-persona de armado. A
+precio normal se venden a lo más 30 docenas de pino al día, con una utilidad de 6 M\$/docena; el
+pino que exceda ese número se vende a un distribuidor. El queso se vende todo, con una utilidad
+de 4 M\$/docena. Con una utilidad de 2 M\$/docena en el distribuidor, el plan óptimo es producir
+30 docenas de pino para venta normal y 30 de queso, con 300 M\$/día.
+
+a) El distribuidor ofrece un nuevo contrato con una utilidad de **5 M\$/docena**. Plantee el modelo
+   y encuentre el nuevo plan óptimo.
+b) ¿Qué restricciones quedan activas? Compare con el plan anterior.
+c) ¿Desde qué utilidad en el distribuidor conviene venderle pino?
+:::
+
+**Solución.**
+
+**a)** Con $p$ = docenas de pino a precio normal, $d$ = docenas de pino al distribuidor y
+$q$ = docenas de queso, todas por día [docenas/día]:
+
+$$
+\begin{aligned}
+\max \quad & z = 6\,p + 5\,d + 4\,q & & [\text{M\$/día}] \\
+\text{s.a.} \quad & 10\,(p + d) + 5\,q \le 500 & & [\text{min de horno/día}] \\
+& 30\,(p + d) + 30\,q \le 1{.}800 & & [\text{min-persona de armado/día}] \\
+& p \le 30 & & [\text{docenas de pino a precio normal/día}] \\
+& p,\ d,\ q \ge 0 & & [\text{docenas/día}]
+\end{aligned}
+$$ {#eq-b-sc-distribuidor}
+
+El óptimo es $p = 30$, $d = 10$ y $q = 20$ docenas por día, con
+$z = 6 \cdot 30 + 5 \cdot 10 + 4 \cdot 20 = 310$ M\$/día.
+
+**b)** Ahora las tres restricciones están activas: el horno se usa completo
+($10 \cdot 40 + 5 \cdot 20 = 500$ minutos), el armado también ($30 \cdot 60 = 1{.}800$
+minutos-persona) y la venta normal de pino está en su límite. Con el contrato anterior sobraban
+50 minutos de horno; ahora el horno vuelve a ser cuello de botella, porque cada docena de pino
+extra usa el doble de horno que una de queso.
+
+**c)** Una docena de pino al distribuidor y una de queso usan el mismo armado. Si el distribuidor
+deja más de 4 M\$/docena, conviene reemplazar queso por pino extra hasta que el horno se agote;
+con exactamente 4 M\$/docena ambos planes empatan (hay óptimos alternativos), y con menos, no se
+le vende nada.
+
+*Código en el lado J: `eb-02-03` (JuMP, Pyomo).*
+
+::: {#exr-b-sc-lechuga}
+## Sándwiches y ensaladas: el proveedor de lechuga
+
+La cafetería de Collao Servicios en un campus universitario de Concepción prepara cada mañana
+**sándwiches** y **ensaladas** para vender durante el día. El equipo de cocina dispone de
+600 minutos-persona de preparación al día, y la vitrina refrigerada tiene 160 espacios (un
+producto por espacio). Todo lo que se prepara se vende.
+
+| Recurso | Sándwich | Ensalada | Disponible |
+|:---:|:---:|:---:|:---:|
+| Preparación | 3 min-persona/sándwich | 5 min-persona/ensalada | 600 min-persona/día |
+| Vitrina refrigerada | 1 espacio/sándwich | 1 espacio/ensalada | 160 espacios/día |
+| **Utilidad** | **1,5 M\$/sándwich** | **2 M\$/ensalada** | |
+
+: Datos de la cafetería. {#tbl-b-sc-lechuga}
+
+a) Plantee y resuelva el modelo simple que maximiza la utilidad diaria.
+b) Al presentar el plan, el encargado de compras recuerda que la lechuga la entrega Nonguén, que
+   despacha **a lo más 11 kg por día**. Cada sándwich lleva 50 g de lechuga y cada ensalada,
+   200 g. ¿Se puede ejecutar el plan de a)?
+c) El administrador propone un ajuste "a mano": mantener los sándwiches del plan de a) y preparar
+   las ensaladas que alcancen con la lechuga. ¿Cuánto gana con ese ajuste?
+d) Plantee y resuelva el modelo complejo. Compare los tres planes y comente qué recurso limita
+   en cada modelo.
+:::
+
+**Solución.**
+
+**a)** Con $s$ = sándwiches preparados por día [sándwiches/día] y $e$ = ensaladas preparadas por
+día [ensaladas/día]:
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 1{,}5\,s & {}+{} & 2\,e &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & 3\,s & {}+{} & 5\,e & {}\le{} & 600 & \quad [\text{min-persona de preparación/día}]\\
+ &  & s & {}+{} & e & {}\le{} & 160 & \quad [\text{espacios de vitrina/día}]\\
+ &  & s & ,\  & e & {}\ge{} & 0 & \quad [\text{unidades/día}]
+\end{alignedat}
+$$ {#eq-b-sc-lechuga-simple}
+
+El óptimo es $s = 100$ sándwiches y $e = 60$ ensaladas por día, con
+$z = 1{,}5 \cdot 100 + 2 \cdot 60 = 270$ M\$/día. La preparación ($3 \cdot 100 + 5 \cdot 60 = 600$)
+y la vitrina ($100 + 60 = 160$) quedan activas.
+
+**b)** El plan usa $50 \cdot 100 + 200 \cdot 60 = 17{.}000$ g = 17 kg de lechuga por día, y Nonguén
+entrega 11 kg. **El plan no se puede ejecutar**: el modelo simple no estaba equivocado en sus
+cuentas, le faltaba una restricción. La utilidad de 270 M\$/día nunca se va a obtener.
+
+**c)** Con 100 sándwiches quedan $11{.}000 - 50 \cdot 100 = 6{.}000$ g de lechuga, que alcanzan para
+$6{.}000 / 200 = 30$ ensaladas. La utilidad es $1{,}5 \cdot 100 + 2 \cdot 30 = 210$ M\$/día.
+
+**d)** Se agrega la restricción de lechuga, en gramos:
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 1{,}5\,s & {}+{} & 2\,e &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & 3\,s & {}+{} & 5\,e & {}\le{} & 600 & \quad [\text{min-persona de preparación/día}]\\
+ &  & s & {}+{} & e & {}\le{} & 160 & \quad [\text{espacios de vitrina/día}]\\
+ &  & 50\,s & {}+{} & 200\,e & {}\le{} & 11{.}000 & \quad [\text{g de lechuga/día}]\\
+ &  & s & ,\  & e & {}\ge{} & 0 & \quad [\text{unidades/día}]
+\end{alignedat}
+$$ {#eq-b-sc-lechuga-complejo}
+
+Verificación dimensional de la lechuga: (g/sándwich) · (sándwiches/día) = g/día, igual que el
+lado derecho. El óptimo es $s = 140$ sándwiches y $e = 20$ ensaladas por día, con
+$z = 1{,}5 \cdot 140 + 2 \cdot 20 = 250$ M\$/día.
+
+| Plan | Sándwiches/día | Ensaladas/día | Utilidad | ¿Se puede ejecutar? |
+|:---:|:---:|:---:|:---:|:---:|
+| Modelo simple | 100 | 60 | 270 M\$/día | no (17 kg de lechuga) |
+| Ajuste a mano | 100 | 30 | 210 M\$/día | sí |
+| Modelo complejo | 140 | 20 | 250 M\$/día | sí |
+
+: Tres planes para la cafetería. {#tbl-b-sc-lechuga-planes}
+
+En el modelo complejo, la vitrina y la lechuga quedan activas y sobran
+$600 - (3 \cdot 140 + 5 \cdot 20) = 80$ min-persona de preparación al día. Tres lecciones:
+
+- **El ajuste a mano pierde 40 M\$/día** frente al modelo complejo. Cuando aparece una
+  restricción nueva, no basta con recortar el plan anterior: hay que **volver a optimizar**,
+  porque la mezcla conveniente cambia (la ensalada usa cuatro veces más lechuga que el
+  sándwich, así que ahora conviene preparar más sándwiches).
+- **El cuello de botella cambió.** El modelo simple decía que la preparación limitaba; con la
+  lechuga, sobran 80 min-persona. Contratar más personal de cocina habría sido un error.
+- **Agregar un dato no siempre agrega variables.** A diferencia de las empanadas del lado A, donde
+  hubo que separar el pino según su destino, aquí bastó una restricción más; el modelo sigue
+  siendo lineal y del mismo tamaño.
+
+*Código en el lado J: `eb-02-01` (modelo simple) y `eb-02-02` (modelo complejo) (JuMP, Pyomo).*
+
+## Ejercicios resueltos {#sec-b-simple-complejo-resueltos}
+
+::: {#exr-b-mod-tipos}
+## ¿Qué tipo de modelo es?
+
+Para cada situación, indique qué tipo de modelo se usa (mental o verbal, físico, gráfico,
+análogo, hoja de cálculo, estadístico o de pronóstico, simulación, optimización) y si es
+descriptivo, predictivo o prescriptivo.
+
+a) Una maqueta de cartón del nuevo local de cafetería, para ver si caben las mesas y la vitrina.
+b) El plano de evacuación pegado en la puerta de cada sala de un edificio.
+c) Una hoja de cálculo en la que se escriben las cantidades de cada ingrediente de un menú y
+   calcula su costo.
+d) Un programa que imita la llegada de autos a una planta de revisión técnica, para estudiar
+   cuánto esperan si se abre una línea más.
+e) Una regresión que estima el consumo eléctrico de una ciudad según la temperatura del día.
+f) Un modelo que decide cuántas hectáreas de trigo y de maíz sembrar para maximizar la utilidad,
+   con la tierra y el agua disponibles.
+:::
+
+**Respuesta.** a) Físico (a escala), descriptivo. b) Gráfico, descriptivo. c) Hoja de cálculo,
+descriptivo: responde "¿qué pasa si...?", pero no elige las cantidades. d) Simulación,
+predictivo (anticipa la espera con una línea más). e) Estadístico o de pronóstico, predictivo.
+f) Optimización, prescriptivo.
+
+::: {#exr-b-mod-abstraer}
+## Pan amasado para la próxima semana
+
+Collao Alimentos quiere decidir **cuántos kilos de pan amasado producir cada día de la próxima
+semana** en su planta de Chillán. El jefe de planta enumera lo que sabe del sistema:
+
+1. la capacidad del horno, en kilos por hora;
+2. la cantidad de harina que lleva cada kilo de pan;
+3. el color de los uniformes del personal;
+4. la demanda esperada de pan en cada local, por día;
+5. el nombre de cada panadero;
+6. la ruta exacta que sigue el camión de reparto cada mañana;
+7. la harina disponible en bodega y la que llega el miércoles;
+8. si el pan que sobra un día se puede vender al día siguiente.
+
+¿Qué elementos incluiría en el modelo y cuáles dejaría fuera? Justifique en una línea.
+:::
+
+**Respuesta.** Se incluyen 1, 2, 4, 7 y 8: limitan o valoran la producción diaria (el 8 decide
+si hay inventario entre días, es decir, si el modelo es de varios períodos). Se dejan fuera 3 y
+5, que no afectan la decisión, y 6, que importa para *otra* pregunta (la programación del reparto)
+y aparecería en otro modelo.
+
+::: {#exr-b-mod-ciclo}
+## El ciclo en Collao Agro
+
+El área de IO de Collao Agro vivió estos hechos, aquí desordenados:
+
+A. El solver entrega un plan de siembra en pocos segundos.
+B. El gerente explica que quiere más utilidad sin comprar más derechos de agua.
+C. El agrónomo mira el plan y advierte que el modelo deja sembrar maíz en un campo sin riego.
+D. Se escriben las variables (hectáreas de cada cultivo en cada campo), las restricciones y la
+   utilidad.
+E. Se agrega una restricción por campo con los cultivos permitidos y se vuelve a resolver.
+F. Se reúnen los rendimientos por hectárea y los precios esperados, y se escribe el modelo en
+   JuMP.
+G. El plan corregido se presenta al directorio y se usa en la temporada.
+
+Ordene los hechos y asígnele a cada uno su etapa del ciclo de modelamiento. ¿A qué etapa volvió
+el equipo después de validar?
+:::
+
+**Respuesta.** B (reconocer) → D (formular) → F (construir) → A (resolver) → C (validar) →
+E (vuelta a formular, luego construir y resolver de nuevo) → G (implementar). La validación
+obligó a volver a la **formulación**: faltaba una restricción, no un dato.
+
+::: {#exr-b-sc-horas-extra}
+## Sillas y mesas de terraza: ¿horas extra en el armado?
+
+Collao Maderas fabrica sillas y mesas de terraza. Cada silla usa 1 hora de corte y 2 horas de
+armado; cada mesa, 2 horas de corte y 2 de armado. Cada semana hay 60 horas de corte y 80 de
+armado. Cada silla deja una utilidad de 40 M\$ y cada mesa, 60 M\$.
+
+a) Plantee y resuelva el modelo simple que maximiza la utilidad semanal.
+b) El jefe de taller cuenta que el armado puede trabajar **hasta 10 horas extra por semana**,
+   con un costo adicional de **7 M\$ por hora extra**. Plantee el modelo complejo, con una
+   variable para las horas extra, y resuélvalo.
+c) Si cada hora extra costara 12 M\$, ¿convendría usarlas?
+:::
+
+**Respuesta.** a) 20 sillas y 20 mesas por semana; utilidad 2.000 M\$/semana (corte y armado
+activos). b) 30 sillas, 15 mesas y 10 horas extra de armado por semana; utilidad
+$40 \cdot 30 + 60 \cdot 15 - 7 \cdot 10 = 2{.}030$ M\$/semana. c) No: el plan óptimo vuelve a 20
+sillas y 20 mesas, sin horas extra, con 2.000 M\$/semana (con las 10 horas extra, el mejor plan
+deja $2{.}100 - 12 \cdot 10 = 1{.}980$ M\$/semana, menos que sin ellas).
+
+::: {#exr-b-sc-tipo-modelo}
+## ¿Sigue siendo lineal?
+
+Se quiere agregar detalles al modelo de sándwiches y ensaladas de la cafetería de Collao
+Servicios (@exr-b-sc-lechuga). Para cada detalle, diga si el modelo **sigue siendo de
+programación lineal** o si **cambia de tipo** (y a cuál).
+
+a) Hay un tercer producto, los wraps, que usan preparación, vitrina y lechuga.
+b) Los sándwiches se arman en bandejas completas de 12 unidades.
+c) La utilidad por ensalada baja a medida que se venden más, según la fórmula $2 - 0{,}01\,e$
+   M\$/ensalada.
+d) Se planifica la semana completa: lo que no se vende un día se vende al día siguiente con
+   descuento.
+e) La demanda diaria de ensaladas es aleatoria y se conoce solo su distribución.
+f) Se exige preparar al menos el doble de sándwiches que de ensaladas.
+:::
+
+**Respuesta.** a) Sigue lineal (una variable más). b) Cambia a **programación entera** (número
+entero de bandejas). c) Cambia a **no lineal**: la utilidad $(2 - 0{,}01\,e)\,e$ tiene un término
+$e^2$. d) Sigue lineal, de **varios períodos** (más variables y balances de inventario).
+e) Cambia a un modelo **estocástico**. f) Sigue lineal: $s \ge 2\,e$ es una restricción lineal.
+
+
+## Ejercicios propuestos {#sec-b-simple-complejo-propuestos}
+
+::: {#exr-b-mod-cotidiano}
+## Un modelo que usted usa
+
+Elija un modelo que use a menudo sin llamarlo así: el mapa de recorridos de los buses de su
+ciudad, el pronóstico del tiempo en su celular, la tabla de calorías de un envase, la malla
+curricular de su carrera. Indique de qué tipo es, para qué pregunta sirve, tres cosas de la
+realidad que deja fuera y por qué, aun así, le resulta útil.
+:::
+
+::: {#exr-b-mod-cajeros}
+## Cajeros en un supermercado
+
+Un supermercado de Nonguén quiere decidir **cuántas cajas abrir en cada hora del día**. Haga una
+lista de al menos ocho elementos del sistema real (clientes, cajeros, horarios, productos,
+promociones, etc.). Clasifíquelos en "se incluye", "se deja fuera" y "depende", y escriba tres
+supuestos que haría para un primer modelo simple. ¿Qué detalle agregaría primero en una segunda
+versión?
+:::
+
+::: {#exr-b-mod-ciclo-propio}
+## El ciclo de modelamiento en su vida
+
+Elija una decisión propia que se repita (organizar el presupuesto mensual, planificar las
+compras de la semana, repartir horas entre trabajo y estudio). Construya una tabla como la del
+ciclo de modelamiento del lado A, con una fila por etapa (reconocer, formular, construir,
+resolver, validar, implementar), y describa una validación que lo obligaría a volver a una etapa
+anterior.
+:::
+
+::: {#exr-b-sc-lavanderia}
+## La lavandería industrial de Los Lirios
+
+Empresas Los Lirios tiene una lavandería industrial que procesa **lotes de sábanas** y **lotes de
+uniformes** para clínicas y hoteles.
+
+| Recurso | Lote de sábanas | Lote de uniformes | Disponible |
+|:---:|:---:|:---:|:---:|
+| Lavado | 40 min/lote | 60 min/lote | 960 min/día |
+| Secado | 30 min/lote | 60 min/lote | 900 min/día |
+| **Utilidad** | **30 M\$/lote** | **50 M\$/lote** | |
+
+: Datos de la lavandería. {#tbl-b-sc-lavanderia}
+
+a) Plantee y resuelva el modelo simple que maximiza la utilidad diaria.
+b) La jefa de turno informa dos hechos que el modelo no tiene: los uniformes se planchan
+   (20 min/lote, con 200 min de planchado al día) y un contrato con una clínica exige lavar al
+   menos 6 lotes de sábanas al día. ¿Se puede ejecutar el plan de a)?
+c) Plantee y resuelva el modelo complejo. Compare la utilidad que promete el modelo simple con la
+   del plan del modelo complejo, y diga qué recursos limitan en cada uno.
+:::
+
+::: {#exr-b-sc-bandejas}
+## Empanadas por bandejas completas
+
+Vuelva al modelo complejo de las empanadas de Collao Alimentos del lado A (venta normal de pino
+limitada a 30 docenas al día y el resto al distribuidor). Ahora el horno trabaja por **bandejas
+completas**: una bandeja de pino lleva 3 docenas y ocupa 30 minutos de horno; una de queso lleva
+4 docenas y ocupa 20 minutos. El armado sigue siendo de 30 minutos-persona por docena.
+
+a) Defina las variables (bandejas de cada tipo y docenas de pino según su destino) e indique
+   cuáles deben ser enteras.
+b) Plantee el modelo y explique por qué ya no es de programación lineal.
+c) Resuélvalo con un solver y compárelo con el óptimo del lado A (300 M\$/día). ¿Cuánto cuesta
+   la condición de bandejas completas? ¿Habría bastado redondear el plan del lado A?
+:::

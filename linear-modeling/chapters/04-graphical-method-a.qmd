@@ -1,0 +1,996 @@
+# Método gráfico {#sec-metodo-grafico}
+
+<!-- Archivo de origen común: lado A (libro) y lado P (slides, perfil "p"). Bloques content-hidden when-profile="p" = solo libro; content-visible when-profile="p" = solo slides; lo que está fuera de ambos aparece en los dos. -->
+
+::: {.content-hidden when-profile="p"}
+
+En el @sec-anatomia quedó una pregunta abierta: la solución $(10, 20)$ del @exm-escritorios es
+la mejor de una tabla de seis soluciones, pero ¿es la mejor de *todas*? En este capítulo la
+respondemos **dibujando el modelo**. Primero construiremos la región factible, con una y con dos
+variables; después veremos por qué basta revisar sus esquinas y dos formas de encontrar el
+óptimo. El método gráfico no resuelve problemas reales, pero construye la intuición que usará al
+leer la respuesta de un solver: qué es una restricción redundante, por qué un modelo puede no
+tener solución o tener infinitas, y qué significa "no acotado".
+
+Al terminar este capítulo usted será capaz de:
+
+- representar la región factible de un modelo lineal de una variable (un intervalo) y de dos variables (un polígono convexo);
+- graficar restricciones que pasan por el origen;
+- encontrar el óptimo de un modelo de dos variables con el método de los puntos extremos y con el de las rectas de nivel (isoutilidad o isocosto), y explicar por qué basta mirar los vértices;
+- relacionar los vértices de la región con las soluciones básicas factibles;
+- reconocer los casos especiales (óptimos múltiples, región no acotada con y sin óptimo, infactible, redundante y degenerado) con los dos métodos, y lo que informa el solver en cada uno;
+- describir la región factible de un modelo de tres variables como un poliedro.
+
+## Una variable: la recta real {#sec-graf-una}
+
+Con una sola variable, cada restricción lineal dice que la variable está a la izquierda o a la
+derecha de un número, y la región factible es un **intervalo**.
+
+::: {#exm-graf-pan}
+## Pan amasado en Collao Alimentos
+
+La panadería de Collao Alimentos en Chillán produce pan amasado en bandejas. Cada bandeja usa
+**0,25 h** de horno (disponible **12 h/día**) y **3 kg de harina** (hay **150 kg/día**). Un
+contrato obliga a entregar **al menos 20 bandejas por día**. Cada bandeja deja **6 M\$**.
+¿Cuántas bandejas conviene producir por día?
+:::
+
+Con $x$: bandejas producidas por día [bandejas/día],
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Una variable: pan amasado en Collao Alimentos
+
+::: {.nonincremental}
+- Cada bandeja usa **0,25 h** de horno (hay **12 h/día**)
+- y **3 kg** de harina (hay **150 kg/día**)
+- Contrato: **al menos 20 bandejas** por día
+- Utilidad: **6 M\$/bandeja**
+:::
+
+$x$: bandejas producidas por día [bandejas/día]
+
+## El modelo del pan amasado
+:::
+
+$$
+\begin{aligned}
+\max \quad & z = 6\,x & & [\text{M\$/día}] \\
+\text{s.a.} \quad & 0{,}25\,x \le 12 & & [\text{h de horno/día}] \\
+& 3\,x \le 150 & & [\text{kg de harina/día}] \\
+& x \ge 20 & & [\text{bandejas/día}] \\
+& x \ge 0 & & [\text{bandejas/día}]
+\end{aligned}
+$$ {#eq-graf-pan}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+Despejando: $x \le 48$ (horno), $x \le 50$ (harina), $x \ge 20$, $x \ge 0$
+
+## Código en el lado J: `ej-04-01`
+
+::: {.nonincremental}
+- **Julia**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/ej-04-01.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/ej-04-01.ipynb)
+- **Python**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/ej-04-01.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/ej-04-01.ipynb)
+:::
+
+## Una variable: la región es un intervalo
+
+![](../figures-a/fig-04-01.svg){width=64%}
+
+- Región factible: $[20, 48]$; harina y no negatividad son **redundantes**
+- $z = 6\,x$ crece con $x$: lo mejor es el $x$ **más grande** de la región, su **extremo** derecho
+- $x^* = 48$ bandejas/día, con $z^* = 288$ M\$/día; sobran 6 kg de harina
+- Con 13 h de horno ($x \le 52$), la harina pasaría a limitar en 50 bandejas
+:::
+
+::: {.content-hidden when-profile="p"}
+
+Despejando, las restricciones son $x \le 48$ (horno), $x \le 50$ (harina), $x \ge 20$ y $x \ge 0$.
+La región factible es el intervalo $[20, 48]$ (@fig-04-01); la harina y la no negatividad no cortan nada: son
+**redundantes**.
+
+![Una variable: el pan amasado.](../figures-a/fig-04-01.svg){#fig-04-01 width=85%}
+
+Con una variable el óptimo se ve directamente: $z = 6\,x$ crece con $x$, así que lo mejor es el
+mayor $x$ de la región, **$x^* = 48$ bandejas por día, con $z^* = 288$ M\$/día**. El horno queda
+completo y sobran 6 kg de harina. Fíjese en que el óptimo cayó en un **extremo** del intervalo; en
+la @sec-graf-extremos veremos que con dos o más variables ocurre lo mismo con las esquinas de la
+región. También se asoman los casos especiales de la @sec-graf-casos: con coeficiente cero en $z$
+todo el intervalo sería óptimo, y si el contrato exigiera 60 bandejas el modelo sería
+**infactible**.
+
+*Código en el lado J: `ej-04-01` (JuMP, Pyomo).*
+
+## Dos variables: la región factible {#sec-graf-dos}
+
+Con dos variables, cada restricción define un **semiplano**: la recta $a_1 x_1 + a_2 x_2 = b$
+divide el plano en dos mitades y la desigualdad elige una. La región factible es la intersección
+de todos los semiplanos, incluidos los de no negatividad: $x_1 \ge 0$ y $x_2 \ge 0$ también son
+restricciones, y sus rectas son los **ejes**. Usaremos el @exm-escritorios de Collao Maderas
+(@eq-escritorios):
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Dos variables: Collao Maderas otra vez
+
+Cada restricción es un **semiplano**; la región factible es su **intersección** (incluidos los
+semiplanos de la no negatividad: sus rectas son los **ejes**).
+:::
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 40\,x_1 & {}+{} & 30\,x_2 &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.} \quad &  & 2\,x_1 & {}+{} & 1\,x_2 & {}\le{} & 40 & \quad [\text{h de corte/semana}]\\
+ &  & 1\,x_1 & {}+{} & 2\,x_2 & {}\le{} & 50 & \quad [\text{h de armado/semana}]\\
+ &  & 3\,x_1 & {}+{} & 2\,x_2 & {}\le{} & 80 & \quad [\text{tableros/semana}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{muebles/semana}]
+\end{alignedat}
+$$
+
+::: {.content-visible when-profile="p"}
+$x_1$: escritorios por semana; $x_2$: estantes por semana
+
+## Código en el lado J: `ej-03-01`
+
+::: {.nonincremental}
+- **Julia**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/ej-03-01.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/ej-03-01.ipynb)
+- **Python**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/ej-03-01.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/ej-03-01.ipynb)
+:::
+
+## Cómo graficar una restricción
+
+1. Dibuje la recta por sus **cortes con los ejes** ($x_2 = 0$ y $x_1 = 0$)
+2. Elija un **punto de prueba** fuera de la recta, normalmente $(0, 0)$
+3. Si lo cumple, **sombree** el lado que lo contiene
+
+. . .
+
+[El punto de prueba es **de cada restricción**: el que sirve para una puede no servir para otra.]{.alerta}
+
+## Corte: $2\,x_1 + x_2 \le 40$
+
+:::: {.columns}
+::: {.column width="50%"}
+![](../figures-a/fig-04-02.svg){width=90%}
+:::
+::: {.column width="50%"}
+- Cortes: $(20, 0)$ y $(0, 40)$
+- Prueba: $(0, 0)$ cumple $0 \le 40$
+- Se sombrea el lado del **origen**
+:::
+::::
+
+## La región factible de escritorios y estantes
+
+:::: {.columns}
+::: {.column width="50%"}
+![](../figures-a/fig-04-03.svg){width=90%}
+:::
+::: {.column width="50%"}
+- Armado: $(50, 0)$ y $(0, 25)$
+- Tableros: $(80/3, 0)$ y $(0, 40)$
+- Esquinas: $(0, 0)$, $(20, 0)$, $(10, 20)$, $(0, 25)$
+- Tableros pasa **por fuera**: es **redundante**
+:::
+::::
+
+## La región factible es un polígono convexo
+
+- **Poliedro**: intersección de un número finito de semiplanos (o semiespacios)
+- En el plano, una figura de **lados rectos**; en tres dimensiones, un sólido
+- Es **convexa**: el segmento entre dos puntos de la región queda dentro
+- Tableros redundante sin dibujo: las esquinas usan 0, 60, 70 y 50 tableros, todos bajo 80
+- Por convexidad, **ninguna** solución factible usa más de 80 tableros
+:::
+
+::: {.content-hidden when-profile="p"}
+
+donde $x_1$ son los escritorios y $x_2$ los estantes fabricados por semana.
+
+**Cómo graficar una restricción.** Para **cada restricción**, por separado: (1) dibuje su recta
+usando los **cortes con los ejes** ($x_2 = 0$ y $x_1 = 0$); (2) elija el lado con un **punto de
+prueba** fuera de esa recta, normalmente $(0, 0)$: si cumple la desigualdad, el lado factible es
+el que lo contiene; (3) sombree ese lado (@fig-04-02). El punto de prueba es **de cada
+restricción**: el que sirve para una puede no servir para otra. El corte, $2\,x_1 + x_2 = 40$, une $(20, 0)$ con $(0, 40)$, y el origen la
+cumple. El armado une $(50, 0)$ con $(0, 25)$; los tableros, $(80/3, 0)$ con $(0, 40)$.
+
+![Cómo graficar una restricción.](../figures-a/fig-04-02.svg){#fig-04-02 width=70%}
+
+La región resultante (@fig-04-03) tiene cuatro **esquinas** (vértices): $(0, 0)$, $(20, 0)$,
+$(10, 20)$ y $(0, 25)$. Cada una es el cruce de dos rectas que limitan la región; dos de ellas
+están sobre los ejes, es decir, sobre las rectas de la no negatividad.
+
+![Región factible de escritorios y estantes.](../figures-a/fig-04-03.svg){#fig-04-03 width=75%}
+
+### La región factible es un polígono convexo
+
+Con cualquier número de variables, la región factible de un modelo lineal es un **poliedro**: la
+intersección de un número finito de semiplanos (o semiespacios). En el plano es una figura de
+lados rectos (@fig-04-03); en tres dimensiones, un sólido con caras, aristas y vértices
+(@sec-graf-tres). Además es **convexa**: el segmento que une dos puntos cualesquiera de ella
+queda dentro, sin entradas ni huecos, porque la intersección de semiplanos siempre es convexa
+(@sec-clasificacion).
+
+La recta de tableros pasa **por fuera** de la región formada por corte y armado: borrarla no
+cambia nada. Es una restricción **redundante**. Se comprueba sin dibujo: las esquinas $(0,0)$,
+$(20,0)$, $(10,20)$ y $(0,25)$ usan 0, 60, 70 y 50 tableros, todos bajo 80, y como la región es
+convexa, toda ella cumple la restricción. Esto dice más que la holgura del @sec-anatomia: **en
+ninguna solución factible** los tableros limitan la producción.
+
+### Restricciones que pasan por el origen {#sec-graf-origen}
+
+Una restricción sin término constante, como "la frambuesa no puede superar a la manzana",
+$x_1 - x_2 \le 0$, tiene una recta que **pasa por el origen**: los dos cortes son el mismo punto
+y el origen no sirve de prueba. Dibuje la recta con el origen y **otro punto** de ella (con
+$x_1 = 10$, $x_2 = 10$) y elija el lado con un punto de prueba **fuera** de la recta, como
+$(0, 1)$: $0 - 1 \le 0$ se cumple. Estas restricciones aparecen al comparar variables entre sí
+("no más que", "al menos el doble de") y se estudian en la @sec-dem-relaciones y la
+@sec-mezclas.
+
+::: {#exm-graf-jugos}
+## Jugos de frambuesa y manzana
+
+Collao Alimentos produce jugo de frambuesa y de manzana, en miles de litros por día. La
+pasteurizadora trabaja **12 h/día** (2 h por mil litros de frambuesa, 1 h por mil de manzana) y
+la envasadora **10 h/día** (1 h por mil litros de cualquiera). Por acuerdo con un cliente, la
+frambuesa **no puede superar** a la manzana. La utilidad es de **70 M\$** y **20 M\$** por mil
+litros de frambuesa y de manzana.
+:::
+
+Con $x_1$, $x_2$: miles de litros de frambuesa y de manzana por día [miles de litros/día]:
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Restricciones que pasan por el origen
+
+- "La frambuesa no puede superar a la manzana": $x_1 - x_2 \le 0$
+- Los dos cortes son el **mismo punto**: el origen no sirve de prueba
+- Dibuje la recta con el origen y **otro punto**: $(10, 10)$
+- Pruebe con un punto **fuera** de la recta: $(0, 1)$ cumple $0 - 1 \le 0$
+
+## Jugos de frambuesa y manzana
+
+::: {.nonincremental}
+- Pasteurizadora: **12 h/día** (2 h por mil litros de frambuesa, 1 h por mil de manzana)
+- Envasadora: **10 h/día** (1 h por mil litros de cualquiera)
+- La frambuesa **no puede superar** a la manzana
+- Utilidad: **70 M\$** y **20 M\$** por mil litros de frambuesa y de manzana
+:::
+
+$x_1$, $x_2$: miles de litros de frambuesa y de manzana por día
+
+## El modelo de los jugos
+:::
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 70\,x_1 & {}+{} & 20\,x_2 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & 2\,x_1 & {}+{} & x_2 & {}\le{} & 12 & \quad [\text{h de pasteurización/día}]\\
+ &  & x_1 & {}+{} & x_2 & {}\le{} & 10 & \quad [\text{h de envasado/día}]\\
+ &  & x_1 & {}-{} & x_2 & {}\le{} & 0 & \quad [\text{miles de litros/día}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{miles de litros/día}]
+\end{alignedat}
+$$ {#eq-graf-jugos}
+
+::: {.content-visible when-profile="p"}
+## Código en el lado J: `ej-04-02`
+
+::: {.nonincremental}
+- **Julia**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/ej-04-02.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/ej-04-02.ipynb)
+- **Python**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/ej-04-02.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/ej-04-02.ipynb)
+:::
+
+## Jugos: la recta por el origen corta la región
+
+:::: {.columns}
+::: {.column width="50%"}
+![](../figures-a/fig-04-04.svg){width=90%}
+:::
+::: {.column width="50%"}
+- Esquinas de la región: $(0, 0)$, $(4, 4)$, $(2, 8)$, $(0, 10)$
+- La recta del acuerdo **corta** la esquina $(6, 0)$, que estaría sin el acuerdo
+- ¿Cuál es el óptimo? Lo veremos con los **puntos extremos**
+:::
+::::
+:::
+
+::: {.content-hidden when-profile="p"}
+
+La región (@fig-04-04) tiene cuatro esquinas: $(0, 0)$, $(4, 4)$, $(2, 8)$ y $(0, 10)$. Sin el
+acuerdo, la región llegaría hasta la esquina $(6, 0)$ del eje $x_1$; la recta que pasa por el
+origen la deja fuera. Todavía no sabemos cuál de estos puntos es el mejor: para eso sirven los
+métodos de las dos secciones siguientes, y en la @sec-graf-extremos resolvemos este modelo.
+
+![Jugos: una restricción por el origen.](../figures-a/fig-04-04.svg){#fig-04-04 width=80%}
+
+*Código en el lado J: `ej-04-02` (JuMP, Pyomo).*
+
+## Método de los puntos extremos {#sec-graf-extremos}
+
+Las esquinas (vértices) de la región se llaman **puntos extremos**, y sobre ellas se apoya la
+propiedad fundamental de la programación lineal:
+
+::: {.callout-important}
+## Teorema fundamental (versión intuitiva)
+
+Si un modelo lineal tiene solución óptima y su región factible tiene al menos un vértice,
+entonces **al menos uno de los vértices es óptimo**.
+:::
+
+Como $z$ es lineal, al moverse en línea recta sube o baja de manera uniforme: desde un punto
+interior se puede avanzar sin empeorar hasta un borde, y por el borde hasta un vértice. Es lo
+mismo que vimos con una variable, donde el óptimo cayó en un extremo del intervalo. Basta,
+entonces, revisar los vértices. El **método de los puntos extremos** (el preferido en este
+libro, porque no depende de la precisión del dibujo) tiene cuatro pasos:
+
+1. Graficar la región factible.
+2. Identificar sus **esquinas** (vértices): cada una es el cruce de dos rectas que limitan la
+   región, incluidos los ejes.
+3. Calcular las coordenadas de cada esquina resolviendo el sistema de 2×2 de esas dos rectas.
+4. Evaluar $z$ en cada esquina y elegir la mejor.
+
+No se calculan **todas** las intersecciones entre rectas: solo las que son esquinas de la región
+factible. Las demás, como $(0, 40)$ (eje $x_2$ con corte) o $(50, 0)$ (eje $x_1$ con armado),
+caen fuera de la región y no hace falta evaluarlas. En el @exm-escritorios la región tiene cuatro
+esquinas (@fig-04-03):
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Teorema fundamental
+
+[Si un modelo lineal tiene solución óptima y su región tiene al menos un vértice, **al menos un vértice es óptimo**.]{.alerta}
+
+. . .
+
+- $z$ es lineal: en línea recta sube o baja de manera **uniforme**
+- Desde un punto interior se avanza sin empeorar hasta un **borde**
+- y por el borde, hasta un **vértice** (con una variable: un **extremo** del intervalo)
+
+## Método de los puntos extremos
+
+1. Graficar la región factible
+2. Identificar sus **esquinas**: cruces de dos rectas que limitan la región (incluidos los **ejes**)
+3. Calcular sus coordenadas con el **sistema de 2×2** de esas rectas
+4. Evaluar $z$ en cada esquina y elegir la **mejor**
+
+## Las esquinas de escritorios y estantes
+:::
+
+| Esquina | Rectas que la definen (base) | Coordenadas | $z$ [M\$/semana] |
+|:---:|:---:|:---:|---:|
+| A | $x_1 = 0$, $x_2 = 0$ | $(0, 0)$ | 0 |
+| B | $x_2 = 0$, corte | $(20, 0)$ | 800 |
+| C | corte, armado | $(10, 20)$ | **1.000** |
+| D | $x_1 = 0$, armado | $(0, 25)$ | 750 |
+
+: Puntos extremos de escritorios y estantes. {#tbl-graf-extremos}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+[Solo las esquinas de la región: $(0, 40)$ y $(50, 0)$ caen fuera y no se evalúan.]{.alerta}
+:::
+
+::: {.content-hidden when-profile="p"}
+
+Por ejemplo, corte y armado: $2\,x_1 + x_2 = 40$ y $x_1 + 2\,x_2 = 50$; multiplicando la segunda
+por 2 y restando la primera, $3\,x_2 = 60$, así que $x_2 = 20$ y $x_1 = 10$. El mejor vértice es
+$(10, 20)$ con $z = 1.000$ M\$/semana: ahora sí podemos afirmar que **10 escritorios y 20
+estantes por semana es la solución óptima**.
+
+Con el mismo método se resuelven los jugos del @exm-graf-jugos. Sus esquinas son $(0, 0)$,
+$(4, 4)$, $(2, 8)$ y $(0, 10)$, con $z = 0$, **360**, 300 y 200 M\$/día. El óptimo es **4 mil
+litros de cada jugo por día**, con $z = 360$ M\$/día; sobran 2 h de envasado. Sin el acuerdo, la
+esquina $(6, 0)$ daría 420 M\$/día: la recta que pasa por el origen la dejó fuera, y el acuerdo
+con el cliente cuesta 60 M\$/día.
+
+### Soluciones básicas: las esquinas
+
+Cada esquina es el cruce de **dos** rectas **no paralelas** porque hay **dos** variables. Un
+punto definido por tantas restricciones activas como variables, elegidas de modo que se corten
+en un solo punto (rectas no paralelas, o, en general, restricciones linealmente independientes),
+se llama **solución básica**, y el par de restricciones que lo define, su **base**. En la cuenta
+entran también las restricciones de **no negatividad**: un eje es la recta de la restricción
+$x_1 \ge 0$ o $x_2 \ge 0$, y la base de la esquina B es "$x_2 = 0$ y corte". Si además cumple
+todas las restricciones, es una **solución básica factible**: en el dibujo, exactamente una
+**esquina** de la región. Los cruces de rectas que quedan fuera de la región, como $(0, 40)$, son
+soluciones básicas **infactibles**: esquinas "fantasma" que no se evalúan. El **método simplex**,
+el algoritmo clásico de los solvers, se mueve de base en base, casi siempre de esquina en esquina
+(en un vértice degenerado puede cambiar de base sin moverse de punto).
+
+::: {.callout-tip}
+## Consejo
+
+El método crece rápido: con $m$ rectas hay $m(m-1)/2$ pares (con 10 restricciones y 2 ejes, 66
+sistemas). El dibujo ayuda a saber de antemano qué pares importan.
+:::
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Coordenadas de la esquina C: corte y armado
+
+$$
+\begin{aligned}
+2\,x_1 + x_2 &= 40 \\
+x_1 + 2\,x_2 &= 50
+\end{aligned}
+$$
+
+- La segunda por 2, menos la primera: $3\,x_2 = 60$
+- $x_2 = 20$ y $x_1 = 10$
+
+. . .
+
+**Óptimo:** 10 escritorios y 20 estantes por semana, $z = 1.000$ M\$/semana
+
+## Los jugos con los puntos extremos
+
+:::: {.columns}
+::: {.column width="50%"}
+![](../figures-a/fig-04-04.svg){width=90%}
+:::
+::: {.column width="50%"}
+- Esquinas: $(0, 0)$, $(4, 4)$, $(2, 8)$, $(0, 10)$
+- $z$: 0, **360**, 300 y 200 M\$/día
+- Óptimo: **4 mil litros de cada jugo** por día; sobran 2 h de envasado
+- Sin el acuerdo, $(6, 0)$ daría 420: el acuerdo **cuesta** 60 M\$/día
+:::
+::::
+
+## Soluciones básicas: las esquinas
+
+- **Solución básica**: tantas restricciones activas como variables, con rectas **no paralelas**
+- Su **base**: el par de restricciones que la define
+- La **no negatividad** cuenta: un **eje** es la recta de $x_1 \ge 0$ o $x_2 \ge 0$ (base de B: $x_2 = 0$ y corte)
+- **Básica factible**: exactamente una **esquina** de la región
+- Cruces fuera de la región: básicas **infactibles** (esquinas "fantasma")
+- El **método simplex** se mueve **de base en base**: casi siempre de esquina en esquina
+- Con $m$ rectas hay $m(m-1)/2$ pares: el dibujo dice cuáles importan
+:::
+
+::: {.content-hidden when-profile="p"}
+
+## Método de las rectas de nivel (isoutilidad e isocosto) {#sec-graf-isoutilidad}
+
+Una **recta de nivel** de la función objetivo reúne los puntos con el mismo valor de $z$: si se
+maximiza una utilidad se llama **recta de isoutilidad**, y si se minimiza un costo, **recta de
+isocosto**. En el @exm-escritorios, $40\,x_1 + 30\,x_2 = k$: al cambiar $k$ la recta se desplaza **en
+paralelo**, con pendiente $-4/3$. El método:
+
+1. Dibujar una isoutilidad que cruce la región (por ejemplo, $k = 600$).
+2. Identificar la **dirección de mejora**, el vector $(40, 30)$ de los coeficientes de $z$.
+3. Desplazar la recta en esa dirección hasta el **último** punto en que toca la región.
+4. Calcular sus coordenadas con el sistema de las dos restricciones que se cruzan ahí.
+
+![Rectas de isoutilidad.](../figures-a/fig-04-05.svg){#fig-04-05 width=75%}
+
+En la @fig-04-05, la isoutilidad $z = 600$ cruza la región; $z = 800$ todavía la cruza y pasa por
+la esquina B $= (20, 0)$; $z = 1.000$ la toca en un solo punto, y $z = 1.200$ ya no la toca. El
+último contacto es $(10, 20)$, con $z = 1.000$ M\$/semana, como con los puntos extremos.
+
+::: {.callout-important}
+## ¿Por qué funciona el método de las rectas de nivel?
+
+Porque el modelo es **lineal**. Las curvas de nivel de una función lineal son **rectas
+paralelas** y $z$ crece de manera uniforme en la dirección $(c_1, c_2)$; como la región es
+convexa, el último punto de contacto es el mejor de toda la región, y ocurre en un vértice (o en
+un lado completo, si la recta es paralela a él). En un modelo **no lineal** las curvas de nivel
+no son rectas paralelas y el último contacto puede estar en cualquier punto del borde o en el
+interior: revisar solo los vértices ya no basta (@sec-clasificacion).
+:::
+
+La isoutilidad muestra además *por qué* gana un vértice: $(10, 20)$ es óptimo porque la
+pendiente de $z$ ($-4/3$) queda entre las del armado ($-1/2$) y el corte ($-2$). Mientras
+$c_1/c_2$ esté entre $1/2$ y $2$, el plan no cambia; con 70 M\$ por escritorio y 30 M\$ por
+estante ($c_1/c_2 > 2$) conviene $(20, 0)$, y con $c_1/c_2 = 2$ exacto todo el lado entre
+$(10, 20)$ y $(20, 0)$ sería óptimo. En la práctica, use la isoutilidad para ubicar el vértice
+candidato y el sistema de ecuaciones para sus coordenadas exactas.
+
+## Casos especiales {#sec-graf-casos}
+
+El @exm-escritorios tiene óptimo único, región acotada y una restricción redundante. Los demás
+casos posibles se reconocen con los **dos** métodos: en la lista de **esquinas** de la
+@sec-graf-extremos y en el desplazamiento de la **isoutilidad** de la @sec-graf-isoutilidad
+(@tbl-graf-casos).
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Método de las rectas de nivel (isoutilidad e isocosto)
+
+Isoutilidad: $40\,x_1 + 30\,x_2 = k$; al cambiar $k$ se desplaza **en paralelo**
+
+1. Dibujar una isoutilidad que cruce la región (por ejemplo, $k = 600$)
+2. Identificar la **dirección de mejora**: el vector $(40, 30)$
+3. Desplazar la recta hasta el **último** punto en que toca la región
+4. Calcular ese punto con el sistema de las dos rectas que se cruzan ahí
+
+## El último contacto
+
+:::: {.columns}
+::: {.column width="50%"}
+![](../figures-a/fig-04-05.svg){width=90%}
+:::
+::: {.column width="50%"}
+- $z = 600$ y $z = 800$ (por B) **cruzan** la región
+- $z = 1.000$ la toca solo en $(10, 20)$; $z = 1.200$ ya no la toca
+- Igual que con los puntos extremos
+- Use la isoutilidad para **ubicar** el vértice y el sistema para sus coordenadas
+:::
+::::
+
+## ¿Por qué funciona la isoutilidad?
+
+- El modelo es **lineal**: las isoutilidades son **rectas paralelas**
+- La región es **convexa**: el último contacto es el mejor de toda la región
+- Ocurre en un **vértice** (o en un lado completo, si es paralela a él)
+
+. . .
+
+[En un modelo **no lineal** revisar solo los vértices ya no basta.]{.alerta}
+
+## ¿Cuándo cambia el óptimo?
+
+- Pendiente de $z$: $-4/3$, entre la del armado ($-1/2$) y la del corte ($-2$)
+- Mientras $c_1/c_2$ esté entre $1/2$ y $2$, el plan **no cambia**
+- Con 70 M\$ y 30 M\$ ($c_1/c_2 > 2$) conviene $(20, 0)$
+- Con $c_1/c_2 = 2$, todo el lado entre $(10, 20)$ y $(20, 0)$ es óptimo
+
+## Casos especiales de un modelo lineal
+:::
+
+| Caso | Puntos extremos (esquinas) | Isoutilidad | Qué informa el solver |
+|:---:|:---:|:---:|:---:|
+| Óptimo único | Una sola esquina tiene el mejor $z$ | Toca la región en un solo vértice | `OPTIMAL` |
+| Óptimos múltiples | Dos esquinas vecinas empatan en el mejor $z$ | Es paralela a un lado de la región | `OPTIMAL` (entrega uno) |
+| No acotado | La mejor esquina no es óptima: $z$ mejora por un lado sin fin | Se desplaza sin dejar de tocar la región | `DUAL_INFEASIBLE` (si hay un punto factible) |
+| Infactible | Ningún cruce de rectas cumple todo: no hay esquinas | No hay región que tocar | `INFEASIBLE` |
+| Redundante | Ninguna esquina la tiene activa | Nunca la toca en el último contacto | `OPTIMAL`, con holgura en esa restricción |
+| Degenerado | Una esquina sale de más de dos pares de rectas | El último contacto es un vértice donde se cruzan tres o más rectas | `OPTIMAL`, con más restricciones activas que variables |
+
+: Casos especiales de un modelo lineal. {#tbl-graf-casos}
+
+::: {.content-hidden when-profile="p"}
+
+Las figuras de esta sección vienen de cuatro modelos pequeños de Collao Alimentos y Collao
+Maderas. En el lado B, capítulo 4, cada uno está como ejercicio desarrollado, con su enunciado,
+modelo, solución y código.
+
+### Óptimos múltiples
+
+**Con los puntos extremos**, el caso aparece como un **empate**: dos esquinas vecinas tienen el
+mismo y mejor valor de $z$. En el yogur del lado B (@fig-04-06), las esquinas $(6, 4)$ y $(2, 6)$
+dan ambas 2.800 M\$/día; como $z$ varía de manera uniforme a lo largo del lado que las une, todos
+los puntos de ese lado también valen 2.800. **Con la isoutilidad**, la función objetivo es
+paralela a una restricción activa: la recta no toca un vértice sino **todo un lado** de la
+región. El solver informa `OPTIMAL` y entrega **uno** de los óptimos; otro solver puede entregar
+otro, y ninguno está equivocado. Los óptimos múltiples dan libertad para decidir con criterios que
+el modelo no tiene, pero son frágiles: un pequeño cambio en una utilidad rompe el empate.
+
+![Óptimos múltiples: yogur.](../figures-a/fig-04-06.svg){#fig-04-06 width=85%}
+
+### Región no acotada: con y sin solución óptima
+
+Una región es **no acotada** si se extiende sin límite en alguna dirección. En las empanadas del
+lado B (@fig-04-07) la región tiene solo dos esquinas, $(0, 30)$ con $z = 120$ y $(20, 10)$ con
+$z = 140$, y dos lados que se alejan sin fin.
+
+**Con los puntos extremos** hay que tener cuidado: el teorema de la @sec-graf-extremos supone que
+**existe** un óptimo. La mejor esquina, $(20, 10)$, no es óptima: el punto $(40, 20)$ es factible
+y da 280 M\$/día. Por eso, en una región no acotada se revisa además cada lado que se aleja sin
+fin: si $z$ mejora al avanzar por él (desde $(20, 10)$, cada paso $(2, 1)$ sobre la recta de
+variedad suma $5 \cdot 2 + 4 \cdot 1 = 14$ M\$), el problema es **no acotado**. **Con la
+isoutilidad** se ve de inmediato: la región se abre **en la dirección de mejora** y la recta se
+puede desplazar para siempre sin dejar de tocarla. El solver responde `DUAL_INFEASIBLE`, que
+indica no acotado solo si el modelo tiene algún punto factible, como $(20, 10)$. Algunos solvers
+responden `INFEASIBLE_OR_UNBOUNDED`: para distinguir, resuelva de nuevo con objetivo cero; si
+encuentra un punto factible, el modelo original es no acotado. Ninguna empresa gana sin límite:
+casi siempre **falta una restricción** (en la figura, la capacidad del horno cierra la región y
+el óptimo pasa a la esquina $(40, 20)$).
+
+Pero una región no acotada **puede** tener óptimo: si se minimiza un costo, la dirección de
+mejora apunta hacia el origen, la isocosto se detiene en un vértice y la mejor esquina sí es
+óptima (en el lado B, el costo mínimo de las empanadas está en $(20, 10)$).
+
+![Región no acotada: empanadas.](../figures-a/fig-04-07.svg){#fig-04-07 width=75%}
+
+### Problema infactible
+
+Si los semiplanos no tienen ningún punto en común, el modelo es **infactible** y el solver
+responde `INFEASIBLE` (@fig-04-08). **Con los puntos extremos**, ningún cruce de rectas cumple
+todas las restricciones: en el hotel del lado B, los cortes $(20, 0)$, $(0, 10)$ y $(0, 0)$ no
+cumplen el pedido; $(25, 0)$ y $(0, 25)$ no cumplen el taller, y el cruce de taller y pedido,
+$(30, -5)$, no cumple $x_2 \ge 0$. No hay esquinas que evaluar. **Con la isoutilidad**, no hay
+región que tocar. Fíjese en que es la no negatividad la que completa la infactibilidad: si se
+olvidara, el solver entregaría una "solución" absurda. Un modelo infactible no está "mal": dice
+que el pedido no se puede cumplir, y sirve para evaluar salidas (más horas, un pedido menor).
+
+![Modelo infactible: hotel.](../figures-a/fig-04-08.svg){#fig-04-08 width=75%}
+
+### Restricción redundante
+
+Ya la vimos con los tableros del @exm-escritorios. **Con los puntos extremos**, una restricción
+redundante no define ninguna esquina: la tabla de la @tbl-graf-extremos no nombra a los tableros,
+y quitarlos no cambia la lista de esquinas. **Con la isoutilidad**, el último contacto nunca
+ocurre sobre su recta. ¿Conviene eliminarla? En general **no**: es redundante **con estos datos**
+y puede dejar de serlo si cambian; al solver no le molesta, y documenta que el recurso se revisó.
+Lo que aporta detectarla es la interpretación: comprar más tableros no aumenta la utilidad. En el
+lado B hay un ejercicio desarrollado con dos restricciones redundantes de distinto tipo.
+
+### Vértice degenerado (base degenerada)
+
+Un vértice donde se cruzan **más rectas que variables** es **degenerado** (@fig-04-09). Al contar
+las rectas, recuerde que la **no negatividad también es una restricción** y que su recta es un
+**eje**: un vértice sobre un eje tiene activa esa restricción. En los jugos del
+@exm-graf-jugos, por el origen pasan **tres** rectas, los dos ejes y la del acuerdo
+($x_1 - x_2 = 0$): $(0, 0)$ es un vértice degenerado aunque solo una de sus rectas venga de un
+recurso.
+
+**Con los puntos extremos**, el caso se nota porque la misma esquina aparece al resolver
+**varios** sistemas de 2×2: en las bebidas del lado B, embotellado y azúcar, embotellado y limón,
+y azúcar y limón dan el mismo punto $(4, 6)$. Cada par es una base distinta de la misma esquina:
+por eso en álgebra se habla de **base degenerada**; son el nombre geométrico y el algebraico de lo
+mismo. **Con la isoutilidad**, el último contacto es un vértice por el que pasan tres o más
+rectas. El solver informa `OPTIMAL`, con más restricciones activas (holgura cero) que variables.
+En un vértice degenerado, "holgura cero" no basta para decir qué recurso ampliar: alguna de las
+restricciones activas no es un cuello de botella, y ampliarla no sube la utilidad. Pruebe cada
+cambio re-resolviendo.
+
+![Vértice degenerado: bebidas.](../figures-a/fig-04-09.svg){#fig-04-09 width=80%}
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Óptimos múltiples: el yogur (lado B)
+
+::: {.nonincremental}
+- $x_1$, $x_2$: lotes de yogur natural y con frutas por día
+:::
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 200\,x_1 & {}+{} & 400\,x_2 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & x_1 & {}+{} & x_2 & {}\le{} & 10 & \quad [\text{miles de L de leche/día}]\\
+ &  & x_1 & {}+{} & 2\,x_2 & {}\le{} & 14 & \quad [\text{h de envasado/día}]\\
+ &  &  &  & 50\,x_2 & {}\le{} & 300 & \quad [\text{kg de fruta/día}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{lotes/día}]
+\end{alignedat}
+$$
+
+## Código en el lado J: `eb-04-02`
+
+::: {.nonincremental}
+- **Julia**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/eb-04-02.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/eb-04-02.ipynb)
+- **Python**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/eb-04-02.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/eb-04-02.ipynb)
+:::
+
+## Óptimos múltiples
+
+:::: {.columns}
+::: {.column width="55%"}
+![](../figures-a/fig-04-06.svg){width=100%}
+:::
+::: {.column width="45%"}
+- **Esquinas**: $(6, 4)$ y $(2, 6)$ **empatan** con 2.800 M\$/día
+- **Isoutilidad**: paralela a una restricción activa; toca **todo un lado**
+- El solver entrega **uno**; otro solver puede entregar otro
+- Son frágiles: un pequeño cambio rompe el empate
+:::
+::::
+
+## Región no acotada: las empanadas (lado B)
+
+::: {.nonincremental}
+- $x_1$, $x_2$: docenas de empanadas de pino y de queso por día
+:::
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 5\,x_1 & {}+{} & 4\,x_2 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & x_1 & {}+{} & x_2 & {}\ge{} & 30 & \quad [\text{docenas/día}]\\
+ &  & x_1 & {}-{} & 2\,x_2 & {}\le{} & 0 & \quad [\text{docenas/día}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{docenas/día}]
+\end{alignedat}
+$$
+
+Variantes: con el horno, $x_1 + x_2 \le 60$; o $\min\  6\,x_1 + 9\,x_2$ sin horno
+
+## Código en el lado J: `eb-04-03`
+
+::: {.nonincremental}
+- **Julia**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/eb-04-03.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/eb-04-03.ipynb)
+- **Python**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/eb-04-03.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/eb-04-03.ipynb)
+:::
+
+## Región no acotada
+
+:::: {.columns}
+::: {.column width="50%"}
+![](../figures-a/fig-04-07.svg){width=78%}
+:::
+::: {.column width="50%"}
+- **Esquinas**: $(0, 30)$ con 120 y $(20, 10)$ con 140, pero $(40, 20)$ da 280: la mejor esquina **no** es óptima
+- **Isoutilidad**: la región se abre **en la dirección de mejora**
+- `DUAL_INFEASIBLE` (no acotado, si hay un punto factible)
+- Casi siempre [falta una restricción]{.alerta} (aquí, el horno)
+- Al minimizar un costo, puede tener óptimo: $(20, 10)$
+:::
+::::
+
+## Problema infactible: el hotel (lado B)
+
+::: {.nonincremental}
+- $x_1$, $x_2$: veladores y camarotes por semana
+:::
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 15\,x_1 & {}+{} & 50\,x_2 &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.} \quad &  & 2\,x_1 & {}+{} & 4\,x_2 & {}\le{} & 40 & \quad [\text{h de taller/semana}]\\
+ &  & x_1 & {}+{} & x_2 & {}\ge{} & 25 & \quad [\text{muebles/semana}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{muebles/semana}]
+\end{alignedat}
+$$
+
+## Código en el lado J: `eb-04-04`
+
+::: {.nonincremental}
+- **Julia**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/eb-04-04.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/eb-04-04.ipynb)
+- **Python**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/eb-04-04.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/eb-04-04.ipynb)
+:::
+
+## Problema infactible
+
+:::: {.columns}
+::: {.column width="50%"}
+![](../figures-a/fig-04-08.svg){width=90%}
+:::
+::: {.column width="50%"}
+- **Esquinas**: ningún cruce cumple todo; $(30, -5)$ no cumple $x_2 \ge 0$
+- **Isoutilidad**: no hay región que tocar
+- `INFEASIBLE`; aquí la **no negatividad** completa la infactibilidad
+- No está "mal": dice que el pedido **no se puede cumplir**
+:::
+::::
+
+## Restricción redundante
+
+- Los tableros de Collao Maderas: la recta no corta la región
+- **Esquinas**: ninguna la tiene activa; quitarla no cambia la lista
+- **Isoutilidad**: el último contacto nunca está sobre su recta
+- Es redundante **con estos datos**: puede dejar de serlo si cambian
+- ¿Eliminarla? En general **no**: al solver no le molesta
+- Lo que aporta: comprar más tableros **no** aumenta la utilidad
+
+## Vértice degenerado: las bebidas (lado B)
+
+::: {.nonincremental}
+- $x_1$, $x_2$: miles de botellas de naranja y de limonada por día
+:::
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 80\,x_1 & {}+{} & 60\,x_2 &  &  & \quad [\text{M\$/día}]\\
+\text{s.a.} \quad &  & x_1 & {}+{} & x_2 & {}\le{} & 10 & \quad [\text{miles de botellas/día}]\\
+ &  & 30\,x_1 & {}+{} & 10\,x_2 & {}\le{} & 180 & \quad [\text{kg de azúcar/día}]\\
+ &  &  &  & 50\,x_2 & {}\le{} & 300 & \quad [\text{kg de limón/día}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{miles de botellas/día}]
+\end{alignedat}
+$$
+
+## Código en el lado J: `eb-04-05`
+
+::: {.nonincremental}
+- **Julia**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/eb-04-05.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/eb-04-05.ipynb)
+- **Python**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/eb-04-05.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/eb-04-05.ipynb)
+:::
+
+## Vértice degenerado
+
+:::: {.columns}
+::: {.column width="50%"}
+![](../figures-a/fig-04-09.svg){width=90%}
+:::
+::: {.column width="50%"}
+- Se cruzan **más rectas que variables**
+- **Esquinas**: $(4, 6)$ sale de **tres** pares de rectas: varias **bases**
+- **Isoutilidad**: el último contacto es un vértice con tres rectas
+- [La no negatividad también cuenta]{.alerta}: un **eje** es una recta de restricción; en los jugos, $(0, 0)$ tiene tres rectas (dos ejes y el acuerdo)
+- Holgura cero no basta: no toda activa es un cuello de botella
+:::
+::::
+:::
+
+::: {.content-hidden when-profile="p"}
+
+## Tres variables: el poliedro {#sec-graf-tres}
+
+Con tres variables, cada restricción define un **semiespacio** y la región factible es un
+**poliedro**, un sólido con **caras** (sobre el plano de una restricción), **aristas** (donde se
+cortan dos caras) y **vértices** (donde se cortan al menos tres). El teorema fundamental sigue
+valiendo: los vértices se obtienen con sistemas de 3×3 y las isoutilidades son **planos**
+paralelos que se desplazan hasta el último contacto, que vuelve a ser un vértice.
+
+Con cuatro o más variables ya no se puede dibujar, pero todo sigue valiendo: la región es un
+poliedro, y si hay óptimo y la región tiene al menos un vértice (por ejemplo, con todas las
+variables $\ge 0$), existe un vértice óptimo. En el lado B, capítulo 4, hay un ejercicio
+desarrollado que agrega un tercer producto (veladores) al @exm-escritorios y dibuja su poliedro.
+
+## Graficar con una calculadora gráfica {#sec-graf-desmos}
+
+Para explorar un modelo de dos variables sin programar, una calculadora gráfica en línea como
+**Desmos** (<https://www.desmos.com/calculator>) dibuja semiplanos al escribir las desigualdades
+y permite mover una isoutilidad con un deslizador.
+
+::: {.callout-tip}
+## Desmos usa $x$ e $y$, no $x_1$ y $x_2$
+
+Escriba **$x$ en lugar de $x_1$** e **$y$ en lugar de $x_2$**. Para el @exm-escritorios:
+
+- región factible: una desigualdad por línea (`2x + y <= 40`, `x + 2y <= 50`, `3x + 2y <= 80`,
+  `x >= 0` e `y >= 0`); la región es la zona donde se superponen todos los sombreados, la más
+  oscura;
+- isoutilidad con deslizador: `40x + 30y = k` (acepte crear el deslizador para $k$);
+- coordenadas de una esquina: haga **clic sobre la intersección** de dos rectas y Desmos muestra
+  sus coordenadas.
+
+Al volver al cuaderno, $x$ es $x_1$ e $y$ es $x_2$.
+:::
+
+## Resolver con código {#sec-graf-codigo}
+
+El método gráfico sirve para entender qué hace un solver, pero no para resolver: con tres
+variables ya no se puede dibujar. Los notebooks del lado J no grafican; escriben el mismo modelo
+en JuMP o Pyomo y lo resuelven con un solver, que entrega el óptimo, el valor de $z$ y la holgura
+de cada restricción. Compare esa salida con lo que obtuvo en el gráfico: el óptimo debe coincidir
+con la mejor esquina, y las restricciones con holgura cero son las rectas que pasan por ella. El
+código es el mismo con dos variables o con miles.
+
+*Código en el lado J: `ej-04-02` (JuMP, Pyomo); el de una variable, `ej-04-01`.*
+
+## Discusión {#sec-graf-discusion}
+
+- **Pan amasado**: la redundancia depende de los datos; con 13 h de horno ($x \le 52$), la
+  harina pasaría a limitar en 50 bandejas.
+- **Escritorios**: el gráfico confirmó el óptimo, mostró que los tableros sobran en toda la
+  región (no invierta en ellos) y que el plan resiste cambios moderados en las utilidades.
+- **Jugos**: una restricción que compara variables pasa por el origen y puede dejar fuera la
+  esquina que sería la mejor; el acuerdo con el cliente cuesta 60 M\$/día.
+- **Casos especiales**: ante un modelo no acotado, pregunte qué recurso real falta; un modelo
+  infactible puede estar diciendo que el pedido es imposible; en un vértice degenerado no todas
+  las restricciones activas son cuellos de botella.
+
+## Resumen {#sec-graf-resumen}
+
+- La región factible es un **intervalo** (una variable) o un **poliedro** (dos o más variables);
+  siempre es **convexa**.
+- Para graficar cada restricción: recta por sus cortes, lado con un punto de prueba (uno por
+  restricción), sombrear. Si
+  la recta **pasa por el origen**, use otro punto de ella y un punto de prueba fuera.
+- La **no negatividad** también es una restricción: sus rectas son los ejes.
+- Cada vértice es una **solución básica factible**: el cruce de al menos tantas restricciones
+  activas (no paralelas, incluidas las de no negatividad) como variables; en un vértice
+  degenerado, más. Si hay óptimo y la región tiene al menos un vértice (p. ej., todas las
+  variables $\ge 0$), **existe un vértice óptimo**.
+- **Puntos extremos**: identificar las esquinas de la región, calcular sus coordenadas y evaluar $z$.
+- **Isoutilidad**: desplazar $z = k$ en la dirección de mejora hasta el último contacto; funciona
+  porque, en lo lineal, las isoutilidades son paralelas y la región es convexa.
+- Casos especiales, vistos con los dos métodos: **óptimos múltiples** (dos esquinas empatan; la
+  isoutilidad es paralela a un lado), **no acotado** (la mejor esquina no basta; la región se abre
+  en la dirección de mejora; suele faltar una restricción, y una región no acotada puede tener
+  óptimo), **infactible** (no hay esquinas), **redundante** (no define esquinas) y
+  **degenerado** (una esquina con varias bases).
+- Lea siempre el estado del solver (`OPTIMAL`, `INFEASIBLE`, `DUAL_INFEASIBLE`) antes de leer la
+  solución; `DUAL_INFEASIBLE` significa no acotado solo si el modelo tiene un punto factible.
+- **Desmos** sirve para explorar sin programar, escribiendo $x$ e $y$ en lugar de $x_1$ y $x_2$.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Tres variables: el poliedro
+
+- Cada restricción define un **semiespacio**
+- La región: un **poliedro** con caras, aristas y vértices
+- Vértices con sistemas de **3×3**; isoutilidades: **planos** paralelos
+- Con cuatro o más variables no se dibuja, pero **todo sigue valiendo**
+
+## Tres variables: Collao Maderas agrega veladores (lado B)
+
+$x_1$, $x_2$, $x_3$: escritorios, estantes y veladores por semana
+
+$$
+\begin{alignedat}{6}
+\max \quad & z ={} & 40\,x_1 & {}+{} & 30\,x_2 & {}+{} & 30\,x_3 &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.} \quad &  & 2\,x_1 & {}+{} & 1\,x_2 & {}+{} & 1\,x_3 & {}\le{} & 40 & \quad [\text{h de corte/semana}]\\
+ &  & 1\,x_1 & {}+{} & 2\,x_2 & {}+{} & 1\,x_3 & {}\le{} & 50 & \quad [\text{h de armado/semana}]\\
+ &  & 3\,x_1 & {}+{} & 2\,x_2 & {}+{} & 1\,x_3 & {}\le{} & 80 & \quad [\text{tableros/semana}]\\
+ &  &  &  &  &  & x_3 & {}\le{} & 6 & \quad [\text{veladores/semana}]\\
+ &  & x_1 & ,\  & x_2 & ,\  & x_3 & {}\ge{} & 0 & \quad [\text{muebles/semana}]
+\end{alignedat}
+$$
+
+## Código en el lado J: `eb-04-06`
+
+::: {.nonincremental}
+- **Julia**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/eb-04-06.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/eb-04-06.ipynb)
+- **Python**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/eb-04-06.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/eb-04-06.ipynb)
+:::
+
+## El poliedro de los veladores
+
+:::: {.columns}
+::: {.column width="55%"}
+![](../figures-b/fig-b-04-02.svg){width=100%}
+:::
+::: {.column width="45%"}
+- Un **prisma inclinado**: 6 caras, 12 aristas, 8 vértices
+- Óptimo en el vértice $(8, 18, 6)$: $z = 1.040$ M\$/semana
+- 40 M\$ más que sin veladores
+:::
+::::
+
+## Graficar con una calculadora gráfica
+
+- **Desmos** (<https://www.desmos.com/calculator>): semiplanos y deslizadores, sin programar
+- Escriba **$x$ e $y$**, no $x_1$ y $x_2$
+- Región: una desigualdad por línea (`2x + y <= 40`, `x + 2y <= 50`, …); es donde se superponen
+  todos los sombreados
+- Isoutilidad: `40x + 30y = k`, con un deslizador para $k$
+- Clic sobre la intersección de dos rectas: sus **coordenadas**
+
+## Resolver con código
+
+- El gráfico sirve para **entender**; con tres variables ya no se puede dibujar
+- El lado J **no grafica**: escribe el modelo en JuMP o Pyomo y lo resuelve con un solver
+- Compare: el óptimo del solver es la **mejor esquina**; holgura cero = recta que pasa por ella
+- El mismo código sirve con dos variables o con miles
+- Ejemplo: `ej-04-02` (jugos)
+
+## Discusión
+
+- **Pan amasado**: la redundancia depende de los datos (con 13 h de horno, limita la harina)
+- **Escritorios**: tableros sobran en **toda** la región; el plan resiste cambios moderados en las utilidades
+- **Jugos**: la recta por el origen deja fuera la mejor esquina; el acuerdo cuesta 60 M\$/día
+- **Casos especiales**: no acotado → ¿qué recurso falta?; infactible → ¿pedido imposible?; degenerado → no toda activa es cuello de botella
+
+## Resumen
+
+- Región factible: un **intervalo** o un **poliedro**, siempre **convexa**
+- Graficar: recta por sus cortes, **punto de prueba**, sombrear
+- La **no negatividad** también es una restricción: los **ejes**
+- Si hay óptimo y algún vértice (p. ej., variables $\ge 0$), **existe un vértice óptimo**
+- **Puntos extremos** e **isoutilidad** llegan al mismo óptimo
+- Casos especiales, con los dos métodos: múltiples, no acotado, infactible, redundante, degenerado
+- Lea el **estado del solver** antes de leer la solución
+
+## Para seguir
+
+::: {.nonincremental}
+- **Lado A:** capítulo 4 completo
+- **Lado B:** ejercicios del capítulo 4 (casos especiales y poliedro de tres variables)
+- **Lado J:** `ej-04-01` y `ej-04-02` (ejemplos), `eb-04-01` a `eb-04-10` (ejercicios del lado B), en Julia y Python
+:::
+:::

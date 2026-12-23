@@ -1,0 +1,948 @@
+# Anatomía y clasificación de modelos {#sec-anatomia}
+
+<!-- Archivo de origen común: lado A (libro) y lado P (slides, perfil "p"). Bloques content-hidden when-profile="p" = solo libro; content-visible when-profile="p" = solo slides; lo que está fuera de ambos aparece en los dos. -->
+
+::: {.content-hidden when-profile="p"}
+
+En el capítulo anterior vimos que modelar es representar un problema real con un lenguaje
+preciso. En este capítulo abrimos un modelo de optimización y miramos sus piezas una por una:
+los datos, las decisiones, las condiciones que deben cumplirse y la medida de calidad que
+queremos mejorar. También aprenderemos a revisar algo que causa gran parte de los errores de
+modelamiento: **las unidades de medida**. En la segunda mitad del capítulo clasificamos los
+modelos de optimización: el tipo de modelo determina qué tan difícil es resolverlo y cuándo un
+modelo lineal es una buena aproximación de la realidad.
+
+Al terminar este capítulo usted será capaz de:
+
+- identificar parámetros, variables de decisión, restricciones y función objetivo en un problema descrito en palabras;
+- escribir la unidad de medida de cada término de un modelo y verificar que cada restricción sea dimensionalmente consistente;
+- distinguir entre solución factible, región factible y solución óptima, e interpretar la holgura y el excedente de una restricción;
+- traducir frases típicas ("a lo más", "al menos", "no más del 30 %") a restricciones lineales;
+- clasificar un modelo según sus objetivos, restricciones, variables y la forma de sus funciones (lineal, convexa, diferenciable);
+- enunciar los cuatro supuestos de la programación lineal y reconocer situaciones que los violan.
+
+:::
+
+::: {.content-hidden when-profile="p"}
+## Un primer problema: escritorios y estantes {#sec-anatomia-ejemplo}
+
+::: {#exm-escritorios}
+## Escritorios y estantes en Collao Maderas
+
+Collao Maderas, la división de muebles de Empresas Collao en Concepción, fabrica dos productos de
+pino: **escritorios** y **estantes**. Cada mueble pasa por dos talleres:
+
+- en el **taller de corte** se dimensionan las piezas; un escritorio usa 2 horas de corte y un
+  estante, 1 hora. El taller dispone de **40 horas por semana**;
+- en el **taller de armado** se ensamblan y barnizan; un escritorio usa 1 hora de armado y un
+  estante, 2 horas. El taller dispone de **50 horas por semana**.
+
+Además, cada escritorio requiere 3 tableros de pino y cada estante, 2 tableros. El proveedor
+entrega **80 tableros por semana**.
+
+El área comercial estima que todo lo que se fabrique se vende. Descontados los materiales y la
+mano de obra, cada escritorio deja una utilidad de **40 M\$** y cada estante, **30 M\$**
+(recuerde que M\$ significa miles de pesos: 40 M\$ son \$40.000).
+
+¿Cuántos escritorios y cuántos estantes debe fabricar Collao Maderas cada semana para obtener la
+mayor utilidad posible?
+:::
+
+Antes de escribir una sola ecuación conviene ordenar los datos, con sus unidades, en una tabla.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Collao Maderas: escritorios y estantes
+
+::: {.nonincremental}
+- Dos productos de pino: **escritorios** y **estantes**
+- Cada mueble pasa por el taller de **corte** y el de **armado**, y usa **tableros**
+- Todo lo que se fabrica se vende
+:::
+
+**¿Cuántos escritorios y estantes fabricar cada semana para ganar lo más posible?**
+
+## Los datos, con sus unidades
+:::
+
+| Recurso | Escritorio | Estante | Disponible |
+|:---:|:---:|:---:|:---:|
+| Horas de corte | 2 h/escritorio | 1 h/estante | 40 h/semana |
+| Horas de armado | 1 h/escritorio | 2 h/estante | 50 h/semana |
+| Tableros de pino | 3 tableros/escritorio | 2 tableros/estante | 80 tableros/semana |
+| **Utilidad** | **40 M\$/escritorio** | **30 M\$/estante** | |
+
+: Datos de escritorios y estantes. {#tbl-escritorios}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+[Un "2" solo no dice nada; "2 h de corte por escritorio" sí.]{.alerta}
+:::
+
+::: {.content-hidden when-profile="p"}
+
+**Cada número de la tabla tiene una unidad**: un 2 aislado no dice nada; "2 horas de corte por
+escritorio", sí.
+
+## Las cuatro piezas de un modelo {#sec-anatomia-piezas}
+
+### Parámetros (datos)
+
+Los **parámetros** son la información que se conoce y que el modelo no decide: capacidades,
+consumos, precios, costos, demandas. En el @exm-escritorios son todos los números de la
+@tbl-escritorios. Un parámetro es fijo *dentro del modelo*, pero no es verdad absoluta: las
+40 horas de corte pueden cambiar con un turno extra, y la utilidad de 40 M\$ es una estimación.
+Por eso conviene preguntarse "¿qué pasa si...?" y volver a resolver con otros valores.
+
+### Variables de decisión
+
+Las **variables de decisión** representan lo que se debe decidir. Una buena pregunta para
+encontrarlas es: *¿qué podría cambiar el gerente mañana mismo?* Collao Maderas no puede cambiar
+mañana las horas del taller, pero sí cuántos muebles fabrica. Definimos:
+
+- $x_1$: cantidad de escritorios fabricados por semana [escritorios/semana];
+- $x_2$: cantidad de estantes fabricados por semana [estantes/semana].
+
+La definición incluye **qué** se cuenta, **en qué unidad** y **en qué período**. "$x_1$:
+escritorios" es una definición incompleta: ¿por día, por semana, por mes?
+
+::: {.callout-tip}
+## Consejo
+
+Escriba la definición de cada variable **antes** de escribir la función objetivo y las
+restricciones. Si no puede definir una variable en una frase con unidad y período, todavía no
+entiende el problema.
+:::
+
+### Función objetivo
+
+La **función objetivo** mide la calidad de una solución: la cantidad que queremos **maximizar**
+(utilidad, ingreso, nivel de servicio) o **minimizar** (costo, tiempo, desperdicio). En el
+ejemplo, la utilidad semanal es la de los escritorios más la de los estantes:
+
+$$
+\max \  z = 40\,x_1 + 30\,x_2 \qquad [\text{M\$/semana}]
+$$ {#eq-escritorios-fo}
+
+### Restricciones
+
+Las **restricciones** son las condiciones que toda solución aceptable debe cumplir. Casi siempre
+expresan que *lo que se usa no puede superar lo que se tiene*, o que *lo que se entrega debe
+alcanzar lo que se pide*. En el taller de corte, las horas usadas son 2 por cada escritorio más
+1 por cada estante, y no pueden superar las 40 disponibles:
+
+$$
+2\,x_1 + 1\,x_2 \le 40 \qquad [\text{h de corte/semana}]
+$$ {#eq-escritorios-corte}
+
+De la misma forma, para el armado y los tableros:
+
+$$
+1\,x_1 + 2\,x_2 \le 50 \qquad [\text{h de armado/semana}]
+$$ {#eq-escritorios-armado}
+
+$$
+3\,x_1 + 2\,x_2 \le 80 \qquad [\text{tableros/semana}]
+$$ {#eq-escritorios-tableros}
+
+Falta una condición que el enunciado no dice, porque parece obvia: no se puede fabricar una
+cantidad negativa de muebles. Estas son las **restricciones de no negatividad**:
+
+$$
+x_1 \ge 0, \quad x_2 \ge 0
+$$ {#eq-escritorios-nonneg}
+
+::: {.callout-important}
+## No olvide la no negatividad
+
+Un solver no sabe que los escritorios no pueden ser negativos. Si usted no lo escribe, el
+solver puede responder "fabrique $-5$ estantes", lo que en el modelo equivale a *crear* horas de
+armado de la nada. **Todo modelo de este libro declara el dominio de cada variable.**
+:::
+
+### El modelo completo
+
+Juntando las piezas, el modelo del @exm-escritorios es:
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Las cuatro piezas de un modelo
+
+1. **Parámetros** (datos): lo que se conoce y el modelo no decide
+2. **Variables de decisión**: lo que se decide
+3. **Función objetivo**: la medida de calidad (máx. o mín.)
+4. **Restricciones**: lo que toda solución debe cumplir
+
+## Variables de decisión
+
+- $x_1$: escritorios fabricados **por semana** [escritorios/semana]
+- $x_2$: estantes fabricados **por semana** [estantes/semana]
+
+. . .
+
+Una buena definición dice **qué** se cuenta, en **qué unidad** y en **qué período**.
+
+## Función objetivo
+
+$$\max \  z = 40\,x_1 + 30\,x_2 \qquad [\text{M\$/semana}]$$
+
+- Cada término: (M\$/escritorio) · (escritorios/semana) = M\$/semana
+
+## Restricciones, una por recurso
+
+*Lo que se usa* ≤ *lo que se tiene*
+
+. . .
+
+$$2\,x_1 + 1\,x_2 \le 40 \qquad [\text{h de corte/semana}]$$
+
+. . .
+
+$$1\,x_1 + 2\,x_2 \le 50 \qquad [\text{h de armado/semana}]$$
+
+. . .
+
+$$3\,x_1 + 2\,x_2 \le 80 \qquad [\text{tableros/semana}]$$
+
+## [¡No olvide la no negatividad!]{.alerta}
+
+$$x_1 \ge 0, \quad x_2 \ge 0$$
+
+- El solver **no sabe** que no se fabrican muebles negativos
+- Todo modelo declara el **dominio** de cada variable
+
+## El modelo completo
+:::
+
+$$
+\begin{alignedat}{5}
+\max \quad & z ={} & 40\,x_1 & {}+{} & 30\,x_2 &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.} \quad &  & 2\,x_1 & {}+{} & 1\,x_2 & {}\le{} & 40 & \quad [\text{h de corte/semana}]\\
+ &  & 1\,x_1 & {}+{} & 2\,x_2 & {}\le{} & 50 & \quad [\text{h de armado/semana}]\\
+ &  & 3\,x_1 & {}+{} & 2\,x_2 & {}\le{} & 80 & \quad [\text{tableros/semana}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{muebles/semana}]
+\end{alignedat}
+$$ {#eq-escritorios}
+
+::: {.content-hidden when-profile="p"}
+
+"s.a." se lee "sujeto a". La @tbl-escritorios reaparece casi intacta: cada fila de recursos es
+una restricción y la fila de utilidad es la función objetivo. Esa correspondencia es típica de
+los problemas de **mezcla de productos**, que estudiaremos en el @sec-capacidad.
+
+## Unidades de medida {#sec-anatomia-unidades}
+
+Un modelo puede estar matemáticamente bien escrito y, aun así, no tener sentido. La forma más
+rápida de detectarlo es revisar las unidades.
+
+### Verificación dimensional
+
+Cada término de una restricción es el producto de un parámetro por una variable. Las unidades
+se multiplican como fracciones, y las unidades "por" se cancelan:
+
+$$
+\underbrace{2}_{\text{h/escritorio}} \cdot
+\underbrace{x_1}_{\text{escritorios/semana}}
+= 2\,x_1 \ \  [\text{h/semana}]
+$$
+
+Para que una restricción tenga sentido, **todos sus términos y su lado derecho deben tener la
+misma unidad**. En la @eq-escritorios-corte:
+
+| Término | Unidad del parámetro | Unidad de la variable | Unidad del término |
+|:---:|:---:|:---:|:---:|
+| $2\,x_1$ | h/escritorio | escritorios/semana | h/semana |
+| $1\,x_2$ | h/estante | estantes/semana | h/semana |
+| $40$ | — | — | h/semana |
+
+: Verificación dimensional del corte. {#tbl-dim-corte}
+
+Todos los términos están en horas por semana: la restricción es consistente. Si apareciera
+"tableros/semana" mezclado con "h/semana", estaríamos sumando peras con manzanas, y el modelo
+tendría un error aunque el solver lo resuelva sin quejarse. La función objetivo se revisa igual:
+(M\$/escritorio) · (escritorios/semana) = M\$/semana.
+
+### Escalas: M\$ y MM\$
+
+Las unidades también fijan la **escala** de los números. Escribir la utilidad en pesos
+($40.000\,x_1 + 30.000\,x_2$) es correcto, pero llena el modelo de ceros. Por eso en este libro
+los montos se expresan en **miles de pesos (M\$)** o en **millones de pesos (MM\$)**, y la escala
+se indica siempre junto a la unidad.
+
+::: {.callout-warning}
+## Cuidado con mezclar escalas
+
+Si la utilidad está en M\$ y un costo de arriendo aparece en MM\$, hay que convertirlo antes
+de sumarlos: 2 MM\$ = 2.000 M\$. Un error de escala no produce un mensaje de error; produce una
+decisión equivocada.
+:::
+
+## Soluciones: factibles, infactibles y óptimas {#sec-anatomia-soluciones}
+
+Una **solución** es cualquier asignación de valores a las variables. Que sea una solución no
+significa que sea buena, ni siquiera que sea aceptable.
+
+- Una **solución factible** cumple *todas* las restricciones, incluida la no negatividad.
+- Una **solución infactible** viola al menos una restricción.
+- La **región factible** es el conjunto de todas las soluciones factibles.
+- Una **solución óptima** es una solución factible con el mejor valor posible de la función
+  objetivo (el mayor, en un problema de máximo).
+- Una **solución subóptima** tiene una función objetivo peor que la del óptimo. Puede ser
+  factible (se puede llevar a cabo, pero se gana menos de lo posible) o también infactible (se
+  gana menos y, además, no se puede llevar a cabo).
+- Una **solución supraóptima** tiene una función objetivo mejor que la del óptimo; por eso es
+  siempre infactible: promete más de lo que se puede hacer.
+
+Revisemos algunas soluciones del @exm-escritorios:
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Verificación dimensional
+
+$$\underbrace{2}_{\text{h/escritorio}} \cdot \underbrace{x_1}_{\text{escritorios/semana}} = 2\,x_1\ [\text{h/semana}]$$
+
+. . .
+
+[Todos los términos de una restricción deben tener **la misma unidad**.]{.alerta}
+
+## Escalas: M\$ y MM\$
+
+- Montos en **M\$** (miles de pesos) o **MM\$** (millones)
+- [No mezcle escalas: 2 MM\$ = 2.000 M\$]{.alerta}
+
+## Soluciones: factibles, infactibles y óptimas
+
+- **Factible**: cumple *todas* las restricciones, incluida la no negatividad; **infactible**: viola al menos una
+- **Región factible**: el conjunto de todas las soluciones factibles
+- **Óptima**: factible y con el mejor valor de la función objetivo
+- **Subóptima**: función objetivo peor que la del óptimo; puede ser **factible** o también **infactible**
+- **Supraóptima**: función objetivo mejor que la del óptimo; siempre **infactible**
+
+## ¿Factible o no?
+:::
+
+| Solución $(x_1, x_2)$ | Corte (≤ 40) | Armado (≤ 50) | Tableros (≤ 80) | ¿Factible? | $z$ [M\$/semana] |
+|:---:|---:|---:|---:|:---:|---:|
+| $(0, 0)$ | 0 | 0 | 0 | sí | 0 |
+| $(20, 0)$ | 40 | 20 | 60 | sí | 800 |
+| $(0, 25)$ | 25 | 50 | 50 | sí | 750 |
+| $(15, 15)$ | 45 | 45 | 75 | **no** (corte) | — |
+| $(10, 20)$ | 40 | 50 | 70 | sí | **1.000** |
+| $(20, 25)$ | 65 | 70 | 110 | **no** (las tres) | — |
+
+: Algunas soluciones de escritorios y estantes. {#tbl-escritorios-soluciones}
+
+::: {.content-hidden when-profile="p"}
+
+La solución $(15, 15)$ parece razonable, pero necesita 45 horas de corte y solo hay 40. La
+solución $(20, 25)$ es la que resultaría de fabricar "lo máximo posible" de cada mueble por
+separado; juntas violan las tres restricciones. Calcular la utilidad de una solución infactible
+no sirve para decidir, porque no se puede llevar a cabo: $(20, 25)$ daría $z = 1.550$, una
+solución **supraóptima**. En cambio, $(20, 0)$ y $(0, 25)$ son factibles pero **subóptimas**. Que
+una solución sea subóptima no garantiza que sea factible: $(22, 0)$ daría $z = 880$, menos que
+el óptimo, pero necesita 44 horas de corte; es subóptima **e** infactible.
+
+La solución $(10, 20)$ es la mejor de la tabla. ¿Es la mejor de *todas*? Hay infinitas
+soluciones factibles —por ejemplo, $(10{,}5;\ 19)$—, así que no podemos revisarlas una por una.
+El solver (@sec-anatomia-computador) confirma que es la óptima: **10 escritorios y 20 estantes
+por semana, con una utilidad de 1.000 M\$ (un millón de pesos) por semana**. Hay además una
+comprobación breve: si se suman $\tfrac{50}{3}$ veces la restricción de corte y $\tfrac{20}{3}$
+veces la de armado, se obtiene $40\,x_1 + 30\,x_2 \le 1.000$, de modo que **ningún** plan
+factible supera los 1.000 M\$/semana, y $(10, 20)$ los alcanza.
+
+::: {.callout-note}
+## ¿Y los escritorios a medias?
+
+El modelo permite soluciones como $x_1 = 10{,}5$ escritorios por semana. Como la producción es
+continua, medio escritorio puede interpretarse como uno que queda a medio terminar y se completa
+la semana siguiente. Este supuesto, la **divisibilidad**, se discute en el @sec-clas-supuestos.
+Aquí no causa problemas, porque el óptimo resulta entero.
+:::
+
+## Holgura y excedente {#sec-anatomia-holgura}
+
+Una vez que se tiene una solución, cada restricción cuenta una historia: ¿se usó todo el
+recurso o sobró algo?
+
+- La **holgura** de una restricción $\le$ es lo que sobra: lado derecho menos lado izquierdo.
+- El **excedente** de una restricción $\ge$ es lo que se supera el mínimo: lado izquierdo menos
+  lado derecho.
+- Una restricción con holgura (o excedente) cero se llama **activa**: el recurso se usa completo
+  o el requisito se cumple justo.
+
+En la solución óptima $(10, 20)$:
+
+:::
+
+::: {.content-visible when-profile="p"}
+. . .
+
+- $(15, 15)$: necesita 45 h de corte → **infactible**; $(20, 25)$: $z = 1.550$, **supraóptima**
+- $(20, 0)$ y $(0, 25)$: factibles y **subóptimas**; $(22, 0)$: $z = 880$, subóptima **e infactible**
+
+. . .
+
+**Óptimo:** 10 escritorios y 20 estantes, $z = 1.000$ M\$/semana
+
+## Holgura: ¿qué sobra?
+:::
+
+| Restricción | Usado | Disponible | Holgura | ¿Activa? |
+|:---:|:---:|:---:|:---:|:---:|
+| Horas de corte | 40 h/semana | 40 h/semana | 0 h/semana | sí |
+| Horas de armado | 50 h/semana | 50 h/semana | 0 h/semana | sí |
+| Tableros | 70 tableros/semana | 80 tableros/semana | 10 tableros/semana | no |
+
+: Holguras en la solución óptima. {#tbl-escritorios-holguras}
+
+::: {.content-hidden when-profile="p"}
+
+La interpretación es directa: **los talleres son el cuello de botella; los tableros no**. Si
+Collao Maderas quiere ganar más, conviene buscar horas adicionales de corte o armado; comprar
+más tableros no aumentaría la utilidad. De hecho, ningún plan que respete los dos talleres usa
+más de 70 tableros, así que la restricción de tableros podría eliminarse sin cambiar nada: se
+dice que es **redundante**. La holgura tiene la misma unidad que su restricción.
+
+## Del texto a la matemática {#sec-anatomia-texto}
+
+Gran parte de la dificultad de modelar es traducir frases del lenguaje cotidiano a
+desigualdades. En la tabla, $x$ e $y$ son variables y $b$ es un parámetro.
+
+:::
+
+::: {.content-visible when-profile="p"}
+. . .
+
+- Los **talleres** son el cuello de botella
+- Comprar más tableros **no** aumenta la utilidad: la restricción de tableros es **redundante**
+- **Excedente** de una $\ge$: lo que se supera el mínimo; holgura o excedente cero = **activa**
+
+## La solución en un gráfico
+
+![](../figures-a/fig-04-05.svg){width=55%}
+
+El óptimo $(10, 20)$ es la esquina donde se cortan corte y armado (método gráfico: capítulo 4).
+
+## Código en el lado J: `ej-03-01`
+
+::: {.nonincremental}
+- **Julia**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/julia/ej-03-01.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/julia/ej-03-01.ipynb)
+- **Python**: [ver el notebook ejecutado](https://rlinfati.github.io/lab0-books/linear-modeling/side-j/python/ej-03-01.html) ·
+  [abrir en Colab](https://colab.research.google.com/github/rlinfati/lab0-books/blob/master/linear-modeling/side-j/python/ej-03-01.ipynb)
+:::
+
+## Del texto a la matemática
+:::
+
+| Frase | Restricción |
+|:---:|:---:|
+| "a lo más $b$", "como máximo $b$", "no puede superar $b$" | $x \le b$ |
+| "al menos $b$", "como mínimo $b$", "no menos de $b$" | $x \ge b$ |
+| "exactamente $b$", "se debe usar todo" | $x = b$ |
+| "$x$ no puede superar a $y$" | $x - y \le 0$ |
+| "$x$ debe ser al menos el doble de $y$" | $x - 2\,y \ge 0$ |
+| "por cada 2 unidades de $x$, al menos 1 de $y$" | $y \ge \tfrac{1}{2}\,x$ |
+| "$x$ no puede ser más del 30 % del total" | $x \le 0{,}3\,(x + y)$, es decir, $0{,}7\,x - 0{,}3\,y \le 0$ |
+
+: Frases frecuentes y sus restricciones. {#tbl-frases}
+
+::: {.content-visible when-profile="p"}
+. . .
+
+[¿"El 30 %" **de qué**? Escriba el supuesto.]{.alerta}
+
+## Dos advertencias
+
+- **"Al menos el doble"** ($\ge$) no es lo mismo que **"el doble"** ($=$)
+- **Los porcentajes deben referirse a algo**: si es ambiguo, escriba el supuesto
+- Convención: **variables a la izquierda**, parámetros a la derecha
+:::
+
+::: {.content-hidden when-profile="p"}
+
+Dos advertencias. **"Al menos el doble" no es lo mismo que "el doble"**: la primera es $\ge$, la
+segunda es $=$. Y **los porcentajes deben referirse a algo**: la última fila supone que el 30 %
+es del total $x + y$; si el enunciado es ambiguo, escriba el supuesto que eligió. Por
+convención, las restricciones se escriben con **las variables a la izquierda y los parámetros a
+la derecha**.
+
+## Dominio de las variables {#sec-anatomia-dominio}
+
+El **dominio** de una variable indica qué valores puede tomar:
+
+- **no negativa**: $x \ge 0$ (cantidades a producir, comprar, almacenar);
+- **libre** o sin restricción de signo: $x \in \mathbb{R}$ (por ejemplo, la variación del
+  inventario de una semana a otra, que puede subir o bajar);
+- **acotada**: $\ell \le x \le u$ (un estanque de 0 a 5.000 litros);
+- **entera** o **binaria**: $x \in \mathbb{Z}$, $x \in \{0, 1\}$ (@sec-clas-variables).
+
+Si una variable puede ser negativa, hay que decirlo explícitamente; si no se dice nada, en este
+libro se entiende que **no** puede.
+
+## El mismo modelo en un computador {#sec-anatomia-computador}
+
+Para resolver un modelo se usa un **solver**, un programa que recibe el modelo y entrega la
+solución óptima. Entre el modelo y el solver hay un **lenguaje de modelamiento**, que permite
+escribir el modelo de forma muy parecida a como se escribe en papel. En este libro usaremos dos,
+en paralelo: **JuMP**, del lenguaje Julia [@lubin2023], y **Pyomo**, del lenguaje Python
+[@bynum2021; @hart2011]. Ambos se conectan con
+el solver **HiGHS** [@huangfu2018], gratuito y de código abierto; en la guía de solvers del lado J se explica cómo cambiar
+a otros. Además, mostraremos el **Solver de Excel**, incluido en la hoja de cálculo y usado por
+muchas empresas para modelos pequeños.
+
+*Código en el lado J: `ej-03-01` (JuMP, Pyomo, Solver de Excel).*
+
+En las tres versiones aparecen las mismas piezas de la @eq-escritorios: cambia la sintaxis, no
+el modelo. Esa es la idea central de este libro:
+**primero se piensa el modelo; después se escribe en la herramienta que se tenga a mano**.
+
+## Clasificación de modelos {#sec-clasificacion}
+
+El @exm-escritorios es un modelo de **programación lineal** (PL): una función objetivo lineal,
+restricciones lineales y variables continuas no negativas. Este libro se concentra en ellos
+porque son los más fáciles de resolver y sirven para una enorme variedad de problemas. Pero no
+todo problema real cabe en un modelo lineal, y conviene reconocer cuándo se está saliendo de ese
+terreno. La clasificación no es un ejercicio de nomenclatura: **el tipo de modelo determina qué
+tan difícil es resolverlo**.
+
+### La forma general de un modelo de optimización {#sec-clas-forma}
+
+Todos los modelos de esta sección tienen la forma general
+
+$$
+\begin{aligned}
+\max \quad & f(x) \\
+\text{s.a.} \quad & g_i(x) \le b_i, & & i = 1, \dots, m \\
+& x \in X
+\end{aligned}
+$$ {#eq-clas-general}
+
+donde $x = (x_1, \dots, x_n)$ son las variables de decisión, $f$ es la función objetivo, las
+$g_i$ son las funciones de las restricciones y $X$ es el **dominio** de las variables. Cada
+criterio de clasificación mira una parte de esta forma: cuántos objetivos tiene $f$, si hay
+restricciones, qué valores admite $X$ y qué forma tienen $f$ y las $g_i$ (lineal, convexa,
+diferenciable). Los criterios son independientes: un modelo puede ser de un objetivo, con
+restricciones, de variables mixtas, lineal y, por ser entero, no convexo.
+
+### Una o varias funciones objetivo {#sec-clas-objetivos}
+
+En la realidad suele haber más de un criterio, y a menudo se contradicen: la gerencia quiere más
+utilidad y el área comercial, más estantes en la vitrina. Un modelo puede tener **una** función
+objetivo, como todos los de este libro, o **varias** (un modelo **multiobjetivo**). Con varias, en
+general no existe un plan que sea el mejor en todos los criterios a la vez, y elegir entre los
+planes posibles es una **decisión de la gerencia**, no del modelo. Cómo se resuelven los modelos
+multiobjetivo queda fuera de este libro.
+
+### Con o sin restricciones {#sec-clas-restricciones}
+
+Un modelo **sin restricciones** busca el mejor valor de $f(x)$ entre todos los $x$ posibles. Es
+el caso de los cursos de cálculo: derivar, igualar a cero y despejar, como al elegir el precio
+que maximiza la utilidad cuando la demanda baja con el precio. Si las restricciones **no están
+activas** en el óptimo, el modelo se comporta *cerca de ese punto* como uno "sin restricciones".
+Cuando se maximiza una función cóncava (o se minimiza una convexa), como en el caso del precio,
+basta resolverlo sin restricciones y comprobar que el resultado las cumple. (En el lado B, capítulo 3, está el ejercicio desarrollado del precio de las
+empanadas.)
+
+En los problemas de gestión, en cambio, casi siempre hay restricciones activas. Por eso
+"derivar e igualar a cero" no sirve para un modelo lineal: la derivada de $40\,x_1 + 30\,x_2$
+nunca es cero —la utilidad siempre crece al fabricar más—, y el óptimo aparece donde las
+restricciones impiden seguir creciendo, en el borde de la región factible.
+
+### Variables continuas, enteras o mixtas {#sec-clas-variables}
+
+Según el dominio $X$ de las variables, un modelo puede ser **continuo** (litros, horas,
+toneladas), **entero** (buses, trabajadores, máquinas; un caso especial son las variables
+**binarias**, que valen 0 o 1 y representan decisiones de sí o no) o **mixto** (por ejemplo,
+abrir o no un turno el sábado, binaria, y cuánto producir en él, continua).
+
+La pregunta práctica es: **¿se puede tratar como continua una variable que en la realidad es
+entera?** Si Collao Alimentos produce 10.437 empanadas, redondear no cambia nada. Pero con
+números pequeños redondear puede ser un error grave: el redondeo hacia arriba puede ser
+infactible y el redondeo hacia abajo, muy distinto del óptimo entero. **Redondear no es resolver
+un modelo entero.** Si se ignora la integralidad (la **relajación lineal**), su óptimo sí entrega
+información útil: es una **cota** que ningún plan entero supera. En el lado B, capítulo 3, el
+ejercicio desarrollado de closets y cocinas lo muestra con números.
+
+Los modelos enteros son el tema de otro libro de la serie. Aquí los mencionaremos cuando
+aparezcan (por ejemplo, en el @sec-turnos).
+
+### Lineal o no lineal {#sec-clas-lineal}
+
+Una función es **lineal** si cada variable aparece multiplicada por una constante y los
+términos se suman: $f(x) = c_1 x_1 + c_2 x_2 + \dots + c_n x_n$. Un modelo es **lineal** si su
+función objetivo y todas sus restricciones lo son; basta un término no lineal para que deje de
+serlo.
+
+| Expresión | ¿Lineal? | Ejemplo |
+|:---:|:---:|:---:|
+| $40\,x_1 + 30\,x_2$ | sí | utilidad de escritorios y estantes |
+| $(p - 6)(1.000 - 50\,p)$ | no | utilidad cuando la demanda depende del precio $p$ |
+| $x_1 \cdot x_2$ | no | ingreso = precio (variable) × cantidad (variable) |
+| $100\,\sqrt{x}$ | no | rendimiento decreciente de la publicidad |
+| $\dfrac{x_1}{x_1 + x_2} \le 0{,}3$ | no, pero **linealizable** | se reescribe como $0{,}7\,x_1 - 0{,}3\,x_2 \le 0$ (@sec-mezclas) |
+| $\lvert x_1 - x_2 \rvert$, $\max\{x_1, x_2\}$ | no, pero **linealizables** en ciertos casos | diferencia entre turnos, potencia máxima de un terminal de buses |
+
+: Expresiones lineales y no lineales. {#tbl-clas-lineal}
+
+La palabra "linealizable" es la gran noticia para un modelador: muchas expresiones que parecen no
+lineales se pueden reescribir como lineales, a veces agregando variables y restricciones. Los
+capítulos de modelamiento de este libro usan varios de esos recursos, y la
+@sec-linealizaciones reúne los más útiles.
+
+### Convexo o no convexo {#sec-clas-convexo}
+
+La clasificación más importante para saber si un modelo es fácil o difícil de resolver no es
+"lineal o no lineal", sino **convexo o no convexo**.
+
+Un **conjunto** es **convexo** si, para cualquier par de puntos del conjunto, el segmento que los
+une queda completo dentro de él: no tiene entradas, hoyos ni partes separadas. La región factible
+de un modelo lineal es **siempre convexa**, porque es la intersección de semiplanos (o
+semiespacios), y cada uno es convexo. En cambio, producen regiones **no convexas**:
+
+- las **cantidades enteras**: los puntos enteros están aislados, y el segmento entre dos de
+  ellos pasa por puntos no enteros;
+- los **lotes mínimos**: "si se fabrica, se fabrican entre 10 y 50 unidades" da el conjunto
+  $\{0\} \cup [10, 50]$, con un salto entre 0 y 10;
+- las **alternativas excluyentes**: "se usa el horno A o el horno B, pero no ambos".
+
+![Conjuntos convexos y no convexos.](../figures-a/fig-03-01.svg){#fig-03-01 width=75%}
+
+Una **función** es **convexa** si el segmento entre dos puntos cualesquiera de su gráfico queda
+por encima (o sobre) el gráfico, y **cóncava** si queda por debajo. La parábola $x^2$ es convexa;
+la parábola hacia abajo $(p - 6)(1.000 - 50\,p)$ es cóncava; una función lineal es ambas cosas a
+la vez.
+
+Un modelo es **convexo** cuando **minimiza** una función convexa, o **maximiza** una cóncava,
+sobre una región factible convexa. Importa porque en un modelo convexo **todo óptimo
+local es óptimo global**: hay "una sola cima", y si ningún paso pequeño mejora, se llegó al
+óptimo. En un modelo no convexo puede haber muchas cimas, y un algoritmo que solo mira alrededor
+puede quedarse en una baja. **Todo modelo de PL, con variables continuas, es convexo**: si un
+solver de PL encuentra un óptimo, es **el** mejor. Con variables enteras, el modelo sigue siendo
+lineal, pero deja de ser convexo.
+
+### Diferenciable o no diferenciable {#sec-clas-diferenciable}
+
+Una función es **diferenciable** si tiene derivada en todos sus puntos: su gráfico es "suave",
+sin puntas ni saltos. Muchos métodos de optimización no lineal usan la derivada para decidir
+hacia dónde avanzar, y las puntas les causan problemas. En gestión aparecen con frecuencia:
+
+- **Tarifas por tramos**: un precio por MWh hasta cierto consumo y otro mayor por sobre él; el
+  costo tiene una punta donde cambia el tramo.
+- **Valor absoluto y máximo**: la desviación $\lvert x - 40 \rvert$ respecto de una meta, o la
+  potencia máxima $\max\{p_1, \dots, p_{24}\}$ de un día.
+
+No diferenciable no significa difícil: si un costo lineal por tramos es **convexo** (la pendiente
+aumenta) y se minimiza, el modelo se escribe como lineal, con una variable por tramo. En el lado
+B, capítulo 3, está el ejercicio desarrollado de la tarifa eléctrica de Collao Buses.
+
+### Los supuestos de la programación lineal {#sec-clas-supuestos}
+
+Un modelo de PL descansa en cuatro supuestos; conocerlos permite juzgar si el modelo lineal es
+una buena aproximación.
+
+**Proporcionalidad.** La contribución de cada variable a la función objetivo y a cada
+restricción es **proporcional** a su valor: si se duplica la producción de escritorios, se
+duplican la utilidad que aportan y las horas de corte que consumen; cada término tiene la forma
+$c_j\,x_j$. *Se viola* cuando hay **costos fijos** (preparar la línea de escritorios cuesta
+50 M\$ por semana, se fabrique uno o veinte), **descuentos por volumen** o **rendimientos
+decrecientes** (la primera hora de publicidad en radio aumenta mucho las ventas; la décima,
+poco). Los rendimientos decrecientes en un problema de máximo se pueden representar por tramos,
+con una variable por tramo, como se hará con las empanadas vendidas a un distribuidor en el
+@sec-simple-complejo; el costo fijo y los descuentos por volumen, en cambio, requieren variables
+enteras.
+
+**Aditividad.** El total es la **suma** de las contribuciones de cada variable, sin
+interacciones: la utilidad de los escritorios no depende de cuántos estantes se fabrican. La
+interacción más común es un **producto entre variables**, como $x_1\,x_2$, pero no la única.
+*Se viola* cuando
+**el precio depende de la cantidad total ofrecida** (si el precio de las empanadas de pino y de
+queso baja con la oferta total, el ingreso por pino es $x_1\,(a - b\,(x_1 + x_2))$, que contiene
+$x_1\,x_2$), o cuando **el volumen de una mezcla no es la suma de los volúmenes** (un litro de
+agua y uno de alcohol dan algo menos de dos litros).
+
+::: {.callout-warning}
+## No toda relación entre productos viola la aditividad
+
+Muchas dependencias entre productos se modelan **con una restricción lineal más**:
+
+- **Complementariedad**: "cada escritorio vendido genera la venta de a lo más dos sillas" se
+  escribe $x_{\text{sillas}} \le 2\,x_{\text{escritorios}}$.
+- **Canibalización lineal**: "por cada docena de queso que se ofrece, la demanda de pino baja
+  media docena" se escribe $x_{\text{pino}} \le D - 0{,}5\,x_{\text{queso}}$, con $D$ la demanda
+  de pino cuando no hay queso.
+
+La aditividad se viola cuando las contribuciones dejan de sumarse por separado, no por el solo
+hecho de que los productos (escritorios, sillas) se relacionen. Antes de descartar un modelo lineal, pregúntese si la relación se puede
+escribir como una restricción más.
+:::
+
+**Divisibilidad.** Las variables pueden tomar **cualquier valor real**, incluso fraccionario.
+*Se viola* cuando las variables cuentan cosas indivisibles y pequeñas, como muebles hechos a
+pedido o los trabajadores de un turno; entonces el modelo debe ser entero. Con
+cantidades grandes (miles de botellas, toneladas de concentrado) es un supuesto razonable.
+
+**Certeza (determinismo).** Todos los parámetros se **conocen con exactitud**; el modelo es
+**determinista** (si trata algunos datos como aleatorios, es **estocástico**). *Se viola* con el
+precio del cobre, que cambia cada día, o con una demanda que se conoce solo como pronóstico. Casi
+ningún parámetro es cierto; el supuesto se maneja preguntando "¿qué pasa si...?" y resolviendo con
+otros datos. Los modelos estocásticos y robustos quedan fuera de este libro.
+
+::: {.callout-tip}
+## Consejo
+
+Ningún modelo cumple los supuestos al pie de la letra. La pregunta correcta no es "¿se cumplen?",
+sino "¿se cumplen **lo suficiente** para que la decisión sea buena?". Un costo fijo de 50 M\$ en
+una utilidad de 1.000 M\$ por semana rara vez cambia la decisión; uno de 800 M\$, sí.
+:::
+
+### ¿Qué tan difícil es resolverlo? {#sec-clas-dificultad}
+
+La clasificación responde una pregunta práctica: **si escribo este modelo, ¿lo podré
+resolver?** Para problemas de tamaño empresarial:
+
+| Tipo de modelo | Ejemplo | Dificultad |
+|:---:|:---:|:---:|
+| Lineal continuo (PL) | escritorios y estantes | **fácil**: millones de variables en minutos; óptimo global |
+| Lineal por tramos convexo | tarifa eléctrica por tramos | **fácil**: se reescribe como PL |
+| No lineal convexo | precio de las empanadas | **fácil a moderado**: todo óptimo local es global |
+| Lineal entero o mixto | closets, turnos | **difícil en general**: de segundos a días |
+| No lineal no convexo | economías de escala, precio × cantidad | **difícil**: se puede quedar en un óptimo local |
+
+: Tipo de modelo y dificultad. {#tbl-clas-dificultad}
+
+
+La @tbl-clas-dificultad retoma la tensión del @sec-modelar entre modelos **simples y fáciles de resolver** y
+modelos **complejos y difíciles**. La **convexidad** separa lo
+fácil de lo difícil mejor que la linealidad, y el tamaño importa menos de lo que parece: un PL
+de un millón de variables puede ser más fácil que un modelo entero de cien. Por eso, cuando es
+posible, conviene linealizar o aproximar, y antes de agregar realismo hay que preguntarse si
+cambia la decisión.
+
+## Discusión {#sec-anatomia-discusion}
+
+- **¿Los supuestos del @exm-escritorios son razonables?** Supusimos que todo lo que se fabrica se
+  vende. Si el área comercial solo puede vender 15 estantes por semana, falta una restricción de
+  demanda ($x_2 \le 15$) y la respuesta cambia (@sec-dem-cotas). La utilidad de 40 M\$
+  por escritorio depende del precio del pino: si sube, ¿sigue siendo óptimo el mismo plan?
+- **¿Qué recurso conviene ampliar?** Las holguras dicen que los talleres son el cuello de
+  botella: una hora extra de corte o de armado vale algo; un tablero extra, nada. Cuánto vale
+  exactamente lo responde la teoría de dualidad, en otro libro de la serie.
+- **¿La solución es aplicable?** 20 estantes por semana son 4 por día hábil. ¿Alcanza la bodega
+  para guardarlos? Un buen modelador vuelve al problema real antes de dar la respuesta.
+
+## Resumen {#sec-anatomia-resumen}
+
+- Un modelo de optimización tiene cuatro piezas: **parámetros**, **variables de decisión**
+  (con qué cuentan, unidad y período), **función objetivo** y **restricciones**, más el
+  **dominio** de cada variable, que se declara siempre.
+- Cada término de una restricción debe tener **la misma unidad**; la verificación dimensional
+  detecta errores que el solver no detecta. Los montos se expresan en una escala (M\$, MM\$).
+- Una solución es **factible** si cumple todas las restricciones; la **óptima** es la mejor de
+  las factibles. La **holgura** y el **excedente** dicen cuánto sobra; las restricciones
+  **activas** son candidatas a cuello de botella, lo que se confirma re-resolviendo con más
+  recurso (@sec-graf-casos).
+- Un modelo se clasifica según sus **objetivos** (una o varias funciones objetivo), sus
+  **restricciones**, sus **variables** (continuas, enteras, mixtas), y si es **lineal**,
+  **convexo** y **diferenciable**.
+- Redondear la solución continua de un modelo entero puede dar soluciones **infactibles** o
+  **malas**; la relajación lineal entrega una **cota**.
+- En un modelo **convexo** todo óptimo local es global; todo modelo de PL (continuo) es convexo, y muchas
+  no linealidades son **linealizables**.
+- La PL descansa en cuatro supuestos: **proporcionalidad**, **aditividad**, **divisibilidad** y
+  **certeza**. Ninguno se cumple exactamente; la pregunta es si se cumplen lo suficiente.
+
+:::
+
+::: {.content-visible when-profile="p"}
+## Dominio de las variables
+
+- **No negativa**: $x \ge 0$ (producir, comprar, almacenar)
+- **Libre**: $x \in \mathbb{R}$ (la variación de un inventario)
+- **Acotada**: $\ell \le x \le u$ (un estanque de 0 a 5.000 litros)
+- **Entera** o **binaria**: $x \in \mathbb{Z}$, $x \in \{0, 1\}$
+
+. . .
+
+[Si no se dice nada, en este libro una variable **no** puede ser negativa.]{.alerta}
+
+## El mismo modelo en un computador
+
+- **Solver**: recibe el modelo y entrega la solución óptima (aquí, **HiGHS**, gratuito y abierto)
+- **Lenguaje de modelamiento**: el modelo escrito casi como en papel
+  - **JuMP** (Julia) y **Pyomo** (Python), en paralelo
+  - **Solver de Excel**, para modelos pequeños
+- Código del ejemplo: `ej-03-01` (JuMP, Pyomo, Solver de Excel)
+
+. . .
+
+[Primero se piensa el modelo; después se escribe en la herramienta que se tenga a mano.]{.alerta}
+
+# Clasificación de modelos {background-color="#17354A"}
+
+## ¿Qué tipo de modelo es?
+
+- Una o **varias** funciones objetivo
+- **Con** o **sin** restricciones
+- Variables **continuas**, **enteras** o **mixtas**
+- **Lineal** o **no lineal**
+- **Convexo** o **no convexo**
+- **Diferenciable** o no
+
+. . .
+
+[El tipo de modelo determina **qué tan difícil** es resolverlo.]{.alerta}
+
+## La forma general de un modelo de optimización
+
+$$
+\begin{aligned}
+\max \quad & f(x) \\
+\text{s.a.} \quad & g_i(x) \le b_i, & & i = 1, \dots, m \\
+& x \in X
+\end{aligned}
+$$
+
+- $x$: variables; $f$: función objetivo; $g_i$: restricciones; $X$: **dominio**
+- Cada criterio mira una parte; los criterios son **independientes**
+
+## Una o varias funciones objetivo
+
+- En la realidad hay varios criterios que se contradicen: **utilidad** o **estantes en la vitrina**
+- **Una** función objetivo: todos los modelos de este libro
+- **Varias** (multiobjetivo): en general ningún plan es el mejor en todo; elegir entre los planes
+  es una **decisión de la gerencia**
+- Cómo se resuelven: fuera de este libro
+
+## Con o sin restricciones
+
+- **Sin restricciones**: derivar, igualar a cero y despejar (el **precio** que maximiza la utilidad)
+- Si en el óptimo ninguna restricción está **activa**, *cerca de ese punto* se comporta como uno sin restricciones
+- En gestión casi siempre hay restricciones activas: la derivada de $40\,x_1 + 30\,x_2$ **nunca** es cero
+
+. . .
+
+[El óptimo de un modelo lineal está en el **borde** de la región factible.]{.alerta}
+
+## Variables continuas, enteras o mixtas
+
+- **Continuas** (litros, horas), **enteras** (buses, trabajadores; **binarias**: sí o no), **mixtas**
+- ¿Se puede tratar como continua una variable entera? Con 10.437 empanadas, sí; con pocos muebles, no
+- Redondear hacia arriba puede ser **infactible**; hacia abajo, muy lejos del óptimo
+
+. . .
+
+[**Redondear no es resolver un modelo entero.** La relajación lineal entrega una **cota**.]{.alerta}
+
+## Lineal o no lineal
+
+::: {.nonincremental}
+| Expresión | ¿Lineal? |
+|:---:|:---:|
+| $40\,x_1 + 30\,x_2$ | sí |
+| $(p - 6)(1.000 - 50\,p)$, $x_1 \cdot x_2$, $100\,\sqrt{x}$ | no |
+| $\dfrac{x_1}{x_1 + x_2} \le 0{,}3$ | no, pero **linealizable**: $0{,}7\,x_1 - 0{,}3\,x_2 \le 0$ |
+| $\lvert x_1 - x_2 \rvert$, $\max\{x_1, x_2\}$ | no, pero **linealizables** en ciertos casos |
+:::
+
+Basta **un** término no lineal para que el modelo deje de ser lineal.
+
+## Convexo o no convexo
+
+![](../figures-a/fig-03-01.svg){width=60%}
+
+- **Conjunto convexo**: el segmento entre dos puntos queda dentro (sin entradas, hoyos ni partes separadas)
+- La región factible de un modelo lineal es **siempre convexa**
+- No convexas: **cantidades enteras**, **lotes mínimos**, **alternativas excluyentes**
+
+## Modelos convexos
+
+- **Función convexa** ($x^2$): el segmento queda por encima del gráfico; **cóncava**: por debajo
+- **Modelo convexo**: minimiza una convexa (o maximiza una cóncava) sobre una región convexa
+- En un modelo convexo **todo óptimo local es global**
+
+. . .
+
+[Todo modelo de PL continuo es convexo; con variables enteras, deja de serlo.]{.alerta}
+
+## Diferenciable o no diferenciable
+
+- **Diferenciable**: gráfico "suave", sin puntas ni saltos
+- Puntas en gestión: **tarifas por tramos**, **valor absoluto**, **máximo**
+- No diferenciable no significa difícil: un costo por tramos **convexo** que se minimiza se escribe
+  como **lineal**, con una variable por tramo
+
+## Los supuestos de la programación lineal
+
+| Supuesto | Se viola cuando... |
+|:---:|:---:|
+| Proporcionalidad | hay costo fijo o descuentos por volumen |
+| Aditividad | las contribuciones interactúan (p. ej., $x_1\,x_2$) |
+| Divisibilidad | se cuentan cosas indivisibles (closets, buses) |
+| Certeza (determinismo) | los datos son inciertos |
+
+. . .
+
+[No toda relación entre productos viola la aditividad: muchas son **una restricción lineal más**.]{.alerta}
+
+## Proporcionalidad y aditividad
+
+- **Proporcionalidad**: cada término es $c_j\,x_j$. Rendimientos decrecientes en un máximo: por
+  tramos (el pino al distribuidor); costo fijo y descuentos: variables **enteras**
+- **Aditividad**: sin interacciones. Se viola si el precio baja con la **oferta total**, o si los
+  volúmenes de una mezcla no se suman
+- Complementariedad ($x_{\text{sillas}} \le 2\,x_{\text{escritorios}}$) y canibalización lineal:
+  **una restricción más**
+
+## Divisibilidad y certeza
+
+- **Divisibilidad**: cualquier valor real; se viola con cosas **indivisibles y pequeñas**
+  (muebles a pedido, trabajadores de un turno); con miles de botellas es razonable
+- **Certeza**: parámetros conocidos (modelo **determinista**); se viola con el precio del cobre
+  o una demanda pronosticada → "¿qué pasa si...?"
+
+. . .
+
+[¿Se cumplen **lo suficiente** para que la decisión sea buena?]{.alerta}
+
+## ¿Qué tan difícil es resolverlo?
+
+::: {.nonincremental}
+| Tipo de modelo | Dificultad |
+|:---:|:---:|
+| Lineal continuo (PL) | **fácil**: millones de variables; óptimo global |
+| Lineal por tramos convexo | **fácil**: se reescribe como PL |
+| No lineal convexo | **fácil a moderado**: óptimo local = global |
+| Lineal entero o mixto | **difícil en general**: de segundos a días |
+| No lineal no convexo | **difícil**: puede quedarse en un óptimo local |
+:::
+
+[La **convexidad** separa lo fácil de lo difícil mejor que la linealidad.]{.alerta}
+
+## Discusión
+
+- **¿Los supuestos son razonables?** Si solo se venden 15 estantes, falta $x_2 \le 15$
+- **¿Qué recurso conviene ampliar?** Una hora de corte o de armado vale algo; un tablero, nada
+- **¿La solución es aplicable?** 20 estantes por semana: ¿alcanza la bodega?
+
+## Resumen
+
+- Cuatro piezas: **parámetros, variables, objetivo, restricciones**, más el **dominio**
+- Variables con **qué, unidad y período**; **misma unidad** en todos los términos
+- **Factible**, **óptima**, **subóptima** (factible o infactible), **supraóptima** (infactible)
+- **Holgura** = lo que sobra; restricción **activa** = candidata a cuello de botella
+- Clasificación: objetivos, restricciones, variables, lineal, **convexo**, diferenciable
+- Cuatro supuestos de la PL: proporcionalidad, aditividad, divisibilidad, certeza
+
+## Para seguir
+
+::: {.nonincremental}
+- **Lado A:** capítulo 3 completo
+- **Lado B:** ejercicios del capítulo 3
+- **Lado J:** código del ejemplo `ej-03-01` (JuMP, Pyomo, Excel)
+:::
+:::

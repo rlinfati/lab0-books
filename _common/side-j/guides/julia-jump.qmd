@@ -1,0 +1,163 @@
+---
+title: "Julia y JuMP"
+---
+
+Esta guía explica cómo ejecutar los ejemplos del libro escritos en Julia **sin instalar nada
+en su computador**: en un *notebook* que se abre en el navegador, con **Google Colab** o con
+**Jupyter Notebook**. No supone experiencia previa con Julia: si ha programado algo en
+Python, MATLAB o en una hoja de cálculo con fórmulas, le bastará.
+
+## El código está en el lado J {#sec-apxa-side-j}
+
+Este libro no trae código impreso. Cada ejemplo indica dónde encontrarlo con una línea como
+*"Código en el lado J: `ej-03-01`"*. El **lado J** es la parte web de este libro
+(<https://rlinfati.github.io/lab0-books>): allí cada ejemplo está como **notebook** listo para
+abrir y ejecutar, en Julia (JuMP) y en Python (Pyomo; ver la [guía de Python y Pyomo](python-pyomo.html)). El código `ej-NN-MM`
+identifica el capítulo (`NN`) y el ejemplo (`MM`). Así el código se puede copiar sin errores de
+transcripción y se mantiene al día con las versiones de los paquetes.
+
+## ¿Qué son Julia y JuMP? {#sec-apxa-que-son}
+
+**Julia** es un lenguaje de programación pensado para cálculo científico: se escribe con una
+sintaxis parecida a la de Python o MATLAB, pero se ejecuta casi tan rápido como C. Es gratuito y
+de código abierto.
+
+**JuMP** es un **lenguaje de modelamiento** escrito en Julia. Permite escribir un modelo de forma
+muy parecida a como se escribe en papel —variables, función objetivo, restricciones— y lo traduce
+al formato que entiende el **solver**. JuMP no resuelve nada por sí mismo: delega en un solver,
+que en este libro es **HiGHS** (gratuito y de código abierto). Para cambiar de solver, vea la
+[guía de solvers](solvers.html).
+
+## ¿Qué es un notebook? {#sec-apxa-notebook}
+
+Un **notebook** es un documento que se abre en el navegador y que mezcla **celdas de código** con
+**celdas de texto**. Cada celda de código se ejecuta por separado (con el botón de "play" o con
+Shift+Enter) y su resultado aparece justo debajo. El programa que ejecuta las celdas se llama
+**kernel** o **entorno de ejecución**. El código corre en un servidor, no en su computador: basta
+un navegador y funciona igual en Windows, macOS, Linux o un Chromebook.
+
+## Julia en Google Colab {#sec-apxa-colab}
+
+**Google Colab** (<https://colab.research.google.com>) es un servicio gratuito de Google para
+ejecutar notebooks; solo necesita una cuenta de Google. Colab nació para Python, pero hoy ofrece
+también un entorno de ejecución de **Julia**:
+
+1. Abra un notebook del lado J en Colab (o cree uno nuevo).
+2. En el menú **Entorno de ejecución** (*Runtime*, si Colab está en inglés), elija **Cambiar tipo
+   de entorno de ejecución** (*Change runtime type*), seleccione **Julia** y guarde. Los
+   notebooks del lado J ya vienen guardados con el entorno de Julia.
+3. Escriba `VERSION` en una celda y ejecútela: debe aparecer la versión de Julia. Si aparece un
+   error de sintaxis de Python, repita el paso 2.
+
+El entorno de Julia de Colab no trae JuMP ni HiGHS. Se instalan en la primera celda del notebook
+(los notebooks del lado J ya la traen):
+
+```julia
+import Pkg
+Pkg.add(["JuMP", "HiGHS"])     # JuMP con el solver HiGHS (por defecto)
+# Pkg.add(["JuMP", "GLPK"])    # JuMP con el solver GLPK
+```
+
+Para usar otro solver se comenta la línea del solver actual y se descomenta la del otro: todas
+siguen el mismo patrón (vea la [guía de solvers](solvers.html)). No se fijan versiones: se
+instala lo vigente.
+
+La instalación tarda unos minutos, porque Julia descarga y precompila los paquetes.
+
+::: {.callout-important}
+## La sesión es temporal: hay que reinstalar
+
+Colab presta una máquina por un tiempo limitado. Si el notebook queda inactivo o se cumple la
+duración máxima de la sesión, la máquina se **reinicia desde cero**: se pierden los paquetes, las
+variables y los archivos subidos. El notebook queda guardado en Google Drive. Al volver, use
+**Entorno de ejecución → Ejecutar todas** (*Runtime → Run all*), que vuelve a correr la celda de instalación.
+:::
+
+Los ejemplos que leen datos desde archivos los descargan solos (vea más abajo, «Archivos de
+datos»). Para descargar un resultado, use el panel **Archivos** (ícono de carpeta, a la izquierda)
+y clic derecho → **Descargar**.
+
+## Julia en Jupyter Notebook {#sec-apxa-jupyter}
+
+**Jupyter Notebook** trabaja con los mismos notebooks, también desde el navegador. Muchas
+universidades lo ofrecen en un servidor, donde cada estudiante entra con su cuenta institucional
+(su profesor le dará la dirección); también se puede instalar en el computador.
+
+1. Abra Jupyter Notebook y suba el notebook del lado J a su carpeta (botón **Upload**).
+2. Ábralo con el kernel **Julia** (aparece con su número de versión). Si no hay kernel de Julia,
+   pida al administrador del servidor que lo agregue.
+3. Ejecute la celda de instalación. Es posible que ya estén JuMP y HiGHS; en ese caso,
+   `import JuMP, HiGHS` funciona de inmediato.
+
+A diferencia de Colab, su carpeta en Jupyter Notebook suele ser **permanente**: los paquetes y
+archivos siguen ahí la próxima vez. En un servidor de la universidad, confirme con su profesor
+cuánto espacio tiene y si la carpeta se borra al terminar el semestre.
+
+## Cómo leer un modelo en JuMP {#sec-apxa-anatomia}
+
+Todos los notebooks de Julia del lado J traen solo un modelo y siguen la misma estructura, con las
+mismas piezas y los mismos símbolos que el libro. Arriba, el enunciado y el modelo matemático con sus
+ecuaciones numeradas; luego:
+
+1. **Instalación**: JuMP junto con el solver, en una línea.
+2. **Paquetes**: siempre con `import` (nunca `using`), de modo que cada función se escribe con su
+   paquete (`JuMP.value`, `JuMP.Model`) y se sabe de dónde viene. Las macros del modelo
+   (`@variable`, `@objective`, `@constraint`) se importan por nombre en esta misma celda
+   (`import JuMP.@variable`, una por línea), para escribirlas sin el prefijo. Se imprime la versión de JuMP.
+3. **Datos**, con un comentario que indica su unidad; conjuntos como listas y parámetros como
+   diccionarios.
+4. **El modelo, pieza por pieza**: primero el modelo **sin solver** (`JuMP.Model()`); luego las
+   variables con su dominio (no negatividad, cotas, entera o binaria), la función objetivo y las
+   restricciones, cada una con el **mismo número** que en el libro y con un nombre que permite
+   consultar después su holgura.
+5. **Resolver**: se asigna el solver con `JuMP.set_optimizer(modelo, HiGHS.Optimizer)`, que es
+   la única línea que cambia si se quiere otro solver, y se revisa el **estado de término**
+   (¿óptimo?, ¿infactible?, ¿no acotado?).
+6. **Solución**: solo si es óptimo, el valor de la función objetivo, de las variables y las
+   holguras.
+
+Un libro puede agregar secciones después de la 6 (por ejemplo, las tablas simplex en *Del modelo a
+la solución*); la página de inicio de su lado J las explica.
+
+::: {.callout-important}
+## Revise el estado antes de leer la solución
+
+Si el modelo es infactible, pedir el valor de las variables produce un error o números sin
+sentido. Todos los ejemplos del lado J imprimen primero el estado de término.
+:::
+
+La primera ejecución de cada sesión es más lenta, porque Julia compila el código la primera vez
+que lo usa. Si un ejemplo no corre, revise que el kernel sea de Julia y que la celda de
+instalación haya terminado sin errores.
+
+*Código en el lado J: `template` (plantilla JuMP, `julia/template.ipynb`). Cada notebook instala lo que usa en su primera celda e imprime la versión de JuMP al cargar los paquetes.*
+
+La [lista de notebooks](../notebooks.qmd) muestra todos los notebooks del lado J, con las salidas de
+su última ejecución y el botón **Abrir en Colab**.
+
+## Archivos de datos: CSV, JSON y XML {#sec-apxa-datos}
+
+Algunos ejemplos leen sus datos desde **archivos**. Los
+archivos de todos los notebooks están en **una carpeta común** del lado J, `side-j/data/`, con el
+nombre `<id>_<contenido>.<ext>` (el código del notebook y lo que contiene); no se repiten por lenguaje.
+El notebook busca el archivo en `../data/` (repositorio clonado, Jupyter Notebook) y, si no
+está, como en Colab, lo **descarga** desde GitHub a la carpeta del notebook: no hay que subir nada
+a mano.
+
+Los formatos más comunes y cómo leerlos en Julia:
+
+- **CSV** (valores separados por comas): con `readlines` y `split`, sin instalar nada; o con los
+  paquetes `CSV` y `DataFrames`.
+- **JSON** (habitual en servicios web): con el paquete `JSON` (`Pkg.add("JSON")`).
+- **XML** (común en sistemas empresariales): con el paquete `EzXML` (`Pkg.add("EzXML")`).
+- **Hoja de cálculo** (`.xlsx`): con el paquete `XLSX` (`Pkg.add("XLSX")`).
+
+El formato cambia solo la celda que **lee** los datos; el modelo es el mismo. Los archivos que
+usted suba a Colab con el panel **Archivos** (ícono de carpeta) se borran cuando la sesión se
+reinicia.
+
+## Para seguir aprendiendo {#sec-apxa-mas}
+
+La documentación oficial de JuMP (<https://jump.dev>) tiene tutoriales y la lista de solvers
+compatibles. La de Julia está en <https://docs.julialang.org>. El anuncio del entorno de Julia en
+Colab está en el blog de JuliaHub (<https://juliahub.com/blog/julia-now-available-on-google-colab>).
