@@ -1,0 +1,31 @@
+# .gitignore
+## ─ Sources
+/_sources/
+## ─ Public gh-pages and release
+/_publish/
+/_release/
+## ─ Quarto
+.quarto/
+_output/
+_site/
+*.quarto_ipynb
+## ─ Agents 
+AGENTS.md
+.claude/
+## ─ Python
+__pycache__/
+## ─ next books
+# Only the cover goes to git: cover/ (drawing) and _typst/ (title, subtitle and back-cover text).
+# When a book is published, delete its three lines and move it to BOOKS in site/publish.py.
+/networks/*
+!/networks/_typst
+!/networks/cover
+/integer-programming/*
+!/integer-programming/_typst
+!/integer-programming/cover
+/branch-cut-and-price/*
+!/branch-cut-and-price/_typst
+!/branch-cut-and-price/cover
+/metaheuristics/*
+!/metaheuristics/_typst
+!/metaheuristics/cover

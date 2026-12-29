@@ -1,0 +1,14 @@
+Este es el **lado B** de *Del problema al modelo*: los ejercicios. Sigue el mismo
+orden de capítulos que el lado A (la teoría) y supone que usted ya leyó el capítulo
+correspondiente.
+
+Cada capítulo tiene tres tipos de ejercicios, de menor a mayor autonomía:
+
+1. **Ejercicios desarrollados**: el desarrollo completo, con el mismo recorrido de los ejemplos
+   del lado A (datos con unidades, variables, modelo, solución y discusión).
+2. **Ejercicios resueltos**: se entrega solo la respuesta final, para que usted compruebe su
+   modelo.
+3. **Ejercicios propuestos**: sin respuesta, para practicar y para usar en clases.
+
+Igual que en el lado A, todos los ejemplos ocurren en **Empresas Collao**, un holding ficticio,
+y los montos se expresan en miles de pesos (M\$) o millones de pesos (MM\$).

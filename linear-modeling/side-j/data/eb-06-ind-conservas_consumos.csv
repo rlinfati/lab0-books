@@ -1,0 +1,8 @@
+recurso,producto,consumo_por_caja
+linea,durazno,6
+linea,pera,4
+linea,mixta,8
+kg_durazno,durazno,10
+kg_durazno,mixta,5
+kg_pera,pera,10
+kg_pera,mixta,5

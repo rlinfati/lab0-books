@@ -1,0 +1,24 @@
+# Perfil b: lado B, los ejercicios (PDF; el formato está en _quarto.yml).
+project:
+  type: book
+  output-dir: _output/side-b
+
+book:
+  title: "Del modelo a la solución"
+  author: "Rodrigo Linfati"
+  date: today
+  output-file: "from-model-to-solution-side-b"
+  chapters:
+    - index.qmd
+    - author.qmd
+    - chapters/01-graph-to-algebra-b.qmd
+    - chapters/02-primal-simplex-b.qmd
+    - chapters/03-dual-simplex-b.qmd
+    - chapters/04-phase-one-two-b.qmd
+    - chapters/05-matrix-simplex-b.qmd
+    - chapters/06-duality-b.qmd
+    - chapters/07-sensitivity-b.qmd
+    - chapters/08-next-steps-b.qmd
+
+titulo-inicio: Presentación   # título de index.qmd
+lado: B

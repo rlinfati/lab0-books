@@ -1,0 +1,9 @@
+/* Liberation Sans y Liberation Mono (archivos de _common/fonts). site/publish.py los copia a
+   <sitio>/fonts/; esta hoja queda en <sitio>/<libro>/side-j/fonts.css, de ahí ../../fonts/.
+   Sin esos archivos (p. ej. al compilar solo el lado J) se usa la fuente sans-serif del navegador. */
+@font-face { font-family: "Liberation Sans"; font-style: normal; font-weight: 400; src: url("../../fonts/LiberationSans-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Liberation Sans"; font-style: italic; font-weight: 400; src: url("../../fonts/LiberationSans-Italic.ttf") format("truetype"); }
+@font-face { font-family: "Liberation Sans"; font-style: normal; font-weight: 700; src: url("../../fonts/LiberationSans-Bold.ttf") format("truetype"); }
+@font-face { font-family: "Liberation Sans"; font-style: italic; font-weight: 700; src: url("../../fonts/LiberationSans-BoldItalic.ttf") format("truetype"); }
+@font-face { font-family: "Liberation Mono"; font-style: normal; font-weight: 400; src: url("../../fonts/LiberationMono-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Liberation Mono"; font-style: normal; font-weight: 700; src: url("../../fonts/LiberationMono-Bold.ttf") format("truetype"); }

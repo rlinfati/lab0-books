@@ -1,0 +1,19 @@
+// Cloudflare Worker for books.m0.cl. Deployed by .github/workflows/books-m0-cl.yml.
+// Secrets (RESEND_API_KEY, SESSION_SECRET) are GitHub secrets, never written here.
+{
+  "name": "lab0-books-download",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "books.m0.cl", "custom_domain": true }],
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "lab0-books-pdf" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "lab0-books", "database_id": "2b2f8716-bc54-46b5-9ca3-c26a083ee83a" }],
+  "triggers": { "crons": ["17 7 * * *"] },
+  "observability": { "enabled": true },
+  "vars": {
+    "MAIL_FROM": "Libros de Investigación Operativa <codigo@books.m0.cl>",
+    // Daily limit of e-mails: the one of the Resend free plan.
+    "DAILY_EMAILS": 100
+  }
+}

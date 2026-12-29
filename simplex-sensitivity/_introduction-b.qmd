@@ -1,0 +1,19 @@
+Este es el **lado B** de *Del modelo a la solución*: los ejercicios. Sigue el mismo
+orden de capítulos que el lado A (la teoría) y supone que usted ya leyó el capítulo
+correspondiente.
+
+Cada capítulo tiene tres tipos de ejercicios, de menor a mayor autonomía:
+
+1. **Ejercicios desarrollados**: el desarrollo completo, con el mismo recorrido de los ejemplos
+   del lado A: el modelo, cada tabla simplex con su gráfico cuando hay dos variables, y la
+   interpretación.
+2. **Ejercicios resueltos**: se entrega solo la respuesta final (la solución óptima, el valor de
+   $z$ o el rango pedido), para que usted compruebe su desarrollo.
+3. **Ejercicios propuestos**: sin respuesta, para practicar y para usar en clases.
+
+Recomendamos hacer las tablas **con lápiz y papel**, con fracciones, y después comprobarlas en el
+lado J: cada notebook resuelve el modelo con un solver y, además, muestra el cálculo del libro paso a
+paso (en general, las tablas simplex de cada iteración).
+
+Igual que en el lado A, todos los ejemplos ocurren en **Empresas Collao**, un holding ficticio,
+y los montos se expresan en miles de pesos (M\$) o millones de pesos (MM\$).

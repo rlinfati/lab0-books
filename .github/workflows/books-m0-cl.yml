@@ -1,0 +1,31 @@
+name: books-m0-cl
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: _books_m0_cl
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - run: node --test
+      - run: |
+          npx --yes wrangler@4 d1 execute lab0-books --remote --yes --file schema.sql
+          (umask 077; jq -n '{RESEND_API_KEY: env.RESEND_API_KEY, SESSION_SECRET: env.SESSION_SECRET}' > "$RUNNER_TEMP/secrets.json")
+          npx --yes wrangler@4 deploy --secrets-file "$RUNNER_TEMP/secrets.json"
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}

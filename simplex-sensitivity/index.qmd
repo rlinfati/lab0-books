@@ -1,0 +1,106 @@
+<!-- Página de inicio del libro. El lado A muestra el prefacio; el lado B, la presentación de los ejercicios. -->
+
+# {{< meta titulo-inicio >}} {.unnumbered}
+
+::: {.content-hidden when-profile="b"}
+
+Este libro explica **cómo se resuelve un modelo de optimización lineal y qué dicen sus
+resultados**. Cuando se aprende a plantear modelos, el solver suele quedar como una caja negra:
+usted le entrega el modelo y él responde con un plan óptimo, unos precios sombra y unos rangos, sin
+decir cómo los obtuvo. Aquí abrimos esa caja. No
+para reemplazar al solver, que siempre resolverá más rápido que usted, sino para entender qué hace,
+cuándo puede fallar y cómo leer con criterio lo que informa.
+
+## ¿A quién va dirigido?
+
+El libro está pensado para estudiantes de **Ingeniería Industrial** y de carreras afines que ya
+saben plantear un modelo lineal y resolverlo con el método gráfico o con un solver, y que toman su
+primer curso de métodos de optimización. Basta con el álgebra de un primer curso de la carrera:
+resolver sistemas de ecuaciones lineales y, desde el capítulo 5, multiplicar e invertir matrices
+pequeñas.
+
+## Un solo caso de principio a fin
+
+Casi todo el libro usa **un mismo caso**, los escritorios y estantes de Collao Maderas (el simplex dual
+agrega un segundo modelo, la compra de sus tableros):
+
+$$
+\begin{alignedat}{5}
+\max\quad & z ={} & 40\,x_1 & {}+{} & 30\,x_2 &  &  & \quad [\text{M\$/semana}]\\
+\text{s.a.}\quad &  & 2\,x_1 & {}+{} & x_2 & {}\le{} & 40 & \quad [\text{h de corte/semana}]\\
+ &  & x_1 & {}+{} & 2\,x_2 & {}\le{} & 50 & \quad [\text{h de armado/semana}]\\
+ &  & 3\,x_1 & {}+{} & 2\,x_2 & {}\le{} & 80 & \quad [\text{tableros/semana}]\\
+ &  & x_1 & ,\  & x_2 & {}\ge{} & 0 & \quad [\text{muebles/semana}]
+\end{alignedat}
+$$
+
+Con el método gráfico se obtiene su óptimo, $(10, 20)$ con $z = 1.000$ M\$/semana. Así, cada método
+nuevo se puede comparar con lo que ya sabe: el simplex primal recorre los vértices que se ven en
+el gráfico, el simplex dual pasa por puntos fuera de la región, y los precios sombra que el solver
+informaba aparecen, uno a uno, en las tablas. Casi todos los ejemplos tienen a lo más dos variables y tres
+restricciones, para que cada paso se pueda seguir en el gráfico y hacer con lápiz y papel.
+
+## La idea que ordena el libro
+
+Cada método se enseña tres veces: primero **por ecuaciones** (las restricciones con las variables
+básicas despejadas y la ecuación de $z$), después con su **paralelo en el gráfico** y al final **en
+tabla**, que es la misma información escrita en forma compacta. Los métodos se leen con los
+**multiplicadores simplex**: números que, multiplicados por las restricciones y sumados, dan una
+cota de la función objetivo. El simplex primal mantiene un vértice factible y busca multiplicadores
+que den una cota; el simplex dual mantiene una cota y busca un vértice factible que la alcance; y la
+dualidad es el problema de encontrar los mejores multiplicadores.
+
+## Cómo está organizado
+
+- El **capítulo 1** traduce el método gráfico al álgebra: forma estándar, variables de holgura y
+  de excedente, y soluciones básicas.
+- Los **capítulos 2 y 3** presentan el **simplex primal** y el **simplex dual**, por ecuaciones, en
+  el gráfico y en tabla, con sus casos especiales.
+- El **capítulo 4** muestra cómo encontrar el primer vértice cuando el origen no es factible: la M
+  grande, las dos fases y la fase 1 con simplex dual.
+- El **capítulo 5** escribe el simplex en **forma matricial**, explica por qué funciona y cuántas
+  iteraciones puede necesitar, y describe otros métodos: el elipsoide, los de
+  punto interior y los de primer orden.
+- Los **capítulos 6 y 7** son el corazón económico del libro: la **dualidad**, que pone precio a
+  cada recurso, y el **análisis de sensibilidad**, que dice hasta dónde vale la solución cuando
+  cambian los datos y cómo leer el informe de un solver.
+- El **capítulo 8** ofrece un panorama de lo que viene: programación entera, redes, problemas
+  combinatorios y optimización no lineal.
+
+Le recomendamos leer **con lápiz y papel**: antes de mirar la tabla siguiente, haga usted el
+pivote. Cada capítulo termina con una **discusión** y un **resumen**.
+
+Todos los ejemplos ocurren en **Empresas Collao**, un holding **ficticio** cuyas divisiones
+trabajan en distintas industrias, y a veces en sus clientes o proveedores, también ficticios
+(Los Lirios y Nonguén); los datos son inventados. Los montos se expresan en **miles de pesos
+(M\$)** o **millones de pesos (MM\$)**, y cada número del libro lleva su **unidad de medida**.
+
+## Los cuatro lados del libro
+
+*Del modelo a la solución* tiene cuatro lados, publicados en
+<https://rlinfati.github.io/lab0-books>:
+
+- **Lado A · Teoría:** conceptos y ejemplos desarrollados paso a paso, con un ejemplo principal por cada idea.
+- **Lado B · Ejercicios:** desarrollados, resueltos y propuestos, con la misma numeración de
+  capítulos.
+- **Lado J · Notebooks:** modelos en Julia/JuMP y Python/Pyomo, listos para ejecutar, uno por ejemplo.
+  Se abren y ejecutan en Google Colab, desde el navegador y sin instalar nada, o en Jupyter Notebook.
+  Ambos lenguajes usan un solver gratuito y de código abierto. Con ellos usted puede
+  comprobar cada tabla final del libro y leer los precios sombra y los rangos que informa el solver.
+- **Lado P · Presentaciones:** slides para clases, una presentación por capítulo.
+
+El código no aparece en este libro: cada ejemplo indica el nombre de su notebook.
+
+## Licencia
+
+© 2027 Rodrigo Linfati. Este libro y todo su material (lados A, B, J y P) se distribuyen bajo la
+licencia **Creative Commons Atribución-NoComercial-CompartirIgual 4.0 Internacional (CC BY-NC-SA
+4.0)**. Usted puede copiar, redistribuir y adaptar el material siempre que **reconozca la
+autoría**, **no lo use con fines comerciales** y, si lo modifica, **distribuya su obra con la misma
+licencia**. El texto de la licencia está en
+<https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es>.
+:::
+
+::: {.content-visible when-profile="b"}
+{{< include _introduction-b.qmd >}}
+:::
